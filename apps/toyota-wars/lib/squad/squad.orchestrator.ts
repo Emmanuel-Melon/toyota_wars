@@ -36,6 +36,7 @@ export interface SquadTickState {
   attackOrder?: AllyAttackOrder | null;
   priorityTargetId?: string;
   priorityMemberIds?: ReadonlySet<string>;
+  excludedTargetIdForNonPriority?: string;
   retreatAllowed: boolean;
 }
 
@@ -134,6 +135,7 @@ export class SquadOrchestrator {
       {
         priorityTargetId: state.priorityTargetId,
         priorityMemberIds: state.priorityMemberIds,
+        excludedTargetIdForNonPriority: state.excludedTargetIdForNonPriority,
       },
     );
 

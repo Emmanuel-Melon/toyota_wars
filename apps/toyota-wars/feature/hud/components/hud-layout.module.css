@@ -73,6 +73,15 @@
   padding: 12px 14px;
 }
 
+.desktopVehicleSwitchPanel {
+  position: absolute;
+  top: 232px;
+  right: 38px;
+  z-index: 5;
+  width: min(456px, calc(100vw - 48px));
+  padding: 8px 10px;
+}
+
 .mobileTelemetry {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 10px);
@@ -142,7 +151,8 @@
   .desktopOrdersPanel,
   .desktopMapCluster,
   .desktopHealth,
-  .desktopVehiclePanel {
+  .desktopVehiclePanel,
+  .desktopVehicleSwitchPanel {
     display: none;
   }
 }

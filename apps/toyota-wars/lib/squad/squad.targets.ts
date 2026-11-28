@@ -11,6 +11,7 @@ import {
 export type TargetAllocationOptions = {
   priorityTargetId?: string;
   priorityMemberIds?: ReadonlySet<string>;
+  excludedTargetIdForNonPriority?: string;
 };
 
 /**
@@ -31,10 +32,12 @@ export function createTargetAllocator() {
     allocations = {};
 
     for (const member of members) {
-      const priorityTarget =
-        options.priorityTargetId && options.priorityMemberIds?.has(member.id)
-          ? targets.find((target) => target.id === options.priorityTargetId)
-          : undefined;
+      const isPriorityMember =
+        options.priorityTargetId !== undefined &&
+        options.priorityMemberIds?.has(member.id) === true;
+      const priorityTarget = isPriorityMember
+        ? targets.find((target) => target.id === options.priorityTargetId)
+        : undefined;
       if (
         priorityTarget &&
         (healthMap[priorityTarget.id] ?? COMBAT_CONFIG.MAX_HEALTH) > 0
@@ -47,8 +50,12 @@ export function createTargetAllocator() {
       const previousTarget = previousId
         ? targets.find((target) => target.id === previousId)
         : undefined;
+      const previousExcluded =
+        !isPriorityMember &&
+        previousTarget?.id === options.excludedTargetIdForNonPriority;
       const previousAlive =
         previousTarget !== undefined &&
+        !previousExcluded &&
         (healthMap[previousTarget.id] ?? COMBAT_CONFIG.MAX_HEALTH) > 0;
       const alreadyClaimed = Object.values(allocations).includes(
         previousTarget?.id ?? "",
@@ -60,10 +67,16 @@ export function createTargetAllocator() {
         continue;
       }
 
+      const candidateTargets =
+        !isPriorityMember && options.excludedTargetIdForNonPriority
+          ? targets.filter(
+              (target) => target.id !== options.excludedTargetIdForNonPriority,
+            )
+          : targets;
       const best = selectSquadTarget(
         member.id,
         member.position,
-        targets,
+        candidateTargets,
         healthMap,
         allocations,
       );

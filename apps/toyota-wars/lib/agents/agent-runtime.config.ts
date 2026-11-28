@@ -44,6 +44,12 @@ export const TANK_CONFIG = {
     retreatMaxDuration: 12,
     playerAggroRadius: MAX_ENGAGEMENT_RANGE,
     playerAggroDamage: 30,
+    encounterMissShots: 3,
+    encounterResetMs: 5000,
+    encounterMissMinLateral: 3,
+    encounterMissLateralAngle: 0.025,
+    encounterMissMinVertical: 2,
+    encounterMissVerticalAngle: 0.012,
     lowHealthRetreatFraction: 0.35,
   },
 } as const;

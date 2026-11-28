@@ -3,7 +3,6 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useGameFrame } from "@/render-loop";
 import {
-  COMBAT_CONFIG,
   opposingTeam,
   type HealthMap,
   type Team,
@@ -44,6 +43,7 @@ type UseSquadOrchestrationParams = {
   shared: SquadShared | undefined;
   leaderId: string | null;
   getPlayerAggro: (id: string) => number;
+  controlledUnitId: string;
 };
 
 export function useSquadOrchestration({
@@ -57,6 +57,7 @@ export function useSquadOrchestration({
   shared,
   leaderId,
   getPlayerAggro,
+  controlledUnitId,
 }: UseSquadOrchestrationParams) {
   const targetPositionsRef = useRef<Map<string, THREE.Vector3>>(new Map());
   const squadOrdersRef = useRef<Map<string, SquadOrderContext>>(new Map());
@@ -129,6 +130,7 @@ export function useSquadOrchestration({
       enemyTargets,
       rallyPoint,
       getPlayerAggro,
+      playerUnitId: controlledUnitId,
     });
 
     let strategic = adaptDirectiveView(directiveView, situational.squadCenter);
@@ -201,9 +203,11 @@ export function useSquadOrchestration({
         attackOrder: attackOrderActive ? attackOrder : null,
         priorityTargetId:
           team === "enemy"
-            ? enemyTargets.find((t) => t.id === COMBAT_CONFIG.PLAYER_ID)?.id
+            ? enemyTargets.find((t) => t.id === controlledUnitId)?.id
             : focusTargetId,
         priorityMemberIds: allyAttackPriorityIds,
+        excludedTargetIdForNonPriority:
+          team === "enemy" ? controlledUnitId : undefined,
       },
     );
 

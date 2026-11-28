@@ -52,7 +52,19 @@ import {
   type WeaponConfig,
 } from "@toyota/combat";
 
+export type VehicleBinding = {
+  unitId: string;
+  loadout: VehicleLoadout;
+  maxHealth: number;
+  position: [number, number];
+  heading: number;
+};
+
 type PlayerContextValue = {
+  controlledUnitId: string;
+  possessVehicle: (binding: VehicleBinding) => void;
+  playerMaxHealth: number;
+  playerHealth: number;
   playerLoadout: VehicleLoadout;
   playerWeapon: WeaponConfig;
   playerVehicle: VehiclePlatform;
@@ -94,20 +106,35 @@ export function PlayerProvider({
   paused: boolean;
   loadout?: VehicleLoadout;
 }) {
-  const { health, partHealth, setCurrentAmmo, designateFire } = useCombat();
+  const {
+    health,
+    partHealth,
+    setCurrentAmmo,
+    designateFire,
+    controlledUnitId,
+    setControlledUnitId,
+  } = useCombat();
   const { enemies } = useTargets();
   const arena = useArena();
   const { mode: cameraMode } = useCameraMode();
   const { phase: flowPhase } = useMissionFlow();
   const roamActive = isRoamMode(cameraMode);
   const flowInputLocked = flowPhase !== "gameplay";
-  const playerHealth =
-    health[COMBAT_CONFIG.PLAYER_ID] ?? COMBAT_CONFIG.PLAYER_MAX_HEALTH;
+  const [binding, setBinding] = useState<VehicleBinding>(() => ({
+    unitId: COMBAT_CONFIG.PLAYER_ID,
+    loadout,
+    maxHealth: COMBAT_CONFIG.PLAYER_MAX_HEALTH,
+    position: [arena.playerSpawn[0], arena.playerSpawn[1]],
+    heading: arena.playerHeading,
+  }));
+  const playerMaxHealth = binding.maxHealth;
+  const playerHealth = health[binding.unitId] ?? playerMaxHealth;
   const playerControlsLocked =
     paused || roamActive || playerHealth <= 0 || flowInputLocked;
   const vehicleHalted = roamActive || playerHealth <= 0 || flowInputLocked;
-  const playerWeapon = WEAPONS[loadout.weapon];
-  const playerVehicle = VEHICLE_PLATFORMS[loadout.platform];
+  const playerLoadout = binding.loadout;
+  const playerWeapon = WEAPONS[playerLoadout.weapon];
+  const playerVehicle = VEHICLE_PLATFORMS[playerLoadout.platform];
   const bodyConfig = useMemo(
     () => createPlayerBodyConfig(playerVehicle),
     [playerVehicle],
@@ -115,8 +142,8 @@ export function PlayerProvider({
   const playerBody = useMemo(
     () =>
       createTankBody(
-        new Vector3(arena.playerSpawn[0], 0, arena.playerSpawn[1]),
-        arena.playerHeading,
+        new Vector3(binding.position[0], 0, binding.position[1]),
+        binding.heading,
         {
           terrain: arena.terrain,
           bound: arena.bound,
@@ -124,8 +151,32 @@ export function PlayerProvider({
         },
         bodyConfig,
       ),
-    [arena, bodyConfig],
+    [arena, binding.position, binding.heading, bodyConfig],
   );
+
+  const possessVehicle = useCallback(
+    (next: VehicleBinding) => {
+      setBinding(next);
+      setControlledUnitId(next.unitId);
+    },
+    [setControlledUnitId],
+  );
+
+  useEffect(() => {
+    if (controlledUnitId === binding.unitId) return;
+    setBinding({
+      unitId: controlledUnitId,
+      loadout,
+      maxHealth: COMBAT_CONFIG.PLAYER_MAX_HEALTH,
+      position: [arena.playerSpawn[0], arena.playerSpawn[1]],
+      heading: arena.playerHeading,
+    });
+  }, [arena, binding.unitId, controlledUnitId, loadout]);
+
+  useEffect(() => {
+    if (binding.unitId !== COMBAT_CONFIG.PLAYER_ID) return;
+    setBinding((current) => ({ ...current, loadout }));
+  }, [binding.unitId, loadout]);
   const playerCommand = useRef<DriveCommand>({
     throttle: 0,
     desiredHeading: null,
@@ -200,9 +251,12 @@ export function PlayerProvider({
     aimAlignedRef.current = false;
     firingRef.current = false;
     setAimModeState("auto");
+  }, [arena, binding.unitId, binding.loadout.weapon, playerBody]);
+
+  useEffect(() => {
     playerAmmo.current = COMBAT_CONFIG.MAX_AMMO;
     setCurrentAmmo(COMBAT_CONFIG.MAX_AMMO);
-  }, [arena, loadout.weapon, setCurrentAmmo]);
+  }, [arena, setCurrentAmmo]);
 
   const spendAmmo = useCallback(
     (cost: number) => {
@@ -233,21 +287,13 @@ export function PlayerProvider({
 
   const playerPartHealth = useMemo(
     () =>
-      projectPartHealth(
-        partHealth,
-        COMBAT_CONFIG.PLAYER_ID,
-        COMBAT_CONFIG.PLAYER_MAX_HEALTH,
-      ),
-    [partHealth],
+      projectPartHealth(partHealth, binding.unitId, playerMaxHealth),
+    [binding.unitId, partHealth, playerMaxHealth],
   );
 
   const playerDamageEffects = useMemo(
-    () =>
-      getVehicleDamageEffects(
-        playerPartHealth,
-        COMBAT_CONFIG.PLAYER_MAX_HEALTH,
-      ),
-    [playerPartHealth],
+    () => getVehicleDamageEffects(playerPartHealth, playerMaxHealth),
+    [playerMaxHealth, playerPartHealth],
   );
 
   useEffect(() => {
@@ -263,10 +309,14 @@ export function PlayerProvider({
 
   const value = useMemo<PlayerContextValue>(
     () => ({
-      playerLoadout: loadout,
+      controlledUnitId,
+      possessVehicle,
+      playerMaxHealth,
+      playerHealth,
+      playerLoadout,
       playerWeapon,
       playerVehicle,
-      playerModel: loadout.model,
+      playerModel: playerLoadout.model,
       playerBody,
       playerCommand,
       playerMotion,
@@ -293,10 +343,14 @@ export function PlayerProvider({
       playerControlsLocked,
     }),
     [
-      loadout,
+      controlledUnitId,
+      possessVehicle,
+      playerMaxHealth,
+      playerHealth,
+      playerLoadout,
       playerWeapon,
       playerVehicle,
-      loadout.model,
+      playerLoadout.model,
       playerBody,
       playerPartHealth,
       playerDamageEffects,

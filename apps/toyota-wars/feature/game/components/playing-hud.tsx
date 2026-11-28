@@ -13,6 +13,7 @@ import { PlayerHealthBar } from "@/feature/combat/components/player-health-bar";
 import { TacticalControls } from "@/feature/combat/components/tactical-controls";
 import type { GameState } from "@/feature/game/game.types";
 import { TacticalDrawer } from "@/feature/game/components/tactical-drawer";
+import { VehicleSwitchControls } from "@/feature/game/components/vehicle-switch-controls";
 import { MissionMinimap } from "@/feature/missions/components/mission-minimap";
 import { MissionHud } from "@/feature/missions/components/mission-overlay";
 import { SceneReticle } from "@/feature/scene/components/scene-reticle";
@@ -80,6 +81,12 @@ export function PlayingHud({ game, shellRef }: Props) {
           </CollapsibleHudPanel>
           <PlayerHealthBar />
           <VehicleStatusPanel />
+          <HudPanel
+            className={`${layout.desktopVehicleSwitchPanel} pointer-events-auto`}
+            aria-label="Vehicle switching"
+          >
+            <VehicleSwitchControls />
+          </HudPanel>
         </>
       )}
       <DamageIndicatorHud />

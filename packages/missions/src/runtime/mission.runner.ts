@@ -92,6 +92,13 @@ export class MissionRunner {
     this.run.unitPositions = new Map(positions);
   }
 
+  setPlayerUnitId(playerUnitId: string) {
+    this.options = { ...this.options, playerUnitId };
+    if (!this.run || this.run.playerUnitId === playerUnitId) return;
+    this.run.playerUnitId = playerUnitId;
+    this.emit();
+  }
+
   attach(bus: EventBus<GameEvents>) {
     const offs = [
       bus.on("unitDestroyed", (event) =>

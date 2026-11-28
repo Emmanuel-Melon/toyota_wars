@@ -88,7 +88,9 @@ function missionSquadSpawn(squad: Squad, playerSpawn: Vec2): RosterSquadSpawn {
 }
 
 export function MissionSessionProvider({ children }: { children: ReactNode }) {
-  const { roster, events, resetBattle } = useCombat();
+  const { roster, events, resetBattle, controlledUnitId } = useCombat();
+  const controlledUnitIdRef = useRef(controlledUnitId);
+  controlledUnitIdRef.current = controlledUnitId;
   const { setArenaSource } = useArenaControls();
   const playerSpawn = useRef<Vec2>(DEFAULT_ARENA.arena.playerSpawn);
   const lastMission = useRef<Mission | null>(null);
@@ -122,9 +124,11 @@ export function MissionSessionProvider({ children }: { children: ReactNode }) {
         }));
       },
       resetPlayerHealth() {
+        const unitId = controlledUnitIdRef.current;
         roster.healUnit(
-          COMBAT_CONFIG.PLAYER_ID,
-          COMBAT_CONFIG.PLAYER_MAX_HEALTH,
+          unitId,
+          roster.getUnit(unitId)?.maxHealth ??
+            COMBAT_CONFIG.PLAYER_MAX_HEALTH,
         );
       },
       cleanup() {
@@ -139,6 +143,10 @@ export function MissionSessionProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => runner.attach(events), [runner, events]);
+
+  useEffect(() => {
+    runner.setPlayerUnitId(controlledUnitId);
+  }, [controlledUnitId, runner]);
 
   const startMission = useCallback(
     (mission: Mission) => {

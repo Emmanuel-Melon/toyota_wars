@@ -1,8 +1,9 @@
 "use client";
 
 import { useGameFrame } from "@/render-loop";
-import { type EnemyTarget, COMBAT_CONFIG } from "@toyota/combat";
+import type { EnemyTarget } from "@toyota/combat";
 import type { Unit } from "@/lib/squad/squad.registry";
+import { useCombat } from "@/context/combat-context";
 import { useTargets } from "@/context/targets-context";
 import { useArena } from "@/context/arena-context";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
@@ -30,10 +31,11 @@ function updateTargetPositions(
 export function PositionTracker() {
   const { playerTarget, enemies: enemyTargets, allyTargets } = useTargets();
   const { registry } = useBattle();
+  const { controlledUnitId } = useCombat();
   const arena = useArena();
 
   useGameFrame(() => {
-    const player = registry.get(COMBAT_CONFIG.PLAYER_ID);
+    const player = registry.get(controlledUnitId);
     if (player) {
       playerTarget.current.position = [
         player.position.x,

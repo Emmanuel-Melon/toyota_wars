@@ -9,7 +9,6 @@ import { PositionTracker } from "./position-tracker";
 import { ReticleUpdater } from "./scene-reticle";
 
 // shared libs
-import { COMBAT_CONFIG } from "@toyota/combat";
 import { PLAYER_PALETTE } from "@/lib/palettes";
 
 // contexts
@@ -42,14 +41,18 @@ import { PlayerWeapon } from "@/feature/weapons/components/player-weapon";
 import { ProjectileSystemLayer } from "@/feature/weapons/components/projectile-system-layer";
 
 // hooks
+import { useVehicleSwitching } from "@/feature/vehciles/hooks/use-vehicle-switching";
 import { useWreckVisual } from "@/feature/vehciles/hooks/use-wreck-visual";
 
 export function SceneContent() {
   const vehicleRef = useRef<THREE.Group | null>(null);
   const { isMobile } = useViewport();
   const arena = useArena();
-  const { health } = useCombat();
+  const { health, controlledUnitId } = useCombat();
   const {
+    controlledUnitId: playerUnitId,
+    playerMaxHealth,
+    playerLoadout,
     playerPartHealth,
     playerMotion,
     playerBody,
@@ -64,6 +67,7 @@ export function SceneContent() {
     destroyed,
   } = usePlayer();
   const wrecked = useWreckVisual(destroyed);
+  useVehicleSwitching();
 
   return (
     <>
@@ -82,16 +86,16 @@ export function SceneContent() {
       <AllyVehicles />
       <PlayerPresenter vehicleRef={vehicleRef} />
       <VehicleProvider
+        key={playerUnitId}
         value={{
-          unitId: COMBAT_CONFIG.PLAYER_ID,
+          unitId: playerUnitId,
           team: "ally",
           palette: PLAYER_PALETTE,
           model: playerModel,
           platform: playerVehicle.id,
           weapon: playerWeapon,
-          health:
-            health[COMBAT_CONFIG.PLAYER_ID] ?? COMBAT_CONFIG.PLAYER_MAX_HEALTH,
-          maxHealth: COMBAT_CONFIG.PLAYER_MAX_HEALTH,
+          health: health[playerUnitId] ?? playerMaxHealth,
+          maxHealth: playerMaxHealth,
           partHealth: playerPartHealth,
           wrecked,
           destructionActive: destroyed,

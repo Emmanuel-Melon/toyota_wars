@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
+import { COMBAT_CONFIG } from "@toyota/combat";
 import { useCameraMode } from "@/context/camera-mode-context";
 import { useCombat } from "@/context/combat-context";
 import { usePlayer } from "@/context/player-context";
@@ -39,6 +40,11 @@ export function GameView({
     clearFireDesignation,
     fireDesignation,
     issueAllyAttack,
+    requestVehicleSwitch,
+    units,
+    health,
+    controlledUnitId,
+    playerCompanionId,
   } = useCombat();
   const {
     designateFireFromAim,
@@ -94,17 +100,51 @@ export function GameView({
     reportCommand();
   }, [clearFireDesignation, reportCommand]);
 
+  const handleSwitchVehicle = useCallback(() => {
+    requestVehicleSwitch("cycle");
+  }, [requestVehicleSwitch]);
+
+  const handleReturnVehicle = useCallback(() => {
+    requestVehicleSwitch("return");
+  }, [requestVehicleSwitch]);
+
+  const hasSwitchTarget = units.some(
+    (unit) =>
+      unit.team === "ally" &&
+      unit.kind === "tank" &&
+      unit.id !== controlledUnitId &&
+      unit.id !== playerCompanionId &&
+      (health[unit.id] ?? unit.maxHealth) > 0,
+  );
+  const vehicleSwitchGates =
+    game.graphicsReady &&
+    game.hasActiveRound &&
+    flow.phase === "gameplay" &&
+    !paused &&
+    !destroyed &&
+    !roamActive;
+  const canReturnVehicle =
+    vehicleSwitchGates &&
+    playerCompanionId !== null &&
+    controlledUnitId !== COMBAT_CONFIG.PLAYER_ID &&
+    (health[playerCompanionId] ?? 0) > 0;
+  const canSwitchVehicle = vehicleSwitchGates && hasSwitchTarget;
+
   useGameShortcuts({
     disabled: !game.graphicsReady || flow.phase !== "gameplay",
     hasActiveRound: game.hasActiveRound,
     canCommand: capabilities.canCommand,
     canFormation: capabilities.canFormation,
+    canSwitchVehicle,
+    canReturnVehicle,
     onModeChange: game.setMode,
     onAttack: handleAttack,
     onDirective: handleDirective,
     onFormation: handleFormation,
     onDesignateFire: handleDesignateFire,
     onClearDesignation: handleClearDesignation,
+    onSwitchVehicle: handleSwitchVehicle,
+    onReturnVehicle: handleReturnVehicle,
   });
   useCameraModeToggle("KeyV");
 

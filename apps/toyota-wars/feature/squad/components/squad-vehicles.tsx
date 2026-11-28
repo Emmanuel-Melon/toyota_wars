@@ -91,7 +91,7 @@ export function SquadVehicles({
   const { registry } = useBattle();
   const registeredUnits = useUnits();
   const mission = useMission();
-  const { getPlayerAggro } = useCombat();
+  const { getPlayerAggro, controlledUnitId } = useCombat();
   const directiveView =
     mission.directives.find((directive) => directive.squadId === squad.id) ??
     null;
@@ -139,6 +139,7 @@ export function SquadVehicles({
     shared,
     leaderId,
     getPlayerAggro,
+    controlledUnitId,
   });
 
   const squadContext = useMemo(
@@ -193,6 +194,7 @@ export function SquadVehicles({
               health={value}
               maxHealth={unit.maxHealth}
               destroyed={value <= 0}
+              controlled={id === controlledUnitId}
               routed={routed}
               partHealth={projectPartHealth(
                 partHealth ?? {},

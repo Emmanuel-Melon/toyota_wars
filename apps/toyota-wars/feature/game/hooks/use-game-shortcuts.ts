@@ -13,6 +13,8 @@ import {
   DESIGNATION_KEYS,
   DIRECTIVE_KEYS,
   FORMATION_KEYS,
+  RETURN_VEHICLE_KEY,
+  SWITCH_VEHICLE_KEY,
   resolveEscape,
 } from "../shortcut-bindings";
 
@@ -21,12 +23,16 @@ type Params = {
   hasActiveRound: boolean;
   canCommand: boolean;
   canFormation: boolean;
+  canSwitchVehicle: boolean;
+  canReturnVehicle: boolean;
   onModeChange: Dispatch<SetStateAction<GameMode>>;
   onAttack: () => void;
   onDirective: (directive: SquadDirective) => void;
   onFormation: (formation: FormationType) => void;
   onDesignateFire: (group: FireDesignationGroup) => void;
   onClearDesignation: () => void;
+  onSwitchVehicle: () => void;
+  onReturnVehicle: () => void;
 };
 
 /**
@@ -39,12 +45,16 @@ export function useGameShortcuts({
   hasActiveRound,
   canCommand,
   canFormation,
+  canSwitchVehicle,
+  canReturnVehicle,
   onModeChange,
   onAttack,
   onDirective,
   onFormation,
   onDesignateFire,
   onClearDesignation,
+  onSwitchVehicle,
+  onReturnVehicle,
 }: Params): void {
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -79,6 +89,16 @@ export function useGameShortcuts({
         return;
       }
 
+      if (key === SWITCH_VEHICLE_KEY) {
+        if (canSwitchVehicle) onSwitchVehicle();
+        return;
+      }
+
+      if (key === RETURN_VEHICLE_KEY) {
+        if (canReturnVehicle) onReturnVehicle();
+        return;
+      }
+
       if (key === CLEAR_DESIGNATION_KEY && canCommand) onClearDesignation();
     };
 
@@ -89,11 +109,15 @@ export function useGameShortcuts({
     hasActiveRound,
     canCommand,
     canFormation,
+    canSwitchVehicle,
+    canReturnVehicle,
     onModeChange,
     onAttack,
     onDirective,
     onFormation,
     onDesignateFire,
     onClearDesignation,
+    onSwitchVehicle,
+    onReturnVehicle,
   ]);
 }

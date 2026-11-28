@@ -25,4 +25,13 @@ export const SQUAD_CONFIG = {
     clearance: 3,
     sampleCount: 16,
   },
+  enemyPlayerFocus: {
+    fraction: 0.4,
+    minTargets: 2,
+    maxTargets: 3,
+    minAllyAvailability: 0.5,
+    maxAllyAvailability: 1.5,
+    minEnemyPressure: 0.5,
+    maxEnemyPressure: 1.5,
+  },
 } as const;

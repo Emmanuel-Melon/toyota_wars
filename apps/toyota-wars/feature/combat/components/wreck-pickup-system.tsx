@@ -14,24 +14,28 @@ import { usePlayer } from "@/context/player-context";
 
 export function WreckPickupSystem() {
   const { wrecks } = useBattle();
-  const { health, partHealth, roster } = useCombat();
-  const { playerBody, playerAmmo, refillAmmo, playerControlsLocked } =
-    usePlayer();
-  const playerHealth =
-    health[COMBAT_CONFIG.PLAYER_ID] ?? COMBAT_CONFIG.PLAYER_MAX_HEALTH;
+  const { health, partHealth, roster, controlledUnitId } = useCombat();
+  const {
+    playerBody,
+    playerAmmo,
+    playerMaxHealth,
+    refillAmmo,
+    playerControlsLocked,
+  } = usePlayer();
+  const playerHealth = health[controlledUnitId] ?? playerMaxHealth;
   const projectedParts = projectPartHealth(
     partHealth,
-    COMBAT_CONFIG.PLAYER_ID,
-    COMBAT_CONFIG.PLAYER_MAX_HEALTH,
+    controlledUnitId,
+    playerMaxHealth,
   );
   const healthUseful =
-    playerHealth < COMBAT_CONFIG.PLAYER_MAX_HEALTH ||
+    playerHealth < playerMaxHealth ||
     VEHICLE_PARTS.some(
       (part) =>
         partHealthRatio(
           projectedParts[part],
           part,
-          COMBAT_CONFIG.PLAYER_MAX_HEALTH,
+          playerMaxHealth,
         ) < 1,
     );
 
@@ -58,7 +62,7 @@ export function WreckPickupSystem() {
       return;
     }
 
-    if (roster.healUnit(COMBAT_CONFIG.PLAYER_ID, wreck.loot.amount) > 0) {
+    if (roster.healUnit(controlledUnitId, wreck.loot.amount) > 0) {
       wrecks.collect(wreck);
     }
   }, "postSimSync");

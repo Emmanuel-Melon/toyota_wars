@@ -47,6 +47,13 @@ type PlayerAggroEntry = {
   expiresAt: number;
 };
 
+export type VehicleSwitchAction = "cycle" | "return";
+
+export type VehicleSwitchRequest = {
+  seq: number;
+  action: VehicleSwitchAction;
+};
+
 type CombatContextValue = {
   health: HealthMap;
   partHealth: PartHealthMap;
@@ -82,6 +89,12 @@ type CombatContextValue = {
   squads: readonly RosterSquad[];
   resetEpoch: number;
   resetBattle: () => void;
+  controlledUnitId: string;
+  setControlledUnitId: (id: string) => void;
+  vehicleSwitchRequest: VehicleSwitchRequest | null;
+  requestVehicleSwitch: (action: VehicleSwitchAction) => void;
+  playerCompanionId: string | null;
+  setPlayerCompanionId: (id: string | null) => void;
 };
 
 const CombatCtx = createContext<CombatContextValue | null>(null);
@@ -126,6 +139,15 @@ export function CombatProvider({ children }: { children: ReactNode }) {
   );
   const killedIds = useRef(new Set<string>());
   const playerAggro = useRef(new Map<string, PlayerAggroEntry>());
+  const [controlledUnitId, setControlledUnitIdState] = useState(
+    COMBAT_CONFIG.PLAYER_ID,
+  );
+  const [vehicleSwitchRequest, setVehicleSwitchRequest] =
+    useState<VehicleSwitchRequest | null>(null);
+  const [playerCompanionId, setPlayerCompanionId] = useState<string | null>(
+    null,
+  );
+  const vehicleSwitchSequence = useRef(0);
 
   const clearFireDesignation = useCallback(() => {
     if (fireDesignationTimeout.current) {
@@ -136,6 +158,23 @@ export function CombatProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearAllyAttackOrder = useCallback(() => setAttackOrder(null), []);
+
+  const setControlledUnitId = useCallback(
+    (id: string) => {
+      clearFireDesignation();
+      setAttackOrder(null);
+      setControlledUnitIdState(id);
+    },
+    [clearFireDesignation],
+  );
+
+  const requestVehicleSwitch = useCallback((action: VehicleSwitchAction) => {
+    vehicleSwitchSequence.current += 1;
+    setVehicleSwitchRequest({
+      seq: vehicleSwitchSequence.current,
+      action,
+    });
+  }, []);
 
   const issueAllyAttack = useCallback((targetId?: string) => {
     setAllyDirective(SQUAD_DIRECTIVE.ADVANCE);
@@ -226,7 +265,7 @@ export function CombatProvider({ children }: { children: ReactNode }) {
         }));
       }
 
-      if (unit.kind === "player") {
+      if (unit.kind === "player" || id === controlledUnitId) {
         events.emit("playerDestroyed", {});
       } else {
         events.emit("unitDestroyed", {
@@ -236,7 +275,7 @@ export function CombatProvider({ children }: { children: ReactNode }) {
         });
       }
     },
-    [clearFireDesignation, events, fireDesignation, roster],
+    [clearFireDesignation, controlledUnitId, events, fireDesignation, roster],
   );
 
   const resetBattle = useCallback(() => {
@@ -251,6 +290,9 @@ export function CombatProvider({ children }: { children: ReactNode }) {
     setAllyDirective(SQUAD_DIRECTIVE.HOLD);
     setAllyOrdersIssued(false);
     setAttackOrder(null);
+    setControlledUnitIdState(COMBAT_CONFIG.PLAYER_ID);
+    setVehicleSwitchRequest(null);
+    setPlayerCompanionId(null);
     clearFireDesignation();
   }, [clearFireDesignation, roster]);
 
@@ -318,6 +360,12 @@ export function CombatProvider({ children }: { children: ReactNode }) {
       squads,
       resetEpoch,
       resetBattle,
+      controlledUnitId,
+      setControlledUnitId,
+      vehicleSwitchRequest,
+      requestVehicleSwitch,
+      playerCompanionId,
+      setPlayerCompanionId,
     }),
     [
       health,
@@ -349,6 +397,12 @@ export function CombatProvider({ children }: { children: ReactNode }) {
       squads,
       resetEpoch,
       resetBattle,
+      controlledUnitId,
+      setControlledUnitId,
+      vehicleSwitchRequest,
+      requestVehicleSwitch,
+      playerCompanionId,
+      setPlayerCompanionId,
     ],
   );
 

@@ -29,6 +29,8 @@ export const DESIGNATION_KEYS: Record<string, FireDesignationGroup> = {
 };
 
 export const CLEAR_DESIGNATION_KEY = "r";
+export const SWITCH_VEHICLE_KEY = "b";
+export const RETURN_VEHICLE_KEY = "n";
 
 function keyForAction<T extends string>(
   bindings: Record<string, T>,

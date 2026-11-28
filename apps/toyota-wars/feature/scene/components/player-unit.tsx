@@ -7,6 +7,7 @@ import { useRegisterUnit } from "../../../context/battle-context";
 import { useArena } from "@/context/arena-context";
 import { usePlayer } from "@/context/player-context";
 import { COMBAT_CONFIG } from "@toyota/combat";
+import { useCombat } from "@/context/combat-context";
 import { MOVEMENT_CONFIG } from "@/lib/movement/movement.config";
 import {
   groundVehicle,
@@ -16,6 +17,7 @@ import { updateVehicleMotion } from "@/lib/vehicles/vehicle.motion";
 
 export function PlayerUnit() {
   const { playerBody: body, playerLoadout, destroyed } = usePlayer();
+  const { controlledUnitId } = useCombat();
   const nudge = useCallback(
     (dx: number, dz: number) => body.nudge(dx, dz),
     [body],
@@ -31,7 +33,20 @@ export function PlayerUnit() {
       body,
       nudge,
     },
-    !destroyed,
+    !destroyed && controlledUnitId === COMBAT_CONFIG.PLAYER_ID,
+  );
+  useRegisterUnit(
+    {
+      id: controlledUnitId,
+      team: "ally",
+      kind: "tank",
+      radius: MOVEMENT_CONFIG.body.radius,
+      ai: false,
+      loadout: playerLoadout,
+      body,
+      nudge,
+    },
+    !destroyed && controlledUnitId !== COMBAT_CONFIG.PLAYER_ID,
   );
   return null;
 }

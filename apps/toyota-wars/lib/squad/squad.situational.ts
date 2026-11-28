@@ -7,8 +7,9 @@ import {
 } from "@toyota/combat";
 import type { Vec2 } from "@toyota/missions";
 import type { UnitRegistry } from "./squad.registry";
-import { MESO_CONFIG } from "@toyota/ai";
+import { computePlayerFocusQuota, MESO_CONFIG } from "@toyota/ai";
 import { TANK_CONFIG } from "../agents/agent-runtime.config";
+import { SQUAD_CONFIG } from "./squad.config";
 
 export type SquadSituational = {
   squadCenter: Vec2;
@@ -33,6 +34,7 @@ export type SituationalInput = {
   enemyTargets: readonly PotentialTarget[];
   rallyPoint: THREE.Vector3;
   getPlayerAggro: (id: string) => number;
+  playerUnitId: string;
 };
 
 /**
@@ -51,6 +53,7 @@ export function computeSquadSituational(
     enemyTargets,
     rallyPoint,
     getPlayerAggro,
+    playerUnitId,
   } = input;
 
   // ── Squad center + live count ────────────────────────────────────────
@@ -129,11 +132,17 @@ export function computeSquadSituational(
   // ── Per-unit priority / retreat classification ──────────────────────
   const playerTarget =
     team === "enemy"
-      ? enemyTargets.find((t) => t.id === COMBAT_CONFIG.PLAYER_ID)
+      ? enemyTargets.find((t) => t.id === playerUnitId)
       : undefined;
 
   const priorityMemberIds = new Set<string>();
   const retreatMemberIds = new Set<string>();
+  const playerFocusCandidates: {
+    id: string;
+    aggro: number;
+    distance: number;
+    health: number;
+  }[] = [];
 
   for (const unit of units) {
     if ((health[unit.id] ?? unit.maxHealth) <= 0) continue;
@@ -155,13 +164,57 @@ export function computeSquadSituational(
 
     if (playerTarget) {
       const distToPlayer = pos.distanceTo(playerTarget.position);
+      const aggro = getPlayerAggro(unit.id);
       if (
         distToPlayer <= TANK_CONFIG.combat.playerAggroRadius ||
-        getPlayerAggro(unit.id) >= TANK_CONFIG.combat.playerAggroDamage
+        aggro >= TANK_CONFIG.combat.playerAggroDamage
       ) {
-        priorityMemberIds.add(unit.id);
+        playerFocusCandidates.push({
+          id: unit.id,
+          aggro,
+          distance: distToPlayer,
+          health: (health[unit.id] ?? unit.maxHealth) / unit.maxHealth,
+        });
       }
     }
+  }
+
+  if (playerTarget) {
+    let availableAllies = 0;
+    let availableAllyStrength = 0;
+    for (const unit of registry.aiByTeam(opposing)) {
+      const pos = registry.get(unit.id)?.position;
+      if (!pos) continue;
+      const dx = pos.x - squadCenter.x;
+      const dz = pos.z - squadCenter.z;
+      if (dx * dx + dz * dz > rSq) continue;
+      availableAllies += 1;
+      const rawHealth = health[unit.id] ?? COMBAT_CONFIG.MAX_HEALTH;
+      if (rawHealth > 0) {
+        availableAllyStrength += Math.min(
+          1,
+          rawHealth / COMBAT_CONFIG.MAX_HEALTH,
+        );
+      }
+    }
+
+    const playerFocusQuota = computePlayerFocusQuota({
+      enemyVehicles: liveUnits,
+      allyVehicles: availableAllies,
+      allyStrength: availableAllyStrength,
+      enemyStrength: localAllyStrength,
+      config: SQUAD_CONFIG.enemyPlayerFocus,
+    });
+    playerFocusCandidates
+      .sort(
+        (a, b) =>
+          b.aggro - a.aggro ||
+          a.distance - b.distance ||
+          b.health - a.health ||
+          a.id.localeCompare(b.id),
+      )
+      .slice(0, playerFocusQuota)
+      .forEach((candidate) => priorityMemberIds.add(candidate.id));
   }
 
   return {

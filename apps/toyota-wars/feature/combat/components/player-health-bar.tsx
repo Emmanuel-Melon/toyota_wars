@@ -1,18 +1,18 @@
 "use client";
 
 import { useCombat } from "@/context/combat-context";
+import { usePlayer } from "@/context/player-context";
 import layout from "@/feature/hud/components/hud-layout.module.css";
 import { HudPanel } from "@/feature/hud/components/hud-parts";
-import { COMBAT_CONFIG } from "@toyota/combat";
 import { cn } from "@/lib/utils";
 
 export function PlayerHealthBar({ compact = false }: { compact?: boolean }) {
-  const { health } = useCombat();
-  const value =
-    health[COMBAT_CONFIG.PLAYER_ID] ?? COMBAT_CONFIG.PLAYER_MAX_HEALTH;
+  const { health, controlledUnitId } = useCombat();
+  const { playerMaxHealth } = usePlayer();
+  const value = health[controlledUnitId] ?? playerMaxHealth;
   const percent = Math.max(
     0,
-    Math.min(100, (value / COMBAT_CONFIG.PLAYER_MAX_HEALTH) * 100),
+    Math.min(100, (value / playerMaxHealth) * 100),
   );
 
   return (
@@ -40,7 +40,7 @@ export function PlayerHealthBar({ compact = false }: { compact?: boolean }) {
           role="progressbar"
           aria-label="Hull"
           aria-valuemin={0}
-          aria-valuemax={COMBAT_CONFIG.PLAYER_MAX_HEALTH}
+          aria-valuemax={playerMaxHealth}
           aria-valuenow={Math.ceil(value)}
           className="h-1.5 flex-1 overflow-hidden rounded-[3px] bg-white/20"
         >

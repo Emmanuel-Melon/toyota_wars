@@ -9,7 +9,6 @@ import {
   type RefObject,
 } from "react";
 import {
-  COMBAT_CONFIG,
   type EnemyTarget,
   type HealthMap,
   type TargetPart,
@@ -86,17 +85,20 @@ export function TargetsProvider({
   playerModel: VehicleModelId;
 }) {
   const arena = useArena();
-  const { units, health } = useCombat();
+  const { units, health, controlledUnitId } = useCombat();
   const enemies = useMemo<EnemyTarget[]>(
     () => rosterTargets(units, "enemy", arena.terrain, health),
     [units, arena.terrain, health],
   );
   const allyTargets = useMemo<EnemyTarget[]>(
-    () => rosterTargets(units, "ally", arena.terrain, health),
-    [units, arena.terrain, health],
+    () =>
+      rosterTargets(units, "ally", arena.terrain, health).filter(
+        (target) => target.id !== controlledUnitId,
+      ),
+    [units, arena.terrain, health, controlledUnitId],
   );
   const playerTarget = useRef<EnemyTarget>({
-    id: COMBAT_CONFIG.PLAYER_ID,
+    id: controlledUnitId,
     team: "ally",
     heading: arena.playerHeading,
     position: [
@@ -109,6 +111,13 @@ export function TargetsProvider({
     ],
     parts: hitboxesFor(playerModel),
   });
+  const controlledSpawn = units.find(
+    (unit) => unit.id === controlledUnitId,
+  )?.spawn;
+  playerTarget.current.id = controlledUnitId;
+  playerTarget.current.parts = hitboxesFor(
+    controlledSpawn?.model ?? playerModel,
+  );
 
   const projectileTargets = useMemo<EnemyTarget[]>(
     () => [...enemies, ...allyTargets, playerTarget.current],

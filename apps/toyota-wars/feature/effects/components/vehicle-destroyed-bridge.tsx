@@ -5,10 +5,9 @@ import { useEffect } from "react";
 import { useBattle } from "@/context/battle-context";
 import { useCombat } from "@/context/combat-context";
 import { useFx } from "@/context/fx-context";
-import { COMBAT_CONFIG } from "@toyota/combat";
 
 export function VehicleDestroyedFxBridge() {
-  const { events } = useCombat();
+  const { events, controlledUnitId } = useCombat();
   const { registry } = useBattle();
   const fx = useFx();
 
@@ -23,11 +22,11 @@ export function VehicleDestroyedFxBridge() {
       });
     });
     const offPlayer = events.on("playerDestroyed", () => {
-      const unit = registry.get(COMBAT_CONFIG.PLAYER_ID);
+      const unit = registry.get(controlledUnitId);
       if (!unit) return;
       fx.emit("vehicleDestroyed", {
         position: unit.position.clone(),
-        unitId: COMBAT_CONFIG.PLAYER_ID,
+        unitId: controlledUnitId,
         team: "ally",
       });
     });
@@ -36,7 +35,7 @@ export function VehicleDestroyedFxBridge() {
       offUnit();
       offPlayer();
     };
-  }, [events, fx, registry]);
+  }, [controlledUnitId, events, fx, registry]);
 
   return null;
 }

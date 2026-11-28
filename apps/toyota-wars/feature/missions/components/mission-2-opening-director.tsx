@@ -8,7 +8,6 @@ import { useCombat } from "@/context/combat-context";
 import { useMission } from "@/context/missions.context";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import {
-  COMBAT_CONFIG,
   calculateBallisticPitch,
   createFireRequest,
   WEAPONS,
@@ -33,7 +32,7 @@ export function Mission2OpeningDirector() {
   const mission = useMission();
   const { phase, qteOutcomes } = useMissionFlow();
   const { registry } = useBattle();
-  const { health } = useCombat();
+  const { health, controlledUnitId } = useCombat();
   const projectiles = useProjectileSystem();
   const arena = useArena();
   const elapsedRef = useRef(0);
@@ -66,7 +65,7 @@ export function Mission2OpeningDirector() {
     }
 
     elapsedRef.current += Math.min(Math.max(delta, 0), 0.1);
-    const player = registry.get(COMBAT_CONFIG.PLAYER_ID);
+    const player = registry.get(controlledUnitId);
     if (!player) return;
 
     const heading = player.body.heading;

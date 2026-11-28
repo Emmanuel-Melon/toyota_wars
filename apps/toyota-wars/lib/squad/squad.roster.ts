@@ -306,6 +306,31 @@ export class BattleRoster {
     };
   }
 
+  setUnitVitals(
+    id: string,
+    health: number,
+    partHealth?: PartHealthMap,
+  ): void {
+    const unit = this.units.get(id);
+    if (!unit) return;
+
+    this.health = {
+      ...this.health,
+      [id]: Math.max(0, Math.min(health, unit.maxHealth)),
+    };
+    let nextParts = { ...this.partHealth };
+    for (const part of VEHICLE_PARTS) {
+      const key = partId(id, part);
+      const max = partMaxHealth(part, unit.maxHealth);
+      nextParts[key] = Math.max(
+        0,
+        Math.min(partHealth?.[key] ?? max, max),
+      );
+    }
+    this.partHealth = nextParts;
+    this.publish();
+  }
+
   healUnit(id: string, amount: number): number {
     const unit = this.units.get(id);
     if (!unit || amount <= 0) return 0;

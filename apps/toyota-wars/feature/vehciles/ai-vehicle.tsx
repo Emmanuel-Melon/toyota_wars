@@ -1,7 +1,7 @@
 // feature/vehciles/ai-vehicle.tsx
 "use client";
 
-import React, { useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { fireRangeForOrder, resetAgentDecision } from "@toyota/agents";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -28,6 +28,8 @@ import {
 import { nearestThreatDistance } from "@/lib/movement/movement.resolver";
 import { mapAgentDecision } from "@/lib/agents/agent-decision";
 import { useBattle, useRegisterUnit } from "@/context/battle-context";
+import { useCombat } from "@/context/combat-context";
+import { usePlayer } from "@/context/player-context";
 import { useAITankRuntime } from "@/hooks/use-ai-tank-runtime";
 import {
   resolveVehicleLoadout,
@@ -68,6 +70,7 @@ type AIVehicleProps = {
   maxHealth?: number;
   partHealth?: VehiclePartHealth;
   destroyed?: boolean;
+  controlled?: boolean;
   routed?: boolean;
   radius?: number;
   fireWhileMoving?: boolean;
@@ -84,6 +87,82 @@ type AIVehicleProps = {
 };
 
 const NO_OFFSET: [number, number] = [0, 0];
+const WORLD_UP = new THREE.Vector3(0, 1, 0);
+
+type EncounterAimState = {
+  active: boolean;
+  remainingMissShots: number;
+  shotsFired: number;
+  lastPlayerTargetAt: number;
+  side: number;
+};
+
+function hashUnitId(value: string): number {
+  let hash = 0;
+  for (let i = 0; i < value.length; i += 1) {
+    hash = (hash * 31 + value.charCodeAt(i)) | 0;
+  }
+  return hash;
+}
+
+function updateEncounterAimState(
+  state: EncounterAimState,
+  unitId: string,
+  targetingPlayer: boolean,
+  now: number,
+): void {
+  if (!targetingPlayer) {
+    if (
+      state.active &&
+      now - state.lastPlayerTargetAt >= TANK_CONFIG.combat.encounterResetMs
+    ) {
+      state.active = false;
+      state.remainingMissShots = 0;
+      state.shotsFired = 0;
+    }
+    return;
+  }
+
+  if (!state.active) {
+    state.active = true;
+    state.remainingMissShots = TANK_CONFIG.combat.encounterMissShots;
+    state.shotsFired = 0;
+    state.side = (hashUnitId(unitId) & 1) === 0 ? -1 : 1;
+  }
+  state.lastPlayerTargetAt = now;
+}
+
+function applyEncounterMiss(
+  state: EncounterAimState,
+  shotDistance: number,
+  direction: THREE.Vector3,
+  lateralAxis: THREE.Vector3,
+  out: THREE.Vector3,
+): THREE.Vector3 {
+  const distance = Math.max(1, shotDistance);
+  const shotIndex =
+    TANK_CONFIG.combat.encounterMissShots - state.remainingMissShots;
+  const lateral =
+    Math.max(
+      TANK_CONFIG.combat.encounterMissMinLateral,
+      distance * TANK_CONFIG.combat.encounterMissLateralAngle,
+    ) * state.side;
+  const vertical =
+    Math.max(
+      TANK_CONFIG.combat.encounterMissMinVertical,
+      distance * TANK_CONFIG.combat.encounterMissVerticalAngle,
+    ) * (shotIndex % 2 === 0 ? 1 : -1);
+
+  lateralAxis.crossVectors(direction, WORLD_UP);
+  if (lateralAxis.lengthSq() < 1e-6) lateralAxis.set(1, 0, 0);
+  else lateralAxis.normalize();
+
+  return out
+    .copy(direction)
+    .addScaledVector(lateralAxis, lateral / distance)
+    .addScaledVector(WORLD_UP, vertical / distance)
+    .normalize();
+}
 
 // Neutral order used until the squad orchestrator publishes one for this unit.
 const NO_SQUAD_ORDER: SquadOrderContext = {
@@ -112,6 +191,7 @@ export function AIVehicle({
   maxHealth = COMBAT_CONFIG.MAX_HEALTH,
   partHealth,
   destroyed = false,
+  controlled = false,
   routed = false,
   radius = MOVEMENT_CONFIG.body.radius,
   fireWhileMoving = false,
@@ -144,6 +224,15 @@ export function AIVehicle({
   const nextBarrelRef = useRef(0);
   const muzzleWorld = useRef(new THREE.Vector3());
   const muzzleDirection = useRef(new THREE.Vector3());
+  const encounterMissDirection = useRef(new THREE.Vector3());
+  const encounterMissLateralAxis = useRef(new THREE.Vector3());
+  const encounterAimRef = useRef<EncounterAimState>({
+    active: false,
+    remainingMissShots: 0,
+    shotsFired: 0,
+    lastPlayerTargetAt: 0,
+    side: 1,
+  });
   const aimAlignedRef = useRef(false);
   const aimTargetRef = useRef<THREE.Vector3 | null>(targetPosition);
   const externalTargetRef = useRef<THREE.Vector3 | null>(
@@ -161,6 +250,8 @@ export function AIVehicle({
   const motion = useRef<VehicleMotion>({ speed: 0, steer: 0 });
   const ammo = useRef<number>(Number.POSITIVE_INFINITY);
   const { registry, wrecks } = useBattle();
+  const { controlledUnitId } = useCombat();
+  const { playerBody } = usePlayer();
   const arena = useArena();
 
   const runtime = useAITankRuntime({
@@ -178,6 +269,25 @@ export function AIVehicle({
     onShoot,
   });
   const prevHeading = useRef(runtime.body.heading);
+  const wasControlledRef = useRef(controlled);
+  const controlledBodyRef = useRef({
+    position: new THREE.Vector3(),
+    heading: 0,
+  });
+  useEffect(() => {
+    if (controlled) {
+      controlledBodyRef.current.position.copy(playerBody.position);
+      controlledBodyRef.current.heading = playerBody.heading;
+    } else if (wasControlledRef.current) {
+      runtime.body.reset(
+        controlledBodyRef.current.position.clone(),
+        controlledBodyRef.current.heading,
+      );
+      runtime.body.halt();
+      prevHeading.current = controlledBodyRef.current.heading;
+    }
+    wasControlledRef.current = controlled;
+  }, [controlled, playerBody, runtime.body]);
   const initialY = arena.terrain.getVehicleHeight(
     initialPosition[0],
     initialPosition[1],
@@ -204,10 +314,16 @@ export function AIVehicle({
       body: bodyAdapter,
       nudge: bodyAdapter.nudge,
     },
-    !destroyed,
+    !destroyed && !controlled,
   );
 
+
   useFrame((_, delta) => {
+    if (controlled) {
+      controlledBodyRef.current.position.copy(playerBody.position);
+      controlledBodyRef.current.heading = playerBody.heading;
+      return;
+    }
     if (destroyed) return;
     const rb = rigidBodyRef.current;
     if (!rb) return;
@@ -296,6 +412,12 @@ export function AIVehicle({
         }
       }
     }
+    updateEncounterAimState(
+      encounterAimRef.current,
+      unitId,
+      team === "enemy" && targetUnitId === controlledUnitId,
+      performance.now(),
+    );
     const targetUnit = targetUnitId ? registry.get(targetUnitId) : undefined;
     if (targetUnit) {
       targetVelocity.current.set(
@@ -493,6 +615,7 @@ export function AIVehicle({
   }, -1);
 
   useFrame((_, delta) => {
+    if (destroyed || controlled) return;
     const weaponOrder = runtime.weaponExecutor.resolveOrder(
       runtime.decision.current.weapon,
       runtime.body,
@@ -567,16 +690,34 @@ export function AIVehicle({
     const spread = retreating
       ? rawSpread
       : Math.min(rawSpread, precisionSpread);
+    const encounter = encounterAimRef.current;
+    const applyMiss =
+      team === "enemy" && encounter.active && encounter.remainingMissShots > 0;
+    const shotDirection = applyMiss
+      ? applyEncounterMiss(
+          encounter,
+          shotDistance,
+          muzzleDirection.current,
+          encounterMissLateralAxis.current,
+          encounterMissDirection.current,
+        )
+      : muzzleDirection.current;
     onShoot?.(
       muzzleWorld.current.clone(),
       fireHeading,
-      Math.asin(THREE.MathUtils.clamp(muzzleDirection.current.y, -1, 1)),
+      Math.asin(THREE.MathUtils.clamp(shotDirection.y, -1, 1)),
       spread,
       weapon.id,
-      { position: muzzleWorld.current, direction: muzzleDirection.current },
+      { position: muzzleWorld.current, direction: shotDirection },
       barrel,
     );
+    if (applyMiss) {
+      encounter.remainingMissShots -= 1;
+      encounter.shotsFired += 1;
+    }
   });
+
+  if (controlled) return null;
 
   const wreckPosition: [number, number, number] = [
     runtime.body.position.x,
