@@ -28,7 +28,7 @@ export function Soldier({ pose, palette, loadout, ...groupProps }: SoldierProps)
       <SoldierLegs pose={pose} assets={assets} />
       <SoldierTorso assets={assets} loadout={gear} />
       <SoldierArms pose={pose} assets={assets} />
-      <SoldierHead assets={assets} loadout={gear} />
+      <SoldierHead assets={assets} />
     </group>
   );
 }

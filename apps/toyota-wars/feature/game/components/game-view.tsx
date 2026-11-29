@@ -10,6 +10,7 @@ import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { TutorialOverlay } from "@/feature/game/components/tutorial-overlay";
 import type { GameState } from "@/feature/game/game.types";
 import { MissionLaunchBridge } from "@/feature/game/components/mission-launch-bridge";
+import { MissionStartToast } from "@/feature/missions/components/mission-overlay";
 import { useGameScreen } from "@/feature/game/hooks/use-game-screen";
 import { useGameShortcuts } from "@/feature/game/hooks/use-game-shortcuts";
 import { useTutorialGates } from "@/feature/game/tutorial/tutorial-gates";
@@ -169,6 +170,11 @@ export function GameView({
     <>
       <Render onSceneReady={onSceneReady} />
       <MissionLaunchBridge game={game} />
+      <MissionStartToast
+        hidden={
+          screen.kind !== "playing" || flow.phase !== "gameplay" || roamActive
+        }
+      />
       <RadioBridge
         active={radioActive}
         round={game.round}

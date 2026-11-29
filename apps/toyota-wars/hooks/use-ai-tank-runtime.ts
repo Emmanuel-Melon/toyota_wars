@@ -70,6 +70,7 @@ type UseAITankRuntimeParams = {
 export function useAITankRuntime({
   unitId,
   initialPosition,
+  initialRotationY,
   team,
   obstacles,
   weaponId,
@@ -92,7 +93,7 @@ export function useAITankRuntime({
   const [body] = useState(() =>
     createTankBody(
       new THREE.Vector3(initialPosition[0], 0, initialPosition[1]),
-      0,
+      initialRotationY ?? 0,
       world.current,
     ),
   );

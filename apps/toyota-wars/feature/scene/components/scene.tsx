@@ -23,6 +23,7 @@ import { VehicleProvider } from "@/context/vehicle-context";
 import { PlayerCamera } from "@/feature/camera";
 import { DroneRoamController } from "@/feature/camera/components/drone-roam-controller";
 import { DamageWarningBridge } from "@/feature/combat/components/damage-warning-bridge";
+import { PerfScope } from "@/feature/debug/components/perf-scope";
 import { FireDesignationMarker } from "@/feature/combat/components/fire-designation-marker";
 import { EnemyMarkerUpdater } from "@/feature/combat/components/enemy-marker";
 import { VehicleCollisionSystem } from "@/feature/combat/components/vehicle-collision-system";
@@ -70,7 +71,7 @@ export function SceneContent() {
   useVehicleSwitching();
 
   return (
-    <>
+    <PerfScope id="SceneContent">
       <MissionPositionBridge />
       <MissionObjectiveMarker />
       <BattleResetEffects />
@@ -82,8 +83,12 @@ export function SceneContent() {
       <WreckPickupSystem />
       <WreckMarkers />
       <FireDesignationMarker />
-      <OpponentVehicles />
-      <AllyVehicles />
+      <PerfScope id="OpponentVehicles">
+        <OpponentVehicles />
+      </PerfScope>
+      <PerfScope id="AllyVehicles">
+        <AllyVehicles />
+      </PerfScope>
       <PlayerPresenter vehicleRef={vehicleRef} />
       <VehicleProvider
         key={playerUnitId}
@@ -108,18 +113,20 @@ export function SceneContent() {
           motionRef: playerMotion,
         }}
       >
-        <Vehicle
-          position={[
-            arena.playerSpawn[0],
-            arena.terrain.getVehicleHeight(
+        <PerfScope id="PlayerVehicle">
+          <Vehicle
+            position={[
               arena.playerSpawn[0],
+              arena.terrain.getVehicleHeight(
+                arena.playerSpawn[0],
+                arena.playerSpawn[1],
+              ),
               arena.playerSpawn[1],
-            ),
-            arena.playerSpawn[1],
-          ]}
-          rotationY={arena.playerHeading}
-          showHealthBar={false}
-        />
+            ]}
+            rotationY={arena.playerHeading}
+            showHealthBar={false}
+          />
+        </PerfScope>
       </VehicleProvider>
       <PlayerCamera />
       <DroneRoamController />
@@ -130,6 +137,6 @@ export function SceneContent() {
       <PlayerWeapon />
       <ReticleUpdater />
       <EnemyMarkerUpdater />
-    </>
+    </PerfScope>
   );
 }

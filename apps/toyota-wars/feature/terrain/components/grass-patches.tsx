@@ -3,6 +3,7 @@
 
 import { useEffect, useRef } from "react";
 import { Environment } from "@toyota/models";
+import { perfMetrics } from "@/feature/debug/perf-metrics";
 import { useGameFrame } from "@/render-loop";
 import type { ArenaObstacle } from "@/lib/map/arena";
 import type { RoadNetwork } from "@/lib/map/map.network";
@@ -36,9 +37,10 @@ export function GrassPatches({
 }: GrassPatchesProps) {
   const snapStep = Math.max(20, areaSize * 0.25);
   const fieldRef = useRef<Environment.GrassPatchFieldHandle>(null);
-  const initialCenter = useSnappedScatter(playerBody, snapStep, (x, z) =>
-    fieldRef.current?.scatter(x, z),
-  );
+  const initialCenter = useSnappedScatter(playerBody, snapStep, (x, z) => {
+    perfMetrics.recordEvent("map.grassScatter");
+    fieldRef.current?.scatter(x, z);
+  });
   const cellRef = useRef({
     cx: Math.round(playerBody.position.x / snapStep),
     cz: Math.round(playerBody.position.z / snapStep),
@@ -56,6 +58,7 @@ export function GrassPatches({
       return;
     }
     cellRef.current = { cx, cz, step: snapStep };
+    perfMetrics.recordEvent("map.grassScatter");
     fieldRef.current?.scatter(cx * snapStep, cz * snapStep);
   }, [playerBody, snapStep]);
 
@@ -70,6 +73,7 @@ export function GrassPatches({
       return;
     }
     cellRef.current = { cx, cz, step: snapStep };
+    perfMetrics.recordEvent("map.grassScatter");
     fieldRef.current?.scatter(cx * snapStep, cz * snapStep);
   }, "presentation");
 

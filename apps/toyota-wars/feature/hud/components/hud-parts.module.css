@@ -63,3 +63,33 @@
     transform: translateY(0);
   }
 }
+
+.missionStartToast {
+  animation: mission-start-toast 3.6s ease-in-out forwards;
+}
+
+@keyframes mission-start-toast {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  8% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  78% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .missionStartToast {
+    animation: none;
+    opacity: 1;
+  }
+}

@@ -8,7 +8,7 @@ import type { GameState } from "../game.types";
 import { MissionResultMenu } from "../../missions/components/mission-overlay";
 
 export function MissionResultScreen({ game }: { game: GameState }) {
-  const { retryMission, returnToSkirmish, startMission } = useMissionSession();
+  const { returnToSkirmish } = useMissionSession();
   const { mission, result } = useMission();
   const nextMission =
     result?.outcome === "success" && mission
@@ -17,16 +17,10 @@ export function MissionResultScreen({ game }: { game: GameState }) {
 
   return (
     <MissionResultMenu
-      onRetry={() => {
-        retryMission();
-        game.setMode("playing");
-      }}
+      onRetry={() => game.restartRound(mission?.id ?? null)}
       onNext={
         nextMission
-          ? () => {
-              startMission(nextMission);
-              game.setMode("playing");
-            }
+          ? () => game.restartRound(nextMission.id)
           : undefined
       }
       onExit={() => {
@@ -46,5 +40,7 @@ export function GameOverScreen({
   winner: Team;
   game: GameState;
 }) {
-  return <GameOverMenu winner={winner} onReplay={game.openMissionSelect} />;
+  return (
+    <GameOverMenu winner={winner} onReplay={() => game.restartRound(null)} />
+  );
 }

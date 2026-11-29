@@ -1,6 +1,7 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
+import { PerfScope } from "@/feature/debug/components/perf-scope";
 import { usePlayer } from "@/context/player-context";
 import { useViewport } from "@/context/viewport-context";
 import { useMissionSession } from "@/feature/missions/components/mission-session";
@@ -22,9 +23,11 @@ export function Render({ onSceneReady }: { onSceneReady: () => void }) {
         dpr={isMobile ? [1, 1.25] : [1, 1.5]}
         gl={{ logarithmicDepthBuffer: true }}
       >
-        <SceneProviders runner={runner} paused={paused} onReady={onSceneReady}>
-          <SceneContent />
-        </SceneProviders>
+        <PerfScope id="CanvasTree">
+          <SceneProviders runner={runner} paused={paused} onReady={onSceneReady}>
+            <SceneContent />
+          </SceneProviders>
+        </PerfScope>
       </Canvas>
     </div>
   );

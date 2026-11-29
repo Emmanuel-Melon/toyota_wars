@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePlayer } from "@/context/player-context";
 import layout from "@/feature/hud/components/hud-layout.module.css";
+import styles from "@/feature/hud/components/hud-parts.module.css";
 import { HudPanel } from "@/feature/hud/components/hud-parts";
 import { cardinalBearing, distance2D, formatDistance } from "@toyota/missions";
 import { useMission } from "@/context/missions.context";
@@ -15,6 +16,8 @@ import {
   MenuHeading,
   MenuShell,
 } from "@/feature/menu/components/menu-parts";
+
+const MISSION_START_TOAST_MS = 3600;
 
 function formatSeconds(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
@@ -63,6 +66,64 @@ function ObjectiveNavReadout({
         <span ref={distanceRef}>—</span>
         <span ref={bearingRef} />
       </span>
+    </div>
+  );
+}
+
+export function MissionStartToast({ hidden = false }: { hidden?: boolean }) {
+  const { status, mission, objectives } = useMission();
+  const [visible, setVisible] = useState(false);
+  const shownRef = useRef(false);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const active = Boolean(
+    mission &&
+      mission.id !== tutorialMissionId() &&
+      status !== "idle" &&
+      status !== "success" &&
+      status !== "failed",
+  );
+  const objectiveTitle = objectives.find((objective) => !objective.hidden)?.title;
+
+  useEffect(() => {
+    if (hidden || !active || shownRef.current || !objectiveTitle) return;
+    shownRef.current = true;
+    setVisible(true);
+    timeoutRef.current = setTimeout(
+      () => setVisible(false),
+      MISSION_START_TOAST_MS,
+    );
+  }, [active, hidden, objectiveTitle]);
+
+  useEffect(
+    () => () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    },
+    [],
+  );
+
+  if (!visible || !mission || hidden) return null;
+
+  return (
+    <div
+      className="pointer-events-none absolute left-1/2 top-8 z-[7] w-[min(420px,calc(100vw-48px))] -translate-x-1/2 max-[919px]:top-[136px] max-[919px]:w-[calc(100vw-16px)]"
+      role="status"
+      aria-live="polite"
+    >
+      <HudPanel
+        rust="large"
+        className={cn(
+          styles.missionStartToast,
+          "px-[14px] py-3 max-[919px]:px-2 max-[919px]:py-2",
+        )}
+      >
+        <div className="font-mono text-[11px] font-semibold uppercase leading-[1.4] tracking-[0.16em]">
+          {mission.title}
+        </div>
+        <div className="mt-1 font-mono text-[10px] leading-[1.5] tracking-[0.06em] opacity-80">
+          {objectiveTitle}
+        </div>
+      </HudPanel>
     </div>
   );
 }

@@ -6,7 +6,6 @@ import { TacticalControls } from "@/feature/combat/components/tactical-controls"
 import { AimCameraControls } from "@/feature/controls/components/aim-camera-controls";
 import { TUTORIAL_STEP_COUNT } from "@/feature/game/tutorial/tutorial-steps";
 import type { GameState } from "@/feature/game/game.types";
-import { VehicleSwitchControls } from "./vehicle-switch-controls";
 import styles from "./tactical-drawer.module.css";
 
 export function TacticalDrawer({ game }: { game: GameState }) {
@@ -17,7 +16,6 @@ export function TacticalDrawer({ game }: { game: GameState }) {
   return (
     <>
       <div className={styles.topCluster}>
-        <VehicleSwitchControls />
         <button
           type="button"
           className={styles.trigger}

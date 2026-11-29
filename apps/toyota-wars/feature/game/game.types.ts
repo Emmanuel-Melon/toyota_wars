@@ -31,6 +31,7 @@ export type GameState = {
   selectMission: (missionId: string) => void;
   clearPendingMission: () => void;
   confirmLoadout: (loadout: VehicleLoadout) => void;
+  restartRound: (missionId: string | null) => void;
   startTutorial: () => void;
   advanceTutorial: () => void;
   endTutorial: () => void;

@@ -23,8 +23,12 @@ export class TrackSystem {
     this.texture.flipY = false;
   }
 
-  recordWheels(points: { id: string; x: number; z: number }[], intensity = 1) {
+  recordWheels(
+    points: { id: string; x: number; z: number }[],
+    intensity = 1,
+  ): boolean {
     const ctx = this.ctx;
+    let drew = false;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.lineWidth = Math.max(2, this.halfWidth * 2 * this.scale);
@@ -47,13 +51,15 @@ export class TrackSystem {
         (p.z - this.minZ) * this.scale,
       );
       ctx.stroke();
+      drew = true;
     }
     this.texture.needsUpdate = true;
+    return drew;
   }
 
-  update(dt: number) {
+  update(dt: number): boolean {
     this.fadeTimer += dt;
-    if (this.fadeTimer < 2) return;
+    if (this.fadeTimer < 2) return false;
     this.fadeTimer = 0;
     this.ctx.globalCompositeOperation = "destination-out";
     this.ctx.fillStyle = "rgba(0,0,0,0.04)"; // ~fade out over a couple of minutes
@@ -65,6 +71,7 @@ export class TrackSystem {
     );
     this.ctx.globalCompositeOperation = "source-over";
     this.texture.needsUpdate = true;
+    return true;
   }
 
   clearWheelHistory(): void {

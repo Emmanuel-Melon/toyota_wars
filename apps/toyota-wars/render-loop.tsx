@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { useFrame, type RootState } from "@react-three/fiber";
+import { perfMetrics } from "@/feature/debug/perf-metrics";
 
 export const FRAME_PHASES = [
   "missionPositions",
@@ -78,6 +79,8 @@ export function FrameLoopProvider({ children }: { children: ReactNode }) {
 
   const runFrame = useCallback((state: RootState, delta: number) => {
     const clampedDelta = Math.min(delta, 0.1);
+    const instrumented = perfMetrics.isEnabled();
+    const frameStart = instrumented ? performance.now() : 0;
 
     for (const phase of FRAME_PHASES) {
       const phaseCallbacks = callbacks.current.get(phase);
@@ -85,8 +88,18 @@ export function FrameLoopProvider({ children }: { children: ReactNode }) {
 
       const frameDelta = CLAMPED_PHASES.has(phase) ? clampedDelta : delta;
       for (const callback of Array.from(phaseCallbacks)) {
+        if (!instrumented) {
+          callback(state, frameDelta);
+          continue;
+        }
+        const callbackStart = performance.now();
         callback(state, frameDelta);
+        perfMetrics.recordPhase(phase, performance.now() - callbackStart);
       }
+    }
+
+    if (instrumented) {
+      perfMetrics.recordFrame(delta * 1000, performance.now() - frameStart);
     }
   }, []);
 

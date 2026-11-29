@@ -87,6 +87,15 @@ export function useGameState(): GameState {
     setMode("playing");
   }, []);
 
+  const restartRound = useCallback((missionId: string | null) => {
+    setPendingMissionId(missionId);
+    setHasActiveRound(false);
+    setTutorialActive(false);
+    setTutorialStep(0);
+    setRound((current) => current + 1);
+    setMode("playing");
+  }, []);
+
   const startTutorial = useCallback(() => {
     setPlayerLoadout(DEFAULT_PLAYER_LOADOUT);
     setPendingMissionId(tutorialMissionId());
@@ -130,6 +139,7 @@ export function useGameState(): GameState {
     selectMission,
     clearPendingMission,
     confirmLoadout,
+    restartRound,
     startTutorial,
     advanceTutorial,
     endTutorial,

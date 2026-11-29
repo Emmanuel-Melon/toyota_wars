@@ -1,8 +1,9 @@
 // apps/toyota-wars/feature/terrain/components/terrain-manager.tsx
 "use client";
 
-import { memo, useEffect, useMemo } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import { Environment } from "@toyota/models";
+import { perfMetrics } from "@/feature/debug/perf-metrics";
 import * as THREE from "three";
 import type { RoadNetwork } from "@/lib/map/map.network";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
@@ -107,6 +108,22 @@ export const TerrainManager = memo(function TerrainManager({
     }
     return chunks;
   }, [bound, chunkSize, focus.x, focus.z, renderRadius, segments]);
+
+  const previousViewKeys = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const nextKeys = new Set(view.map((chunk) => chunk.key));
+    let added = 0;
+    let removed = 0;
+    for (const key of nextKeys) {
+      if (!previousViewKeys.current.has(key)) added += 1;
+    }
+    for (const key of previousViewKeys.current) {
+      if (!nextKeys.has(key)) removed += 1;
+    }
+    previousViewKeys.current = nextKeys;
+    if (added > 0) perfMetrics.recordEvent("map.terrainChunkAdd", added);
+    if (removed > 0) perfMetrics.recordEvent("map.terrainChunkRemove", removed);
+  }, [view]);
 
   const trackMap = useMemo(
     () => createTrackMap(network, bound),

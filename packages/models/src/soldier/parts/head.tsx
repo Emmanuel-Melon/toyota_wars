@@ -1,14 +1,12 @@
 // soldier/parts/head.tsx
 import type { SoldierAssets } from "../soldier.assets";
-import type { SoldierLoadout } from "../soldier.types";
-import { Limb } from "./limb";
 
 const SIDES = [-1, 1] as const;
 
-type Props = { assets: SoldierAssets; loadout: SoldierLoadout };
+type Props = { assets: SoldierAssets };
 
-export function SoldierHead({ assets, loadout }: Props) {
-  const { geo, mat } = assets;
+export function SoldierHead({ assets }: Props) {
+  const { geo, mat, kadamol } = assets;
 
   return (
     <group position={[0, 0.6, -0.02]}>
@@ -31,79 +29,37 @@ export function SoldierHead({ assets, loadout }: Props) {
           </group>
         ))}
 
-        {loadout.helmet && (
-          <>
-            <mesh
-              position={[0, 0.02, 0]}
-              scale={[1, 1, 1.08]}
-              geometry={geo.helmetDome}
-              material={mat.helmetDome}
-              castShadow
-            />
-            <mesh
-              position={[0, -0.011, 0]}
-              rotation={[Math.PI / 2, 0, 0]}
-              scale={[1, 1.08, 1]}
-              geometry={geo.helmetRim}
-              material={mat.helmet}
-              castShadow
-            />
-            {SIDES.map((side) => (
-              <Limb
-                key={`strap-${side}`}
-                from={[side * 0.108, -0.01, 0.025]}
-                to={[side * 0.05, -0.12, 0.07]}
-                radiusFrom={0.005}
-                radiusTo={0.005}
-                material={mat.gearSoft}
-              />
-            ))}
-          </>
-        )}
-
-        {loadout.goggles && (
-          <>
-            <mesh
-              position={[0, 0.06, 0]}
-              rotation={[Math.PI / 2, 0, 0]}
-              scale={[1, 1.08, 1]}
-              geometry={geo.goggleStrap}
-              material={mat.goggleStrap}
-            />
-            {SIDES.map((side) => (
-              <mesh
-                key={`lens-${side}`}
-                position={[side * 0.045, 0.06, 0.135]}
-                rotation={[Math.PI / 2 - 0.35, 0, 0]}
-                geometry={geo.lens}
-                material={mat.lens}
-              />
-            ))}
-          </>
-        )}
-
-        {loadout.headset && (
-          <>
-            {SIDES.map((side) => (
-              <mesh
-                key={`cup-${side}`}
-                position={[side * 0.118, 0, 0]}
-                rotation={[0, 0, Math.PI / 2]}
-                geometry={geo.headsetCup}
-                material={mat.headset}
-                castShadow
-              />
-            ))}
-            <Limb
-              from={[0.118, -0.02, 0.02]}
-              to={[0.04, -0.075, 0.105]}
-              radiusFrom={0.006}
-              radiusTo={0.006}
-              material={mat.blackGear}
-            />
-            <mesh position={[0.04, -0.075, 0.105]} geometry={geo.mic} material={mat.blackGear} />
-          </>
-        )}
+        <mesh
+          position={[0, 0.01, 0]}
+          geometry={kadamol.geo.crown}
+          material={kadamol.mat.cloth}
+          castShadow
+        />
+        <mesh
+          position={[0, 0.015, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+          geometry={kadamol.geo.band}
+          material={kadamol.mat.clothShade}
+          castShadow
+        />
+        <mesh
+          position={[-0.075, 0.04, -0.09]}
+          geometry={kadamol.geo.knot}
+          material={kadamol.mat.clothShade}
+          castShadow
+        />
+        <mesh
+          position={[0, -0.12, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+          geometry={kadamol.geo.neckWrap}
+          material={kadamol.mat.clothShade}
+          castShadow
+        />
+        <mesh
+          geometry={kadamol.geo.tail}
+          material={kadamol.mat.cloth}
+          castShadow
+        />
       </group>
     </group>
   );

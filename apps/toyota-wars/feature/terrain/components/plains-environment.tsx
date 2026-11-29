@@ -8,6 +8,8 @@ import { useArena } from "@/context/arena-context";
 import { useCameraMode } from "@/context/camera-mode-context";
 import { useMission } from "@/context/missions.context";
 import { usePlayer } from "@/context/player-context";
+import { PerfScope } from "@/feature/debug/components/perf-scope";
+import { perfMetrics } from "@/feature/debug/perf-metrics";
 import { isRoamMode } from "@/feature/camera/camera.types";
 import { WORLD_FOG_CONFIG } from "@/feature/camera/camera.config";
 import { useDroneRoam } from "@/feature/camera/drone-roam.context";
@@ -75,7 +77,7 @@ export function PlainsEnvironment() {
     if (emitters.length === 0) {
       trackSystem.clearWheelHistory();
     } else {
-      trackSystem.recordWheels(
+      const drewTracks = trackSystem.recordWheels(
         emitters.map((emitter, index) => ({
           id: WHEEL_IDS[index] ?? `wheel-${index}`,
           x: emitter.x,
@@ -83,14 +85,17 @@ export function PlainsEnvironment() {
         })),
         emitters[0]?.strength ?? 0,
       );
+      perfMetrics.recordEvent("map.trackTextureUpdate");
+      if (drewTracks) perfMetrics.recordEvent("map.trackStroke");
     }
-    trackSystem.update(dt);
+    if (trackSystem.update(dt)) perfMetrics.recordEvent("map.trackFade");
   }, "vfx");
 
   useEffect(() => {
     const next = snapFocus(focus, snapStep);
     if (samePoint(focusPointRef.current, next)) return;
     focusPointRef.current = next;
+    perfMetrics.recordEvent("map.focusSnap");
     setFocusPoint(next);
   }, [focus, snapStep]);
 
@@ -98,11 +103,12 @@ export function PlainsEnvironment() {
     const next = snapFocus(focus, snapStep);
     if (samePoint(focusPointRef.current, next)) return;
     focusPointRef.current = next;
+    perfMetrics.recordEvent("map.focusSnap");
     setFocusPoint(next);
   }, "presentation");
 
   return (
-    <>
+    <PerfScope id="PlainsEnvironment">
       <color attach="background" args={[preset.background]} />
       <fog
         attach="fog"
@@ -116,29 +122,33 @@ export function PlainsEnvironment() {
         color={preset.lightColor}
       />
 
-      <TerrainManager
-        focus={focusPoint}
-        bound={arena.bound}
-        terrain={arena.terrain}
-        network={arena.roads}
-        wheelTrackMap={trackSystem.texture}
-        chunkSize={arena.chunks.size}
-        segments={arena.chunks.segments}
-        renderRadius={arena.chunks.renderRadius}
-      />
+      <PerfScope id="TerrainManager">
+        <TerrainManager
+          focus={focusPoint}
+          bound={arena.bound}
+          terrain={arena.terrain}
+          network={arena.roads}
+          wheelTrackMap={trackSystem.texture}
+          chunkSize={arena.chunks.size}
+          segments={arena.chunks.segments}
+          renderRadius={arena.chunks.renderRadius}
+        />
+      </PerfScope>
 
       <Environment.WheelDust
         getEmitters={getEmitters}
         terrain={arena.terrain}
       />
 
-      <RoadNetworkManager
-        focus={focusPoint}
-        visibleRadius={visibleRadius}
-        bound={arena.bound}
-        network={arena.roads}
-        terrain={arena.terrain}
-      />
+      <PerfScope id="RoadNetworkManager">
+        <RoadNetworkManager
+          focus={focusPoint}
+          visibleRadius={visibleRadius}
+          bound={arena.bound}
+          network={arena.roads}
+          terrain={arena.terrain}
+        />
+      </PerfScope>
 
       <Environment.ArenaObstacles
         obstacles={arena.obstacles}
@@ -152,22 +162,26 @@ export function PlainsEnvironment() {
         visibleRadius={visibleRadius}
       />
 
-      <GrassPatches
-        playerBody={focus}
-        terrain={arena.terrain}
-        obstacles={arena.obstacles}
-        roads={arena.roads}
-        roadWidth={arena.roadWidth}
-        bound={arena.bound}
-      />
-      <TreePatches
-        playerBody={focus}
-        terrain={arena.terrain}
-        obstacles={arena.obstacles}
-        roads={arena.roads}
-        roadWidth={arena.roadWidth}
-        bound={arena.bound}
-      />
-    </>
+      <PerfScope id="GrassPatches">
+        <GrassPatches
+          playerBody={focus}
+          terrain={arena.terrain}
+          obstacles={arena.obstacles}
+          roads={arena.roads}
+          roadWidth={arena.roadWidth}
+          bound={arena.bound}
+        />
+      </PerfScope>
+      <PerfScope id="TreePatches">
+        <TreePatches
+          playerBody={focus}
+          terrain={arena.terrain}
+          obstacles={arena.obstacles}
+          roads={arena.roads}
+          roadWidth={arena.roadWidth}
+          bound={arena.bound}
+        />
+      </PerfScope>
+    </PerfScope>
   );
 }

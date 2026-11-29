@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import type { SoldierAssets } from "../soldier.assets";
 
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 
@@ -39,28 +38,17 @@ function createRibbon(points: THREE.Vector3[], width: number, segments = 28) {
   return g;
 }
 
-export function createHeadExtras(mat: SoldierAssets["mat"], kadamol: boolean) {
-  const skin = mat.skin as THREE.MeshStandardMaterial;
-
-  const skinShade = skin.clone();
-  skinShade.color.multiplyScalar(0.6);
-  const lip = skin.clone();
-  lip.color.multiplyScalar(0.8).lerp(new THREE.Color("#7a3b3b"), 0.35);
-
-  const cupX = kadamol ? 0.14 : 0.118;
-  const bandR = kadamol ? 0.145 : 0.125;
-
+export function createKadamolAssets() {
   const geo = {
-    // face
-    sclera: new THREE.SphereGeometry(0.012, 16, 12),
-    iris: new THREE.CircleGeometry(0.0065, 18),
-    pupil: new THREE.CircleGeometry(0.003, 12),
-    lid: new THREE.SphereGeometry(0.0132, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.5),
-    brow: new THREE.CapsuleGeometry(0.0038, 0.03, 4, 8),
-    lip: new THREE.CapsuleGeometry(0.004, 0.028, 4, 8),
-    concha: new THREE.SphereGeometry(0.011, 12, 10),
-    // kadamol
-    crown: new THREE.SphereGeometry(0.113, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.55),
+    crown: new THREE.SphereGeometry(
+      0.113,
+      28,
+      18,
+      0,
+      Math.PI * 2,
+      0,
+      Math.PI * 0.55,
+    ),
     band: new THREE.TorusGeometry(0.108, 0.014, 10, 40),
     knot: new THREE.SphereGeometry(0.02, 12, 10),
     neckWrap: new THREE.TorusGeometry(0.058, 0.014, 8, 28),
@@ -73,53 +61,22 @@ export function createHeadExtras(mat: SoldierAssets["mat"], kadamol: boolean) {
       ],
       0.07,
     ),
-    // goggles
-    goggleFrame: new THREE.TorusGeometry(0.029, 0.004, 8, 24),
-    goggleBridge: new THREE.BoxGeometry(0.03, 0.008, 0.008),
-    goggleBuckle: new THREE.BoxGeometry(0.01, 0.018, 0.008),
-    // headset
-    headband: new THREE.TorusGeometry(0.125, 0.006, 8, 36, Math.PI),
-    cupPad: new THREE.TorusGeometry(0.024, 0.008, 8, 20),
-    boom: new THREE.TubeGeometry(
-      new THREE.CatmullRomCurve3([
-        new THREE.Vector3(cupX, -0.03, 0.02),
-        new THREE.Vector3(cupX - 0.005, -0.06, 0.075),
-        new THREE.Vector3(0.08, -0.085, 0.112),
-        new THREE.Vector3(0.04, -0.075, 0.105),
-      ]),
-      20,
-      0.0035,
-      6,
-    ),
   };
 
-  const cloth = new THREE.MeshStandardMaterial({ color: "#d6c8a6", roughness: 0.95, side: THREE.DoubleSide });
-  const clothShade = new THREE.MeshStandardMaterial({ color: "#bfae88", roughness: 0.95, side: THREE.DoubleSide });
-
-  const materials = {
-    skinShade,
-    lip,
-    sclera: new THREE.MeshStandardMaterial({ color: "#efe9df", roughness: 0.3 }),
-    iris: new THREE.MeshStandardMaterial({ color: "#3b2a1d", roughness: 0.35 }),
-    pupil: new THREE.MeshBasicMaterial({ color: "#050505" }),
-    brow: new THREE.MeshStandardMaterial({ color: "#17120f", roughness: 1 }),
-    cloth,
-    clothShade,
-    frame: new THREE.MeshStandardMaterial({ color: "#1e1f1c", roughness: 0.5, metalness: 0.2 }),
-    metal: new THREE.MeshStandardMaterial({ color: "#6b6f72", roughness: 0.35, metalness: 0.8 }),
-    foam: new THREE.MeshStandardMaterial({ color: "#121212", roughness: 1 }),
+  const mat = {
+    cloth: new THREE.MeshStandardMaterial({
+      color: "#d6c8a6",
+      roughness: 0.95,
+      side: THREE.DoubleSide,
+    }),
+    clothShade: new THREE.MeshStandardMaterial({
+      color: "#bfae88",
+      roughness: 0.95,
+      side: THREE.DoubleSide,
+    }),
   };
 
-  return {
-    geo,
-    mat: materials,
-    cupX,
-    bandR,
-    dispose() {
-      Object.values(geo).forEach((g) => g.dispose());
-      Object.values(materials).forEach((m) => m.dispose());
-    },
-  };
+  return { geo, mat };
 }
 
-export type HeadExtras = ReturnType<typeof createHeadExtras>;
+export type KadamolAssets = ReturnType<typeof createKadamolAssets>;

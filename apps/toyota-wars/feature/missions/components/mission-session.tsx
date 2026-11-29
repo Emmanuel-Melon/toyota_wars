@@ -34,7 +34,6 @@ import { useCombat } from "@/context/combat-context";
 type MissionSessionValue = {
   runner: MissionRunner;
   startMission: (mission: Mission) => void;
-  retryMission: () => void;
   returnToSkirmish: () => void;
 };
 
@@ -93,7 +92,6 @@ export function MissionSessionProvider({ children }: { children: ReactNode }) {
   controlledUnitIdRef.current = controlledUnitId;
   const { setArenaSource } = useArenaControls();
   const playerSpawn = useRef<Vec2>(DEFAULT_ARENA.arena.playerSpawn);
-  const lastMission = useRef<Mission | null>(null);
 
   const host = useMemo<MissionHost>(
     () => ({
@@ -150,23 +148,14 @@ export function MissionSessionProvider({ children }: { children: ReactNode }) {
 
   const startMission = useCallback(
     (mission: Mission) => {
-      lastMission.current = mission;
       runner.load(mission);
       runner.start();
     },
     [runner],
   );
 
-  const retryMission = useCallback(() => {
-    const mission = lastMission.current;
-    if (!mission) return;
-    runner.load(mission);
-    runner.start();
-  }, [runner]);
-
   const returnToSkirmish = useCallback(() => {
     runner.reset();
-    lastMission.current = null;
     setArenaSource(DEFAULT_ARENA);
     resetBattle();
     roster.registerPlayer(
@@ -177,8 +166,8 @@ export function MissionSessionProvider({ children }: { children: ReactNode }) {
   }, [resetBattle, roster, runner, setArenaSource]);
 
   const value = useMemo<MissionSessionValue>(
-    () => ({ runner, startMission, retryMission, returnToSkirmish }),
-    [runner, startMission, retryMission, returnToSkirmish],
+    () => ({ runner, startMission, returnToSkirmish }),
+    [runner, startMission, returnToSkirmish],
   );
 
   return (

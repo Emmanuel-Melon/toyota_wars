@@ -175,6 +175,10 @@ export function useSquadOrchestration({
     const attackOrderActive =
       attackOrder !== null &&
       effectiveDirective !== SQUAD_DIRECTIVE.GENERAL_RETREAT;
+    const activeFireDesignation =
+      attackOrderActive || effectiveDirective === SQUAD_DIRECTIVE.ADVANCE
+        ? shared?.fireDesignation
+        : undefined;
     const allyAttackPriorityIds =
       team === "ally" && focusTargetId
         ? new Set(units.map((unit) => unit.id))
@@ -216,7 +220,7 @@ export function useSquadOrchestration({
     }
 
     applyFireDesignation({
-      designation: shared?.fireDesignation,
+      designation: activeFireDesignation,
       team,
       units,
       health,

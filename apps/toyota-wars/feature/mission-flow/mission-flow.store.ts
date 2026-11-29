@@ -9,6 +9,7 @@ import type {
   QteOutcome,
 } from "@/lib/mission-flow/mission-flow.types";
 import type { FlowEffect } from "@/lib/mission-flow/flow.effects";
+import { perfMetrics } from "@/feature/debug/perf-metrics";
 import { createQteMachine } from "@/lib/mission-flow/qte/qte.machine";
 import type {
   QteEvent,
@@ -105,6 +106,7 @@ export class MissionFlowRunner {
         return;
       }
 
+      perfMetrics.recordEvent("flow.qteTick");
       this.dispatchQte({ type: "tick", deltaMs: frameMs });
       return;
     }
@@ -256,6 +258,7 @@ export class MissionFlowRunner {
   }
 
   private emit() {
+    perfMetrics.recordEvent("flow.emit");
     this.snapshot = this.createSnapshot();
     this.listeners.forEach((listener) => listener());
   }

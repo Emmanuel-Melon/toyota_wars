@@ -40,9 +40,6 @@ export function PickupCabInterior({ materials }: { materials: PickupMaterials })
             position={[x, PASSENGER_Y, PASSENGER_Z]}
             scale={0.9}
             loadout={{
-              helmet: true,
-              goggles: false,
-              headset: false,
               vest: false,
               radio: false,
             }}

@@ -26,19 +26,11 @@ export interface SoldierPose {
 }
 
 export interface SoldierLoadout {
-  kadamol: boolean;
-  helmet: boolean;
-  goggles: boolean;
-  headset: boolean;
   vest: boolean;
   radio: boolean;
 }
 
 export const DEFAULT_LOADOUT: SoldierLoadout = {
-  kadamol: false,
-  helmet: true,
-  goggles: true,
-  headset: true,
   vest: true,
   radio: true,
 };

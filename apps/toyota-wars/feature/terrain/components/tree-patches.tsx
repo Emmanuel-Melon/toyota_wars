@@ -3,6 +3,7 @@
 
 import { useRef } from "react";
 import { Environment } from "@toyota/models";
+import { perfMetrics } from "@/feature/debug/perf-metrics";
 import type { ArenaObstacle } from "@/lib/map/arena";
 import type { RoadNetwork } from "@/lib/map/map.network";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
@@ -34,7 +35,10 @@ export function TreePatches({
   const initialCenter = useSnappedScatter(
     playerBody,
     Environment.getTreeSnapStep(cellSize),
-    (x, z) => fieldRef.current?.scatter(x, z),
+    (x, z) => {
+      perfMetrics.recordEvent("map.treeScatter");
+      fieldRef.current?.scatter(x, z);
+    },
   );
 
   return (

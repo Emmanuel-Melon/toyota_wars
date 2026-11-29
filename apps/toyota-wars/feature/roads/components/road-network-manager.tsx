@@ -1,8 +1,9 @@
 // apps/toyota-wars/feature/roads/components/road-network-manager.tsx
 "use client";
 
-import { memo, useEffect, useMemo } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import { Environment } from "@toyota/models";
+import { perfMetrics } from "@/feature/debug/perf-metrics";
 import * as THREE from "three";
 import type { RoadNetwork } from "@/lib/map/map.network";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
@@ -55,6 +56,37 @@ export const RoadNetworkManager = memo(function RoadNetworkManager({
       sites: network.locationsNear(focus.x, focus.z, radius),
     };
   }, [bound, focus.x, focus.z, network, visibleRadius]);
+
+  const previousChunkKeys = useRef<Set<string>>(new Set());
+  const previousSiteIds = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const nextChunkKeys = new Set(view.chunks.map((chunk) => chunk.key));
+    const nextSiteIds = new Set(view.sites.map((site) => site.id));
+    let chunksAdded = 0;
+    let chunksRemoved = 0;
+    let sitesAdded = 0;
+    let sitesRemoved = 0;
+    for (const key of nextChunkKeys) {
+      if (!previousChunkKeys.current.has(key)) chunksAdded += 1;
+    }
+    for (const key of previousChunkKeys.current) {
+      if (!nextChunkKeys.has(key)) chunksRemoved += 1;
+    }
+    for (const id of nextSiteIds) {
+      if (!previousSiteIds.current.has(id)) sitesAdded += 1;
+    }
+    for (const id of previousSiteIds.current) {
+      if (!nextSiteIds.has(id)) sitesRemoved += 1;
+    }
+    previousChunkKeys.current = nextChunkKeys;
+    previousSiteIds.current = nextSiteIds;
+    if (chunksAdded > 0) perfMetrics.recordEvent("map.roadChunkAdd", chunksAdded);
+    if (chunksRemoved > 0)
+      perfMetrics.recordEvent("map.roadChunkRemove", chunksRemoved);
+    if (sitesAdded > 0) perfMetrics.recordEvent("map.roadSiteAdd", sitesAdded);
+    if (sitesRemoved > 0)
+      perfMetrics.recordEvent("map.roadSiteRemove", sitesRemoved);
+  }, [view]);
 
   return (
     <group>

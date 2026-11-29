@@ -21,6 +21,7 @@ import {
 import { createGameEventBus } from "@toyota/missions";
 import type { EventBus } from "@toyota/missions";
 import type { GameEvents } from "@toyota/missions";
+import { perfMetrics } from "@/feature/debug/perf-metrics";
 import type {
   BattleRoster,
   RosterSquad,
@@ -163,13 +164,17 @@ export function CombatProvider({ children }: { children: ReactNode }) {
     (id: string) => {
       clearFireDesignation();
       setAttackOrder(null);
+      setAllyDirective(SQUAD_DIRECTIVE.HOLD);
+      setAllyOrdersIssued(true);
       setControlledUnitIdState(id);
+      perfMetrics.recordEvent("vehicle.switch");
     },
     [clearFireDesignation],
   );
 
   const requestVehicleSwitch = useCallback((action: VehicleSwitchAction) => {
     vehicleSwitchSequence.current += 1;
+    perfMetrics.recordEvent("vehicle.switchRequest");
     setVehicleSwitchRequest({
       seq: vehicleSwitchSequence.current,
       action,
@@ -238,6 +243,7 @@ export function CombatProvider({ children }: { children: ReactNode }) {
   const handleHit = useCallback(
     (id: string, part: VehiclePart, damage: number) => {
       if (roster.getHealth(id) <= 0) return;
+      perfMetrics.recordEvent("combat.hit");
       roster.damageUnit(id, part, damage);
     },
     [roster],
@@ -250,6 +256,7 @@ export function CombatProvider({ children }: { children: ReactNode }) {
       if (!unit) return;
 
       killedIds.current.add(id);
+      perfMetrics.recordEvent("combat.kill");
       roster.killUnit(id);
       if (fireDesignation?.targetId === id) clearFireDesignation();
       setAttackOrder((order) =>
@@ -297,16 +304,23 @@ export function CombatProvider({ children }: { children: ReactNode }) {
   }, [clearFireDesignation, roster]);
 
   const setCurrentAmmo = useCallback((currentAmmo: number) => {
+    perfMetrics.recordEvent("player.ammoPublish");
     setStats((prev) =>
       prev.currentAmmo === currentAmmo ? prev : { ...prev, currentAmmo },
     );
   }, []);
 
-  const handleAllyDirectiveChange = useCallback((directive: SquadDirective) => {
-    setAllyDirective(directive);
-    setAllyOrdersIssued(true);
-    if (directive !== SQUAD_DIRECTIVE.ADVANCE) setAttackOrder(null);
-  }, []);
+  const handleAllyDirectiveChange = useCallback(
+    (directive: SquadDirective) => {
+      setAllyDirective(directive);
+      setAllyOrdersIssued(true);
+      if (directive !== SQUAD_DIRECTIVE.ADVANCE) {
+        setAttackOrder(null);
+        clearFireDesignation();
+      }
+    },
+    [clearFireDesignation],
+  );
   const handleAllyFormationChange = useCallback(
     (formation: FormationType) => setAllyFormation(formation),
     [],
