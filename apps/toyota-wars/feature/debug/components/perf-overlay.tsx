@@ -60,8 +60,12 @@ export function PerfOverlay() {
 
   useEffect(() => {
     if (!enabled) return;
+    perfMetrics.startRafMonitor();
     const timer = window.setInterval(() => perfMetrics.flush(), 250);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      perfMetrics.stopRafMonitor();
+    };
   }, [enabled]);
 
   if (!enabled) return null;
@@ -75,13 +79,25 @@ export function PerfOverlay() {
         <span className="text-white/45">F3 HIDE</span>
       </div>
       <div className="mb-2 flex items-baseline justify-between">
-        <span className="text-white/60">FPS / FRAMES</span>
+        <span className="text-white/60">RAF FPS / SAMPLES</span>
+        <span className="tabular-nums text-lime-200">
+          {report.raf.fps.toFixed(0)} / {report.raf.samples}
+        </span>
+      </div>
+      <div className="mb-2 flex items-baseline justify-between text-white/60">
+        <span>CANVAS FPS / FRAMES</span>
         <span className="tabular-nums text-lime-200">
           {report.fps.toFixed(0)} / {report.frames}
         </span>
       </div>
+      <div className="mb-2 text-white/40">
+        {report.raf.width}x{report.raf.height} · DPR {report.raf.dpr.toFixed(2)} ·{" "}
+        {report.raf.focused ? "focused" : "unfocused"} ·{" "}
+        {report.raf.visible ? "visible" : "hidden"}
+      </div>
       <div className="space-y-0.5">
-        <StatRow label="frame avg/p95/max" stat={report.frameMs} />
+        <StatRow label="RAF gap avg/p95/max" stat={report.raf} />
+        <StatRow label="canvas frame avg/p95/max" stat={report.frameMs} />
         <StatRow label="phase JS avg/p95/max" stat={report.jsMs} />
       </div>
       <div className="mt-2 border-t border-white/10 pt-2">

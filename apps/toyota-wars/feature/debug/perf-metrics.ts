@@ -6,6 +6,15 @@ export type PerfStat = {
   max: number;
 };
 
+export type PerfRafReport = PerfStat & {
+  fps: number;
+  focused: boolean;
+  visible: boolean;
+  dpr: number;
+  width: number;
+  height: number;
+};
+
 export type PerfPhaseStat = {
   name: string;
   stat: PerfStat;
@@ -28,6 +37,7 @@ export type PerfReport = {
   fps: number;
   frameMs: PerfStat;
   jsMs: PerfStat;
+  raf: PerfRafReport;
   phases: PerfPhaseStat[];
   renders: PerfRenderStat[];
   events: PerfEventStat[];
@@ -77,7 +87,9 @@ class RingBuffer {
 
     sorted.sort((a, b) => a - b);
     const pick = (quantile: number) =>
-      sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * quantile))];
+      sorted[
+        Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * quantile))
+      ];
 
     return {
       samples: this.count,
@@ -98,16 +110,39 @@ let lastSpikeMs = 0;
 let lastSpikeEvents: PerfEventStat[] = [];
 let frameMs = new RingBuffer();
 let jsMs = new RingBuffer();
+let rafGap = new RingBuffer();
+let rafHandle: number | null = null;
+let rafLast = 0;
+let rafMeta = {
+  focused: true,
+  visible: true,
+  dpr: 1,
+  width: 0,
+  height: 0,
+};
 const phases = new Map<string, RingBuffer>();
 const renderTotals = new Map<string, { renders: number; totalMs: number }>();
 const events = new Map<string, number>();
 const listeners = new Set<() => void>();
+
+function emptyRaf(): PerfRafReport {
+  return {
+    ...EMPTY_STAT,
+    fps: 0,
+    focused: true,
+    visible: true,
+    dpr: 1,
+    width: 0,
+    height: 0,
+  };
+}
 
 let report: PerfReport = {
   frames: 0,
   fps: 0,
   frameMs: EMPTY_STAT,
   jsMs: EMPTY_STAT,
+  raf: emptyRaf(),
   phases: [],
   renders: [],
   events: [],
@@ -119,6 +154,44 @@ let report: PerfReport = {
 function notify() {
   version += 1;
   listeners.forEach((listener) => listener());
+}
+
+function refreshRafMeta() {
+  if (typeof window === "undefined") return;
+  const canvas = document.querySelector("canvas");
+  rafMeta = {
+    focused: document.hasFocus(),
+    visible: document.visibilityState === "visible",
+    dpr: window.devicePixelRatio || 1,
+    width: canvas?.width ?? 0,
+    height: canvas?.height ?? 0,
+  };
+}
+
+function rafTick(timestamp: number) {
+  if (!enabled) {
+    rafHandle = null;
+    return;
+  }
+  if (rafLast > 0) {
+    const gap = timestamp - rafLast;
+    if (gap > 0 && gap < 5000) rafGap.push(gap);
+  }
+  rafLast = timestamp;
+  rafHandle = requestAnimationFrame(rafTick);
+}
+
+function startRafMonitor() {
+  if (!enabled || rafHandle !== null || typeof window === "undefined") return;
+  rafLast = 0;
+  refreshRafMeta();
+  rafHandle = requestAnimationFrame(rafTick);
+}
+
+function stopRafMonitor() {
+  if (rafHandle === null || typeof window === "undefined") return;
+  cancelAnimationFrame(rafHandle);
+  rafHandle = null;
 }
 
 function clearWindow() {
@@ -139,13 +212,17 @@ function reset() {
   frames = 0;
   frameMs = new RingBuffer();
   jsMs = new RingBuffer();
+  rafGap = new RingBuffer();
+  rafLast = 0;
   phases.clear();
   clearWindow();
+  refreshRafMeta();
   report = {
     frames: 0,
     fps: 0,
     frameMs: EMPTY_STAT,
     jsMs: EMPTY_STAT,
+    raf: emptyRaf(),
     phases: [],
     renders: [],
     events: [],
@@ -158,12 +235,19 @@ function reset() {
 function buildReport(): PerfReport {
   const frameStat = frameMs.stat();
   const jsStat = jsMs.stat();
+  const rafStat = rafGap.stat();
+  const raf: PerfRafReport = {
+    ...rafStat,
+    fps: rafStat.avg > 0 ? 1000 / rafStat.avg : 0,
+    ...rafMeta,
+  };
 
   return {
     frames: frameStat.samples,
     fps: frameStat.avg > 0 ? 1000 / frameStat.avg : 0,
     frameMs: frameStat,
     jsMs: jsStat,
+    raf,
     phases: Array.from(phases, ([name, buffer]) => ({
       name,
       stat: buffer.stat(),
@@ -204,10 +288,18 @@ export const perfMetrics = {
     if (enabled === next) return;
     enabled = next;
     if (enabled) reset();
+    else stopRafMonitor();
+    notify();
+  },
+  startRafMonitor,
+  stopRafMonitor,
+  resetStats() {
+    reset();
     notify();
   },
   flush() {
     if (!enabled) return;
+    refreshRafMeta();
     report = buildReport();
     clearWindow();
     notify();

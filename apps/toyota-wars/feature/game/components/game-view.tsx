@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { COMBAT_CONFIG } from "@toyota/combat";
 import { useCameraMode } from "@/context/camera-mode-context";
 import { useCombat } from "@/context/combat-context";
 import { usePlayer } from "@/context/player-context";
 import { useViewport } from "@/context/viewport-context";
+import { perfMetrics } from "@/feature/debug/perf-metrics";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { TutorialOverlay } from "@/feature/game/components/tutorial-overlay";
 import type { GameState } from "@/feature/game/game.types";
@@ -151,6 +152,14 @@ export function GameView({
 
   const screen = useGameScreen(game.mode);
   const radioActive = game.hasActiveRound && screen.kind === "playing";
+  const sceneActive =
+    screen.kind === "playing" ||
+    screen.kind === "mission-result" ||
+    screen.kind === "game-over";
+
+  useEffect(() => {
+    perfMetrics.resetStats();
+  }, [screen.kind, sceneActive, game.round, flow.phase]);
 
   useCameraTouchLook({
     targetRef: game.shellRef,
@@ -168,7 +177,7 @@ export function GameView({
 
   return (
     <>
-      <Render onSceneReady={onSceneReady} />
+      <Render onSceneReady={onSceneReady} active={sceneActive} />
       <MissionLaunchBridge game={game} />
       <MissionStartToast
         hidden={
