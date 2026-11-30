@@ -1,7 +1,7 @@
 "use client";
 
-import { useCombat } from "@/context/combat-context";
 import { useMission } from "@/context/missions.context";
+import { useCombatOutcome } from "@/store/combat-selectors";
 import type { GameMode, GameScreen } from "../game.types";
 
 /**
@@ -11,7 +11,7 @@ import type { GameMode, GameScreen } from "../game.types";
  *   mission-finished > game-over > playing > mission-select > vehicle-select > menu
  */
 export function useGameScreen(mode: GameMode): GameScreen {
-  const { winner } = useCombat();
+  const { winner } = useCombatOutcome();
   const { status } = useMission();
 
   const missionFinished = status === "success" || status === "failed";

@@ -2,8 +2,8 @@
 "use client";
 
 import { useCallback } from "react";
-import { useCombat } from "@/context/combat-context";
 import type { RosterSquad } from "@/lib/squad/squad.roster";
+import { useCombatHealth } from "@/store/combat-selectors";
 import { useTeamSquadVehicles } from "../../squad/hooks/use-team-squad-vehicles";
 import { SquadVehiclesList } from "../../squad/components/squad-vehicles-list";
 import {
@@ -12,7 +12,7 @@ import {
 } from "../../squad/components/squad-vehicles";
 
 export function OpponentVehicles() {
-  const { health, partHealth } = useCombat();
+  const { health, partHealth } = useCombatHealth();
   const data = useTeamSquadVehicles("enemy");
 
   const buildShared = useCallback(

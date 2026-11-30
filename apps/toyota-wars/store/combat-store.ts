@@ -1,9 +1,8 @@
-"use client";
-
-import { create } from "zustand";
+import { createStore } from "zustand/vanilla";
 import {
   resetCombatActivity,
   COMBAT_CONFIG,
+  type FireRequest,
   type VehiclePart,
   type HealthMap,
   type PartHealthMap,
@@ -72,7 +71,6 @@ function deriveOutcome(units: readonly RosterUnit[], health: HealthMap) {
 }
 
 export interface CombatStoreState {
-  // Core battle & roster state
   roster: BattleRoster;
   events: EventBus<GameEvents>;
   health: HealthMap;
@@ -83,22 +81,16 @@ export interface CombatStoreState {
   livingAllies: number;
   livingEnemies: number;
   winner: Team | null;
-
-  // HUD & player state
   stats: CombatStatsState;
   maxAmmo: number;
   controlledUnitId: string;
   vehicleSwitchRequest: VehicleSwitchRequest | null;
   playerCompanionId: string | null;
-
-  // Squad orders state
   allyDirective: SquadDirective;
   allyOrdersIssued: boolean;
   attackOrder: AllyAttackOrder | null;
   allyFormation: FormationType;
   fireDesignation: FireDesignation | null;
-
-  // Actions
   syncRosterSnapshot: () => void;
   setCurrentAmmo: (currentAmmo: number) => void;
   setControlledUnitId: (id: string) => void;
@@ -114,29 +106,26 @@ export interface CombatStoreState {
     targetId?: string,
   ) => void;
   clearFireDesignation: () => void;
-  onHit: (id: string, part: VehiclePart, damage: number) => void;
+  onHit: (
+    id: string,
+    part: VehiclePart,
+    damage: number,
+    source?: FireRequest["source"],
+  ) => void;
   onKill: (team: Team, id: string) => void;
   getHealth: (id: string) => number;
   recordPlayerDamage: (targetId: string, damage: number) => void;
   getPlayerAggro: (targetId: string) => number;
   resetBattle: () => void;
+  dispose: () => void;
 }
 
-// Module-scoped ephemeral tracking (timers, refs, counters)
-let fireDesignationId = 0;
-let fireDesignationTimeout: ReturnType<typeof setTimeout> | null = null;
-let vehicleSwitchSequence = 0;
-const killedIds = new Set<string>();
-const playerAggro = new Map<string, PlayerAggroEntry>();
-
-function clearDesignationTimer() {
-  if (fireDesignationTimeout !== null) {
-    clearTimeout(fireDesignationTimeout);
-    fireDesignationTimeout = null;
-  }
-}
-
-export const useCombatStore = create<CombatStoreState>((set, get) => {
+export function createCombatStore() {
+  let fireDesignationId = 0;
+  let fireDesignationTimeout: ReturnType<typeof setTimeout> | null = null;
+  let vehicleSwitchSequence = 0;
+  const killedIds = new Set<string>();
+  const playerAggro = new Map<string, PlayerAggroEntry>();
   const roster = createSkirmishRoster();
   const events = createGameEventBus();
   const initialSnapshot = roster.getSnapshot();
@@ -145,12 +134,14 @@ export const useCombatStore = create<CombatStoreState>((set, get) => {
     initialSnapshot.health,
   );
 
-  // Keep Zustand in sync whenever BattleRoster mutates externally
-  roster.subscribe(() => {
-    get().syncRosterSnapshot();
-  });
+  const clearDesignationTimer = () => {
+    if (fireDesignationTimeout !== null) {
+      clearTimeout(fireDesignationTimeout);
+      fireDesignationTimeout = null;
+    }
+  };
 
-  return {
+  const store = createStore<CombatStoreState>()((set, get) => ({
     roster,
     events,
     health: initialSnapshot.health,
@@ -273,11 +264,14 @@ export const useCombatStore = create<CombatStoreState>((set, get) => {
       set({ fireDesignation: null });
     },
 
-    onHit: (id, part, damage) => {
-      const { roster } = get();
+    onHit: (id, part, damage, source) => {
+      const { roster, events, controlledUnitId } = get();
       if (roster.getHealth(id) <= 0) return;
       perfMetrics.recordEvent("combat.hit");
       roster.damageUnit(id, part, damage);
+      if (source !== undefined && id === controlledUnitId && damage > 0) {
+        events.emit("takingFire", {});
+      }
     },
 
     onKill: (team, id) => {
@@ -304,7 +298,10 @@ export const useCombatStore = create<CombatStoreState>((set, get) => {
             : state.attackOrder,
         stats:
           team === "ally" && unit.team === "enemy"
-            ? { ...state.stats, enemiesDestroyed: state.stats.enemiesDestroyed + 1 }
+            ? {
+                ...state.stats,
+                enemiesDestroyed: state.stats.enemiesDestroyed + 1,
+              }
             : state.stats,
       }));
 
@@ -347,7 +344,6 @@ export const useCombatStore = create<CombatStoreState>((set, get) => {
       clearDesignationTimer();
       killedIds.clear();
       playerAggro.clear();
-      vehicleSwitchSequence = 0;
 
       const { roster } = get();
       roster.clear();
@@ -373,5 +369,13 @@ export const useCombatStore = create<CombatStoreState>((set, get) => {
         playerCompanionId: null,
       });
     },
-  };
-});
+
+    dispose: () => {
+      clearDesignationTimer();
+      killedIds.clear();
+      playerAggro.clear();
+    },
+  }));
+
+  return store;
+}

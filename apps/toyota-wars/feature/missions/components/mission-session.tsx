@@ -29,7 +29,8 @@ import type { RosterSquadSpawn } from "@/lib/squad/squad.roster";
 import type { VehicleModelId } from "@/lib/vehicles/vehicle.types";
 import { SKIRMISH_SQUADS } from "@/feature/vehciles/spawns";
 import { useArenaControls } from "@/context/arena-context";
-import { useCombat } from "@/context/combat-context";
+import { useCombatRoster } from "@/store/combat-selectors";
+import { useCombatStore } from "@/store/combat-store-provider";
 
 type MissionSessionValue = {
   runner: MissionRunner;
@@ -87,7 +88,8 @@ function missionSquadSpawn(squad: Squad, playerSpawn: Vec2): RosterSquadSpawn {
 }
 
 export function MissionSessionProvider({ children }: { children: ReactNode }) {
-  const { roster, events, resetBattle, controlledUnitId } = useCombat();
+  const { roster, events, resetBattle } = useCombatRoster();
+  const controlledUnitId = useCombatStore((s) => s.controlledUnitId);
   const controlledUnitIdRef = useRef(controlledUnitId);
   controlledUnitIdRef.current = controlledUnitId;
   const { setArenaSource } = useArenaControls();

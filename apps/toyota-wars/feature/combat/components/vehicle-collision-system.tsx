@@ -6,7 +6,7 @@ import { ProceduralAudio } from "@/lib/audio/audio.procedural";
 import type { Unit } from "@/lib/squad/squad.registry";
 import { COMBAT_CONFIG, VEHICLE_COLLISION_CONFIG } from "@toyota/combat";
 import { useBattle } from "@/context/battle-context";
-import { useCombat } from "@/context/combat-context";
+import { useCombatStoreApi } from "@/store/combat-store-provider";
 import { usePlayer } from "@/context/player-context";
 
 type CapsuleOverlap = {
@@ -67,7 +67,7 @@ function horizontalVelocity(unit: Unit, out: { x: number; z: number }) {
 
 export function VehicleCollisionSystem() {
   const { registry } = useBattle();
-  const { health, onHit, onKill, winner } = useCombat();
+  const combatApi = useCombatStoreApi();
   const { paused } = usePlayer();
 
   const contactUntil = useRef(new Map<string, number>());
@@ -77,6 +77,7 @@ export function VehicleCollisionSystem() {
   useGameFrame((state) => {
     if (!VEHICLE_COLLISION_CONFIG.ENABLED) return;
 
+    const { health, onHit, onKill, winner } = combatApi.getState();
     const units = registry.all();
     const damageByUnit = new Map<string, number>();
     const damageAllowed = !paused && !winner;

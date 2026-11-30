@@ -1,7 +1,7 @@
 "use client";
 
-import { useCombat } from "@/context/combat-context";
 import { getFormationKey } from "@/feature/game/shortcut-bindings";
+import { useSquadOrders } from "@/store/combat-selectors";
 import { useTutorialGates } from "@/feature/game/tutorial/tutorial-gates";
 import { CommandButton } from "./command-button";
 
@@ -10,7 +10,7 @@ export function FormationControls({
 }: {
   hideLabel?: boolean;
 }) {
-  const { allyFormation, onAllyFormationChange } = useCombat();
+  const { allyFormation, onAllyFormationChange } = useSquadOrders();
   const { reportFormation } = useTutorialGates();
 
   const run = (fn: () => void) => () => {

@@ -1,15 +1,12 @@
 "use client";
 
 import { useShallow } from "zustand/react/shallow";
-import { useCombatStore } from "./combat-store";
+import { useCombatStore } from "./combat-store-provider";
 
-/**
- * HUD hook: ammo, kill count, controlled vehicle, and match status.
- * Does NOT re-render on squad directive, formation, or fire designation changes.
- */
 export function useCombatHud() {
   return useCombatStore(
     useShallow((s) => ({
+      stats: s.stats,
       currentAmmo: s.stats.currentAmmo,
       maxAmmo: s.maxAmmo,
       enemiesDestroyed: s.stats.enemiesDestroyed,
@@ -24,10 +21,6 @@ export function useCombatHud() {
   );
 }
 
-/**
- * Squad orders hook: directives, attack orders, formation, and fire designations.
- * Does NOT re-render on ammo ticks or hit markers.
- */
 export function useSquadOrders() {
   return useCombatStore(
     useShallow((s) => ({
@@ -46,9 +39,6 @@ export function useSquadOrders() {
   );
 }
 
-/**
- * Combat events & damage/kill handlers for weapons, hitboxes, and AI/mission systems.
- */
 export function useCombatEvents() {
   return useCombatStore(
     useShallow((s) => ({
@@ -63,6 +53,73 @@ export function useCombatEvents() {
       recordPlayerDamage: s.recordPlayerDamage,
       getPlayerAggro: s.getPlayerAggro,
       setCurrentAmmo: s.setCurrentAmmo,
+    })),
+  );
+}
+
+export function useCombatHealth() {
+  return useCombatStore(
+    useShallow((s) => ({
+      health: s.health,
+      partHealth: s.partHealth,
+    })),
+  );
+}
+
+export function useCombatOutcome() {
+  return useCombatStore(
+    useShallow((s) => ({
+      winner: s.winner,
+      livingAllies: s.livingAllies,
+      livingEnemies: s.livingEnemies,
+    })),
+  );
+}
+
+export function useCombatControl() {
+  return useCombatStore(
+    useShallow((s) => ({
+      controlledUnitId: s.controlledUnitId,
+      vehicleSwitchRequest: s.vehicleSwitchRequest,
+      playerCompanionId: s.playerCompanionId,
+      setControlledUnitId: s.setControlledUnitId,
+      requestVehicleSwitch: s.requestVehicleSwitch,
+      setPlayerCompanionId: s.setPlayerCompanionId,
+    })),
+  );
+}
+
+export function useCombatVitals() {
+  return useCombatStore(
+    useShallow((s) => ({
+      health: s.health,
+      partHealth: s.partHealth,
+      controlledUnitId: s.controlledUnitId,
+    })),
+  );
+}
+
+export function useCombatTargeting() {
+  return useCombatStore(
+    useShallow((s) => ({
+      fireDesignation: s.fireDesignation,
+      attackOrder: s.attackOrder,
+      designateFire: s.designateFire,
+      clearFireDesignation: s.clearFireDesignation,
+      clearAllyAttackOrder: s.clearAllyAttackOrder,
+    })),
+  );
+}
+
+export function useCombatRoster() {
+  return useCombatStore(
+    useShallow((s) => ({
+      roster: s.roster,
+      events: s.events,
+      units: s.units,
+      squads: s.squads,
+      resetEpoch: s.resetEpoch,
+      resetBattle: s.resetBattle,
     })),
   );
 }

@@ -33,7 +33,7 @@ import {
 import { AIVehicle } from "../../vehciles/ai-vehicle";
 import { useSquadOrchestration } from "../../vehciles/hooks/use-squad-orchestration";
 import { SquadProvider } from "../../../context/squad-context";
-import { useCombat } from "@/context/combat-context";
+import { useCombatStore } from "@/store/combat-store-provider";
 
 export type SquadShared = {
   leader?: TankLeader | null;
@@ -91,7 +91,8 @@ export function SquadVehicles({
   const { registry } = useBattle();
   const registeredUnits = useUnits();
   const mission = useMission();
-  const { getPlayerAggro, controlledUnitId } = useCombat();
+  const getPlayerAggro = useCombatStore((state) => state.getPlayerAggro);
+  const controlledUnitId = useCombatStore((state) => state.controlledUnitId);
   const directiveView =
     mission.directives.find((directive) => directive.squadId === squad.id) ??
     null;

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useArena } from "@/context/arena-context";
-import { useCombat } from "@/context/combat-context";
+import { useCombatHealth, useCombatRoster } from "@/store/combat-selectors";
 import type { HealthMap, PartHealthMap, Team } from "@toyota/combat";
 import type { RosterSquad, RosterUnit } from "@/lib/squad/squad.roster";
 import type { Obstacle } from "@/lib/movement/movement.types";
@@ -23,7 +23,8 @@ export type TeamSquadVehicleData = {
  * Does NOT touch `usePlayer` — that's ally-specific business logic.
  */
 export function useTeamSquadVehicles(team: Team): TeamSquadVehicleData {
-  const { health, partHealth, squads, units } = useCombat();
+  const { health, partHealth } = useCombatHealth();
+  const { squads, units } = useCombatRoster();
   const arena = useArena();
 
   const teamSquads = useMemo(

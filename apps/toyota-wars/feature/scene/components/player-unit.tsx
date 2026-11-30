@@ -7,7 +7,7 @@ import { useRegisterUnit } from "../../../context/battle-context";
 import { useArena } from "@/context/arena-context";
 import { usePlayer } from "@/context/player-context";
 import { COMBAT_CONFIG } from "@toyota/combat";
-import { useCombat } from "@/context/combat-context";
+import { useCombatStore } from "@/store/combat-store-provider";
 import { MOVEMENT_CONFIG } from "@/lib/movement/movement.config";
 import {
   groundVehicle,
@@ -17,7 +17,7 @@ import { updateVehicleMotion } from "@/lib/vehicles/vehicle.motion";
 
 export function PlayerUnit() {
   const { playerBody: body, playerLoadout, destroyed } = usePlayer();
-  const { controlledUnitId } = useCombat();
+  const controlledUnitId = useCombatStore((state) => state.controlledUnitId);
   const nudge = useCallback(
     (dx: number, dz: number) => body.nudge(dx, dz),
     [body],

@@ -18,8 +18,8 @@ import type { TerrainSampler } from "@/lib/map/map.terrain";
 import type { RosterUnit } from "@/lib/squad/squad.roster";
 import { resolveVehicleModel } from "@/lib/vehicles/vehicle.config";
 import type { VehicleModelId } from "@/lib/vehicles/vehicle.types";
-import { useCombat } from "./combat-context";
 import { useArena } from "./arena-context";
+import { useCombatRoster, useCombatVitals } from "@/store/combat-selectors";
 
 function hitboxesFor(model?: VehicleModelId): TargetPart[] {
   return [...resolveVehicleModel(model ? { model } : null).frame.hitboxes];
@@ -85,7 +85,8 @@ export function TargetsProvider({
   playerModel: VehicleModelId;
 }) {
   const arena = useArena();
-  const { units, health, controlledUnitId } = useCombat();
+  const { units } = useCombatRoster();
+  const { health, controlledUnitId } = useCombatVitals();
   const enemies = useMemo<EnemyTarget[]>(
     () => rosterTargets(units, "enemy", arena.terrain, health),
     [units, arena.terrain, health],

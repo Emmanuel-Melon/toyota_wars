@@ -20,7 +20,7 @@ import {
   clearDamageWarnings,
   type ProjectileSystemHandle,
 } from "@toyota/combat";
-import { useCombat } from "@/context/combat-context";
+import { useCombatStore } from "@/store/combat-store-provider";
 import { clearMissionUnitPositions } from "@toyota/missions";
 
 interface Battle {
@@ -122,7 +122,7 @@ export function useProjectileSystem(): RefObject<ProjectileSystemHandle | null> 
 
 /** Clears scene-owned battle artifacts when the roster is reset. */
 export function BattleResetEffects() {
-  const { resetEpoch } = useCombat();
+  const resetEpoch = useCombatStore((state) => state.resetEpoch);
   const { wrecks } = useBattle();
   const projectiles = useProjectileSystem();
   const previousEpoch = useRef(resetEpoch);

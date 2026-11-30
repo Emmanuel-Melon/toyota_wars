@@ -33,9 +33,10 @@ import {
 } from "@/feature/vehciles/hooks/use-wreck-visual";
 import { isRoamMode } from "@/feature/camera/camera.types";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
+import { useCombatVitals } from "@/store/combat-selectors";
+import { useCombatStore } from "@/store/combat-store-provider";
 import { useArena } from "./arena-context";
 import { useCameraMode } from "./camera-mode-context";
-import { useCombat } from "./combat-context";
 import { useTargets } from "./targets-context";
 import {
   AIM_START,
@@ -106,14 +107,10 @@ export function PlayerProvider({
   paused: boolean;
   loadout?: VehicleLoadout;
 }) {
-  const {
-    health,
-    partHealth,
-    setCurrentAmmo,
-    designateFire,
-    controlledUnitId,
-    setControlledUnitId,
-  } = useCombat();
+  const { health, partHealth, controlledUnitId } = useCombatVitals();
+  const setCurrentAmmo = useCombatStore((s) => s.setCurrentAmmo);
+  const designateFire = useCombatStore((s) => s.designateFire);
+  const setControlledUnitId = useCombatStore((s) => s.setControlledUnitId);
   const { enemies } = useTargets();
   const arena = useArena();
   const { mode: cameraMode } = useCameraMode();

@@ -1,13 +1,13 @@
 "use client";
 
-import { useCombat } from "@/context/combat-context";
 import { usePlayer } from "@/context/player-context";
+import { useCombatVitals } from "@/store/combat-selectors";
 import layout from "@/feature/hud/components/hud-layout.module.css";
 import { HudPanel } from "@/feature/hud/components/hud-parts";
 import { cn } from "@/lib/utils";
 
 export function PlayerHealthBar({ compact = false }: { compact?: boolean }) {
-  const { health, controlledUnitId } = useCombat();
+  const { health, controlledUnitId } = useCombatVitals();
   const { playerMaxHealth } = usePlayer();
   const value = health[controlledUnitId] ?? playerMaxHealth;
   const percent = Math.max(

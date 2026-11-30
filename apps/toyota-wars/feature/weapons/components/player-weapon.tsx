@@ -19,7 +19,10 @@ import {
 } from "@toyota/combat";
 import { AGENT_CONFIG } from "@/lib/agents/agent-runtime.config";
 import { useArena } from "@/context/arena-context";
-import { useCombat } from "@/context/combat-context";
+import {
+  useCombatStore,
+  useCombatStoreApi,
+} from "@/store/combat-store-provider";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { usePlayer } from "@/context/player-context";
 import { useTargets } from "@/context/targets-context";
@@ -48,7 +51,10 @@ export function PlayerWeapon() {
     playerDamageEffects,
   } = usePlayer();
   const { phase } = useMissionFlow();
-  const { fireDesignation, stats } = useCombat();
+  const enemiesDestroyed = useCombatStore(
+    (state) => state.stats.enemiesDestroyed,
+  );
+  const combatApi = useCombatStoreApi();
   const { enemies } = useTargets();
   const arena = useArena();
   const { camera } = useThree();
@@ -77,7 +83,7 @@ export function PlayerWeapon() {
   const shotOrigin = useRef(new THREE.Vector3());
   const muzzlePosition = useRef(new THREE.Vector3());
   const muzzleDirection = useRef(new THREE.Vector3());
-  const lastKillCount = useRef(stats.enemiesDestroyed);
+  const lastKillCount = useRef(enemiesDestroyed);
   const nextBarrelRef = useRef(0);
 
   useEffect(() => {
@@ -115,24 +121,24 @@ export function PlayerWeapon() {
   ]);
 
   useEffect(() => {
-    if (stats.enemiesDestroyed < lastKillCount.current) {
-      lastKillCount.current = stats.enemiesDestroyed;
+    if (enemiesDestroyed < lastKillCount.current) {
+      lastKillCount.current = enemiesDestroyed;
       return;
     }
-    if (stats.enemiesDestroyed > lastKillCount.current && !destroyed) {
+    if (enemiesDestroyed > lastKillCount.current && !destroyed) {
       const maxShots = playerWeapon.mechanism === "rocket" ? 3 : 5;
       celebrationRef.current.triggerCelebration(
         playerWeapon.cooldown,
         maxShots,
       );
     }
-    lastKillCount.current = stats.enemiesDestroyed;
+    lastKillCount.current = enemiesDestroyed;
   }, [
     celebrationRef,
     destroyed,
+    enemiesDestroyed,
     playerWeapon.cooldown,
     playerWeapon.mechanism,
-    stats.enemiesDestroyed,
   ]);
 
   useEffect(() => {
@@ -328,6 +334,7 @@ export function PlayerWeapon() {
       return;
     }
 
+    const { fireDesignation } = combatApi.getState();
     const aiTargetPosition = fireDesignation
       ? designatedPoint.current.set(
           fireDesignation.point.x,

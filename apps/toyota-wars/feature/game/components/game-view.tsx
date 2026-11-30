@@ -3,7 +3,6 @@
 import { useCallback, useEffect } from "react";
 import { COMBAT_CONFIG } from "@toyota/combat";
 import { useCameraMode } from "@/context/camera-mode-context";
-import { useCombat } from "@/context/combat-context";
 import { usePlayer } from "@/context/player-context";
 import { useViewport } from "@/context/viewport-context";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
@@ -19,6 +18,12 @@ import { TouchControls } from "@/feature/controls/components/touch-controls";
 import { isRoamMode } from "@/feature/camera/camera.types";
 import { useCameraModeToggle } from "@/feature/camera/hooks/use-camera-mode-toggle";
 import { useCameraTouchLook } from "@/feature/camera/hooks/use-camera-touch-look";
+import {
+  useCombatControl,
+  useCombatHealth,
+  useCombatRoster,
+  useSquadOrders,
+} from "@/store/combat-selectors";
 import { RadioBridge } from "@/feature/radio/components/radio-bridge";
 import { RadioFeed } from "@/feature/radio/components/radio-feed";
 import { Render } from "@/render";
@@ -42,12 +47,11 @@ export function GameView({
     clearFireDesignation,
     fireDesignation,
     issueAllyAttack,
-    requestVehicleSwitch,
-    units,
-    health,
-    controlledUnitId,
-    playerCompanionId,
-  } = useCombat();
+  } = useSquadOrders();
+  const { units } = useCombatRoster();
+  const { health } = useCombatHealth();
+  const { controlledUnitId, playerCompanionId, requestVehicleSwitch } =
+    useCombatControl();
   const {
     designateFireFromAim,
     getCurrentTargetId,

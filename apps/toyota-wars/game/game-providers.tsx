@@ -5,7 +5,10 @@ import { ArenaProvider } from "@/context/arena-context";
 import { CameraModeProvider } from "@/context/camera-mode-context";
 import { CameraLookProvider } from "@/feature/camera/camera-look.context";
 import { DroneRoamProvider } from "@/feature/camera/drone-roam.context";
-import { CombatProvider, useCombat } from "@/context/combat-context";
+import {
+  CombatStoreProvider,
+  useCombatStore,
+} from "@/store/combat-store-provider";
 import { useMission } from "@/context/missions.context";
 import { PlayerProvider } from "@/context/player-context";
 import { RadarProvider } from "@/context/radar-context";
@@ -34,7 +37,7 @@ export function GameProviders({
 }) {
   return (
     <ArenaProvider>
-      <CombatProvider>
+      <CombatStoreProvider>
         <MissionSessionProvider>
           <RadarProvider>
             <CameraModeProvider>
@@ -53,7 +56,7 @@ export function GameProviders({
             </CameraModeProvider>
           </RadarProvider>
         </MissionSessionProvider>
-      </CombatProvider>
+      </CombatStoreProvider>
     </ArenaProvider>
   );
 }
@@ -71,7 +74,7 @@ function GameRuntime({
   graphicsReady: boolean;
   uiBlocked: boolean;
 }) {
-  const { winner } = useCombat();
+  const winner = useCombatStore((state) => state.winner);
   const { status } = useMission();
   const { phase: flowPhase } = useMissionFlow();
   const missionActive = status === "briefing" || status === "active";

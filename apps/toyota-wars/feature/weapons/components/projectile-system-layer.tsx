@@ -3,15 +3,20 @@
 
 import { useCallback } from "react";
 import type { VehiclePart } from "@toyota/combat";
-import { useCombat } from "@/context/combat-context";
+import {
+  useCombatEvents,
+  useCombatHealth,
+} from "@/store/combat-selectors";
 import { usePlayer } from "@/context/player-context";
 import { useTargets } from "@/context/targets-context";
 import { ProjectileSystem } from "./projectile-system";
 import { FxAudio } from "../../fx/components/fx-audio";
+import { IncomingFireRadioBridge } from "@/feature/radio/components/incoming-fire-radio-bridge";
 import { useProjectileSystem } from "../../../context/battle-context";
 
 export function ProjectileSystemLayer() {
-  const { health, onHit, onKill, getHealth, recordPlayerDamage } = useCombat();
+  const { health } = useCombatHealth();
+  const { onHit, onKill, getHealth, recordPlayerDamage } = useCombatEvents();
   const { paused, playerBody } = usePlayer();
   const { projectileTargets } = useTargets();
   const projectiles = useProjectileSystem();
@@ -23,7 +28,7 @@ export function ProjectileSystemLayer() {
       damage: number,
       source: "player" | "ai",
     ) => {
-      onHit(id, part, damage);
+      onHit(id, part, damage, source);
       if (source === "player") {
         recordPlayerDamage(id, damage);
       }
@@ -44,6 +49,7 @@ export function ProjectileSystemLayer() {
         paused={paused}
       />
       <FxAudio />
+      <IncomingFireRadioBridge />
     </>
   );
 }

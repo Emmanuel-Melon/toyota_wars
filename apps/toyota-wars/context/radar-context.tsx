@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import { useCombat } from "@/context/combat-context";
 import { RADAR_UNIT_ID } from "@/lib/missions/data/radar";
+import { useCombatHealth, useCombatRoster } from "@/store/combat-selectors";
 
 export type RadarContextValue = {
   radarOnline: boolean;
@@ -12,7 +12,8 @@ export type RadarContextValue = {
 const RadarContext = createContext<RadarContextValue | null>(null);
 
 export function RadarProvider({ children }: { children: ReactNode }) {
-  const { units, health } = useCombat();
+  const { units } = useCombatRoster();
+  const { health } = useCombatHealth();
   const radarUnit = units.find((unit) => unit.id === RADAR_UNIT_ID);
   const radarHealth = radarUnit
     ? (health[RADAR_UNIT_ID] ?? radarUnit.maxHealth)

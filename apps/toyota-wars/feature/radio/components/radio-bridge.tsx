@@ -1,8 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import { useCombat } from "@/context/combat-context";
 import { useMission } from "@/context/missions.context";
+import {
+  useCombatEvents,
+  useCombatVitals,
+  useSquadOrders,
+} from "@/store/combat-selectors";
 import { usePlayer } from "@/context/player-context";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { COMBAT_CONFIG } from "@toyota/combat";
@@ -20,6 +24,7 @@ import {
   missionNoticeTransmission,
   objectiveTransmission,
   playerDownTransmission,
+  takingFireTransmission,
   tutorialStepTransmission,
 } from "../radio-copy";
 
@@ -41,7 +46,9 @@ export function RadioBridge({
 }: Props) {
   const { notice, objectives } = useMission();
   const flow = useMissionFlow();
-  const { allyDirective, events, health, controlledUnitId } = useCombat();
+  const { allyDirective } = useSquadOrders();
+  const { events } = useCombatEvents();
+  const { health, controlledUnitId } = useCombatVitals();
   const { playerMaxHealth } = usePlayer();
 
   const lastNoticeRef = useRef<string | null>(null);
@@ -185,6 +192,9 @@ export function RadioBridge({
       }),
       events.on("playerDestroyed", () => {
         sendAllyChatter(playerDownTransmission(round));
+      }),
+      events.on("takingFire", () => {
+        sendAllyChatter(takingFireTransmission(round));
       }),
     ];
 

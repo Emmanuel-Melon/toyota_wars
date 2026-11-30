@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { useArena } from "@/context/arena-context";
 import { useBattle, useProjectileSystem } from "@/context/battle-context";
-import { useCombat } from "@/context/combat-context";
+import { useCombatStoreApi } from "@/store/combat-store-provider";
 import { useMission } from "@/context/missions.context";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import {
@@ -33,7 +33,7 @@ export function Mission2OpeningDirector() {
   const mission = useMission();
   const { phase, qteOutcomes } = useMissionFlow();
   const { registry } = useBattle();
-  const { health, controlledUnitId } = useCombat();
+  const combatApi = useCombatStoreApi();
   const projectiles = useProjectileSystem();
   const arena = useArena();
   const elapsedRef = useRef(0);
@@ -66,6 +66,7 @@ export function Mission2OpeningDirector() {
     }
 
     elapsedRef.current += Math.min(Math.max(delta, 0), 0.1);
+    const { health, controlledUnitId } = combatApi.getState();
     const player = registry.get(controlledUnitId);
     if (!player) return;
 

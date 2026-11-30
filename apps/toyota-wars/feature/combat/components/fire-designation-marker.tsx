@@ -4,12 +4,12 @@ import { useRef } from "react";
 import { useGameFrame } from "@/render-loop";
 import type * as THREE from "three";
 import { useArena } from "@/context/arena-context";
-import { useCombat } from "@/context/combat-context";
 import { useBattle } from "@/context/battle-context";
+import { useCombatTargeting } from "@/store/combat-selectors";
 import { ALLY_ATTACK_MODE } from "@/lib/squad/squad.types";
 
 export function FireDesignationMarker() {
-  const { fireDesignation, attackOrder } = useCombat();
+  const { fireDesignation, attackOrder } = useCombatTargeting();
   const focusTargetId =
     attackOrder?.mode === ALLY_ATTACK_MODE.FOCUS
       ? attackOrder.targetId

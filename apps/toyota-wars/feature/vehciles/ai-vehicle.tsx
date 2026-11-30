@@ -29,7 +29,7 @@ import {
 import { nearestThreatDistance } from "@/lib/movement/movement.resolver";
 import { mapAgentDecision } from "@/lib/agents/agent-decision";
 import { useBattle, useRegisterUnit } from "@/context/battle-context";
-import { useCombat } from "@/context/combat-context";
+import { useCombatStoreApi } from "@/store/combat-store-provider";
 import { usePlayer } from "@/context/player-context";
 import { useAITankRuntime } from "@/hooks/use-ai-tank-runtime";
 import {
@@ -254,7 +254,7 @@ export function AIVehicle({
   const motion = useRef<VehicleMotion>({ speed: 0, steer: 0 });
   const ammo = useRef<number>(Number.POSITIVE_INFINITY);
   const { registry, wrecks } = useBattle();
-  const { controlledUnitId } = useCombat();
+  const combatApi = useCombatStoreApi();
   const { playerBody } = usePlayer();
   const arena = useArena();
 
@@ -416,6 +416,7 @@ export function AIVehicle({
         }
       }
     }
+    const { controlledUnitId } = combatApi.getState();
     updateEncounterAimState(
       encounterAimRef.current,
       unitId,

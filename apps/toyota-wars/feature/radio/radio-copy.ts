@@ -191,3 +191,14 @@ export function hullCriticalTransmission(round: number): RadioTransmission {
     priority: "urgent",
   };
 }
+
+export function takingFireTransmission(round: number): RadioTransmission {
+  return {
+    id: `taking-fire-${round}`,
+    channel: "ally",
+    callsign: "ALPHA-1",
+    title: "TAKING FIRE",
+    body: "We're taking fire.",
+    priority: "urgent",
+  };
+}

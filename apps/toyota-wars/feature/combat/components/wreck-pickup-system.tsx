@@ -9,12 +9,12 @@ import {
   WRECK_LOOT,
 } from "@toyota/combat";
 import { useBattle } from "@/context/battle-context";
-import { useCombat } from "@/context/combat-context";
+import { useCombatStoreApi } from "@/store/combat-store-provider";
 import { usePlayer } from "@/context/player-context";
 
 export function WreckPickupSystem() {
   const { wrecks } = useBattle();
-  const { health, partHealth, roster, controlledUnitId } = useCombat();
+  const combatApi = useCombatStoreApi();
   const {
     playerBody,
     playerAmmo,
@@ -22,25 +22,28 @@ export function WreckPickupSystem() {
     refillAmmo,
     playerControlsLocked,
   } = usePlayer();
-  const playerHealth = health[controlledUnitId] ?? playerMaxHealth;
-  const projectedParts = projectPartHealth(
-    partHealth,
-    controlledUnitId,
-    playerMaxHealth,
-  );
-  const healthUseful =
-    playerHealth < playerMaxHealth ||
-    VEHICLE_PARTS.some(
-      (part) =>
-        partHealthRatio(
-          projectedParts[part],
-          part,
-          playerMaxHealth,
-        ) < 1,
-    );
 
   useGameFrame(() => {
     if (playerControlsLocked) return;
+
+    const { health, partHealth, controlledUnitId, roster } =
+      combatApi.getState();
+    const playerHealth = health[controlledUnitId] ?? playerMaxHealth;
+    const projectedParts = projectPartHealth(
+      partHealth,
+      controlledUnitId,
+      playerMaxHealth,
+    );
+    const healthUseful =
+      playerHealth < playerMaxHealth ||
+      VEHICLE_PARTS.some(
+        (part) =>
+          partHealthRatio(
+            projectedParts[part],
+            part,
+            playerMaxHealth,
+          ) < 1,
+      );
 
     const wreck = wrecks.findNear(
       playerBody.position,

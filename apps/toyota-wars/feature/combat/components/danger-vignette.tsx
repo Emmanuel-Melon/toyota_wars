@@ -1,13 +1,13 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { useCombat } from "@/context/combat-context";
 import { usePlayer } from "@/context/player-context";
+import { useCombatVitals } from "@/store/combat-selectors";
 import { COMBAT_CONFIG } from "@toyota/combat";
 import styles from "./danger-vignette.module.css";
 
 export function DangerVignette() {
-  const { health, controlledUnitId } = useCombat();
+  const { health, controlledUnitId } = useCombatVitals();
   const { playerMaxHealth } = usePlayer();
   const value = health[controlledUnitId] ?? playerMaxHealth;
   const ratio = Math.max(0, Math.min(1, value / playerMaxHealth));

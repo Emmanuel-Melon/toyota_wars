@@ -3,11 +3,12 @@
 
 import { useEffect } from "react";
 import { useBattle } from "@/context/battle-context";
-import { useCombat } from "@/context/combat-context";
+import { useCombatStore } from "@/store/combat-store-provider";
 import { useFx } from "@/context/fx-context";
 
 export function VehicleDestroyedFxBridge() {
-  const { events, controlledUnitId } = useCombat();
+  const events = useCombatStore((s) => s.events);
+  const controlledUnitId = useCombatStore((s) => s.controlledUnitId);
   const { registry } = useBattle();
   const fx = useFx();
 

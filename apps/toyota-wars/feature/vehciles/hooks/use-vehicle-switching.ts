@@ -3,7 +3,11 @@
 import { useEffect, useRef } from "react";
 import { COMBAT_CONFIG } from "@toyota/combat";
 import { useBattle } from "@/context/battle-context";
-import { useCombat } from "@/context/combat-context";
+import {
+  useCombatControl,
+  useCombatRoster,
+  useCombatVitals,
+} from "@/store/combat-selectors";
 import { usePlayer } from "@/context/player-context";
 import { PLAYER_PALETTE } from "@/lib/palettes";
 import { resolveVehicleLoadout } from "@/lib/vehicles/vehicle.config";
@@ -15,15 +19,13 @@ import {
 } from "@/lib/vehicles/vehicle-switch";
 
 export function useVehicleSwitching(): void {
+  const { units, roster } = useCombatRoster();
+  const { health, controlledUnitId } = useCombatVitals();
   const {
-    units,
-    health,
-    roster,
-    controlledUnitId,
     vehicleSwitchRequest,
     playerCompanionId,
     setPlayerCompanionId,
-  } = useCombat();
+  } = useCombatControl();
   const { registry } = useBattle();
   const {
     playerBody,
