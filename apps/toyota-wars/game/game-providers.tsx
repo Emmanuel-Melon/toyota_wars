@@ -10,7 +10,7 @@ import {
   useCombatStore,
 } from "@/store/combat-store-provider";
 import { useMission } from "@/context/missions.context";
-import { PlayerProvider } from "@/context/player-context";
+import { PlayerStoreProvider } from "@/store/player-store-provider";
 import { RadarProvider } from "@/context/radar-context";
 import { TargetsStoreProvider } from "@/store/targets-store-provider";
 import type { GameMode } from "@/feature/game/game.types";
@@ -89,9 +89,9 @@ function GameRuntime({
 
   return (
     <TargetsStoreProvider playerModel={loadout.model}>
-      <PlayerProvider paused={paused} loadout={loadout}>
+      <PlayerStoreProvider paused={paused} loadout={loadout}>
         <CameraLookProvider screenMode={mode}>{children}</CameraLookProvider>
-      </PlayerProvider>
+      </PlayerStoreProvider>
     </TargetsStoreProvider>
   );
 }

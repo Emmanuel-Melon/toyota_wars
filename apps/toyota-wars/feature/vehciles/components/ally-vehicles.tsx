@@ -2,7 +2,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { usePlayer } from "@/context/player-context";
+import { usePlayerBody, usePlayerVitals } from "@/store/player-selectors";
 import { useCombatHealth, useSquadOrders } from "@/store/combat-selectors";
 import type { Obstacle } from "@/lib/movement/movement.types";
 import type { RosterSquad } from "@/lib/squad/squad.roster";
@@ -26,7 +26,8 @@ export function AllyVehicles({ obstacles }: AllyVehiclesProps) {
     fireDesignation,
     attackOrder,
   } = useSquadOrders();
-  const { playerBody: leader, destroyed } = usePlayer();
+  const leader = usePlayerBody();
+  const { destroyed } = usePlayerVitals();
   const data = useTeamSquadVehicles("ally");
   const squadObstacles = obstacles ?? data.obstacles;
 

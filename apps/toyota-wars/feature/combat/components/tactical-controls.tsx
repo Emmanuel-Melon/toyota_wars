@@ -1,7 +1,7 @@
 "use client";
 
 import { Crosshair, Footprints, Radar, Undo2, X } from "lucide-react";
-import { usePlayer } from "@/context/player-context";
+import { usePlayerActions } from "@/store/player-selectors";
 import { useSquadOrders } from "@/store/combat-selectors";
 import {
   ATTACK_KEY,
@@ -26,7 +26,7 @@ export function TacticalControls() {
     fireDesignation,
     clearFireDesignation,
   } = useSquadOrders();
-  const { designateFireFromAim, getCurrentTargetId } = usePlayer();
+  const { designateFireFromAim, getCurrentTargetId } = usePlayerActions();
   const { reportCommand } = useTutorialGates();
 
   const run = (fn: () => void) => () => {

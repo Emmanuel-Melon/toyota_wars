@@ -2,12 +2,8 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { useMission } from "@/context/missions.context";
-import {
-  useCombatEvents,
-  useCombatVitals,
-  useSquadOrders,
-} from "@/store/combat-selectors";
-import { usePlayer } from "@/context/player-context";
+import { useCombatEvents, useSquadOrders } from "@/store/combat-selectors";
+import { usePlayerVitals } from "@/store/player-selectors";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { COMBAT_CONFIG } from "@toyota/combat";
 import type { RadioTransmission } from "@/lib/radio/radio.types";
@@ -48,8 +44,7 @@ export function RadioBridge({
   const flow = useMissionFlow();
   const { allyDirective } = useSquadOrders();
   const { events } = useCombatEvents();
-  const { health, controlledUnitId } = useCombatVitals();
-  const { playerMaxHealth } = usePlayer();
+  const { playerHealth, playerMaxHealth } = usePlayerVitals();
 
   const lastNoticeRef = useRef<string | null>(null);
   const lastTutorialRef = useRef<string | null>(null);
@@ -210,8 +205,7 @@ export function RadioBridge({
       lowHealthRef.current = false;
     }
 
-    const healthValue = health[controlledUnitId] ?? playerMaxHealth;
-    const ratio = healthValue / playerMaxHealth;
+    const ratio = playerHealth / playerMaxHealth;
 
     if (
       ratio <= COMBAT_CONFIG.PLAYER_DANGER_HEALTH_FRACTION &&
@@ -224,8 +218,7 @@ export function RadioBridge({
     }
   }, [
     active,
-    controlledUnitId,
-    health,
+    playerHealth,
     playerMaxHealth,
     round,
     sendAllyChatter,

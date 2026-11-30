@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { useArena } from "@/context/arena-context";
-import { usePlayer } from "@/context/player-context";
+import { usePlayerBody } from "@/store/player-selectors";
 import { useCombatHealth } from "@/store/combat-selectors";
 import { useRadar } from "@/context/radar-context";
 import { useAllyTargets, useEnemies } from "@/store/targets-selectors";
@@ -15,7 +15,7 @@ import type { MinimapState } from "./types";
  */
 export function useMinimapState() {
   const arena = useArena();
-  const { playerBody } = usePlayer();
+  const playerBody = usePlayerBody();
   const allyTargets = useAllyTargets();
   const enemies = useEnemies();
   const { health } = useCombatHealth();

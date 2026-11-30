@@ -4,7 +4,7 @@ import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGameFrame } from "@/render-loop";
 import { useBattle } from "@/context/battle-context";
-import { usePlayer } from "@/context/player-context";
+import { usePlayerStoreApi } from "@/store/player-store-provider";
 import { useRadar } from "@/context/radar-context";
 import { useEnemies } from "@/store/targets-selectors";
 import { projectWorldToScreen, type ScreenPosition } from "@toyota/combat";
@@ -40,12 +40,13 @@ export function EnemyMarkerLayer() {
 
 export function EnemyMarkerUpdater() {
   const { camera, size } = useThree();
-  const { destroyed } = usePlayer();
+  const playerApi = usePlayerStoreApi();
   const { radarOnline } = useRadar();
   const enemies = useEnemies();
   const { registry } = useBattle();
 
   useGameFrame(() => {
+    const { destroyed } = playerApi.getState();
     if (!radarOnline || destroyed) {
       enemyMarkerElements.forEach((element) => {
         element.style.display = "none";

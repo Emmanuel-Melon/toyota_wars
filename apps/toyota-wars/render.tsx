@@ -11,7 +11,7 @@ import {
   markUnexpectedContextLoss,
   wasUnexpectedContextLoss,
 } from "@/feature/debug/webgl-context-loss";
-import { usePlayer } from "@/context/player-context";
+import { usePlayerGates } from "@/store/player-selectors";
 import { useViewport } from "@/context/viewport-context";
 import { useMissionSession } from "@/feature/missions/components/mission-session";
 import { SceneContent } from "@/feature/scene/components/scene";
@@ -23,7 +23,7 @@ export function Render({
   onSceneReady: () => void;
 }) {
   const { runner } = useMissionSession();
-  const { paused } = usePlayer();
+  const { paused } = usePlayerGates();
   const { isMobile } = useViewport();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 

@@ -1,16 +1,13 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { usePlayer } from "@/context/player-context";
-import { useCombatVitals } from "@/store/combat-selectors";
+import { usePlayerVitals } from "@/store/player-selectors";
 import { COMBAT_CONFIG } from "@toyota/combat";
 import styles from "./danger-vignette.module.css";
 
 export function DangerVignette() {
-  const { health, controlledUnitId } = useCombatVitals();
-  const { playerMaxHealth } = usePlayer();
-  const value = health[controlledUnitId] ?? playerMaxHealth;
-  const ratio = Math.max(0, Math.min(1, value / playerMaxHealth));
+  const { playerHealth, playerMaxHealth } = usePlayerVitals();
+  const ratio = Math.max(0, Math.min(1, playerHealth / playerMaxHealth));
   const threshold = COMBAT_CONFIG.PLAYER_DANGER_HEALTH_FRACTION;
 
   if (ratio > threshold) return null;

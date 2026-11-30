@@ -4,7 +4,8 @@ import { useThree } from "@react-three/fiber";
 import { useRef, type RefObject } from "react";
 import { useGameFrame } from "@/render-loop";
 import { projectWorldToScreen, type ScreenPosition } from "@toyota/combat";
-import { usePlayer } from "@/context/player-context";
+import { usePlayerAim, usePlayerFrameRefs } from "@/store/player-selectors";
+import { usePlayerStoreApi } from "@/store/player-store-provider";
 import { useAimControls } from "@/hooks/use-aim-controls";
 import { cn } from "@/lib/utils";
 import { EnemyMarkerLayer } from "../../combat/components/enemy-marker";
@@ -18,7 +19,8 @@ export function SceneReticle({
 }: {
   containerRef: RefObject<HTMLElement | null>;
 }) {
-  const { aimRef, aimMode } = usePlayer();
+  const { aimRef } = usePlayerFrameRefs();
+  const { aimMode } = usePlayerAim();
   const reticleRef = useRef<HTMLDivElement>(null);
   useAimControls(aimRef, containerRef);
   return (
@@ -38,9 +40,10 @@ export function SceneReticle({
 
 export function ReticleUpdater() {
   const { camera, size } = useThree();
-  const { aimTargetRef, destroyed } = usePlayer();
+  const playerApi = usePlayerStoreApi();
 
   useGameFrame(() => {
+    const { aimTargetRef, destroyed } = playerApi.getState();
     const element = reticleElement;
     const aimTarget = aimTargetRef.current;
     if (!element) return;

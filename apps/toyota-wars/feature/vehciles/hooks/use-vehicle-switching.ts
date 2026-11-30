@@ -8,7 +8,12 @@ import {
   useCombatRoster,
   useCombatVitals,
 } from "@/store/combat-selectors";
-import { usePlayer } from "@/context/player-context";
+import {
+  usePlayerActions,
+  usePlayerBody,
+  usePlayerIdentity,
+  usePlayerVitals,
+} from "@/store/player-selectors";
 import { PLAYER_PALETTE } from "@/lib/palettes";
 import { resolveVehicleLoadout } from "@/lib/vehicles/vehicle.config";
 import {
@@ -27,14 +32,10 @@ export function useVehicleSwitching(): void {
     setPlayerCompanionId,
   } = useCombatControl();
   const { registry } = useBattle();
-  const {
-    playerBody,
-    playerLoadout,
-    playerMaxHealth,
-    playerHealth,
-    playerPartHealth,
-    possessVehicle,
-  } = usePlayer();
+  const playerBody = usePlayerBody();
+  const { playerLoadout, playerMaxHealth } = usePlayerIdentity();
+  const { playerHealth, playerPartHealth } = usePlayerVitals();
+  const { possessVehicle } = usePlayerActions();
   const processedSequence = useRef(0);
 
   useEffect(() => {

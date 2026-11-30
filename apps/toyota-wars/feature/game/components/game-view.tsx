@@ -3,7 +3,11 @@
 import { useCallback, useEffect } from "react";
 import { COMBAT_CONFIG } from "@toyota/combat";
 import { useCameraMode } from "@/context/camera-mode-context";
-import { usePlayer } from "@/context/player-context";
+import {
+  usePlayerActions,
+  usePlayerAim,
+  usePlayerGates,
+} from "@/store/player-selectors";
 import { useViewport } from "@/context/viewport-context";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
@@ -52,13 +56,9 @@ export function GameView({
   const { health } = useCombatHealth();
   const { controlledUnitId, playerCompanionId, requestVehicleSwitch } =
     useCombatControl();
-  const {
-    designateFireFromAim,
-    getCurrentTargetId,
-    aimMode,
-    paused,
-    destroyed,
-  } = usePlayer();
+  const { designateFireFromAim } = usePlayerActions();
+  const { aimMode, getCurrentTargetId } = usePlayerAim();
+  const { paused, destroyed } = usePlayerGates();
   const { capabilities, reportCommand, reportFormation } = useTutorialGates();
   const { isMobile, isPortrait, isTouch } = useViewport();
   const { mode } = useCameraMode();

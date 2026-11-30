@@ -1,18 +1,15 @@
 "use client";
 
-import { usePlayer } from "@/context/player-context";
-import { useCombatVitals } from "@/store/combat-selectors";
+import { usePlayerVitals } from "@/store/player-selectors";
 import layout from "@/feature/hud/components/hud-layout.module.css";
 import { HudPanel } from "@/feature/hud/components/hud-parts";
 import { cn } from "@/lib/utils";
 
 export function PlayerHealthBar({ compact = false }: { compact?: boolean }) {
-  const { health, controlledUnitId } = useCombatVitals();
-  const { playerMaxHealth } = usePlayer();
-  const value = health[controlledUnitId] ?? playerMaxHealth;
+  const { playerHealth, playerMaxHealth } = usePlayerVitals();
   const percent = Math.max(
     0,
-    Math.min(100, (value / playerMaxHealth) * 100),
+    Math.min(100, (playerHealth / playerMaxHealth) * 100),
   );
 
   return (
@@ -41,7 +38,7 @@ export function PlayerHealthBar({ compact = false }: { compact?: boolean }) {
           aria-label="Hull"
           aria-valuemin={0}
           aria-valuemax={playerMaxHealth}
-          aria-valuenow={Math.ceil(value)}
+          aria-valuenow={Math.ceil(playerHealth)}
           className="h-1.5 flex-1 overflow-hidden rounded-[3px] bg-white/20"
         >
           <div

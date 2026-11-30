@@ -7,7 +7,7 @@ import {
   useCombatEvents,
   useCombatHealth,
 } from "@/store/combat-selectors";
-import { usePlayer } from "@/context/player-context";
+import { usePlayerBody, usePlayerGates } from "@/store/player-selectors";
 import { useProjectileTargets } from "@/store/targets-selectors";
 import { ProjectileSystem } from "./projectile-system";
 import { FxAudio } from "../../fx/components/fx-audio";
@@ -17,7 +17,8 @@ import { useProjectileSystem } from "../../../context/battle-context";
 export function ProjectileSystemLayer() {
   const { health } = useCombatHealth();
   const { onHit, onKill, getHealth, recordPlayerDamage } = useCombatEvents();
-  const { paused, playerBody } = usePlayer();
+  const { paused } = usePlayerGates();
+  const playerBody = usePlayerBody();
   const projectileTargets = useProjectileTargets();
   const projectiles = useProjectileSystem();
 

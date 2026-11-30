@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePlayer } from "@/context/player-context";
+import { usePlayerStoreApi } from "@/store/player-store-provider";
 import layout from "@/feature/hud/components/hud-layout.module.css";
 import styles from "@/feature/hud/components/hud-parts.module.css";
 import { HudPanel } from "@/feature/hud/components/hud-parts";
@@ -30,7 +30,7 @@ function ObjectiveNavReadout({
 }: {
   objective: MissionObjective | null;
 }) {
-  const { playerBody } = usePlayer();
+  const playerApi = usePlayerStoreApi();
   const distanceRef = useRef<HTMLSpanElement>(null);
   const bearingRef = useRef<HTMLSpanElement>(null);
   const objectiveRef = useRef(objective);
@@ -39,6 +39,7 @@ function ObjectiveNavReadout({
   useEffect(() => {
     let frame = 0;
     const update = () => {
+      const { playerBody } = playerApi.getState();
       const target = objectiveRef.current?.targetPoint;
       if (target && distanceRef.current && bearingRef.current) {
         distanceRef.current.textContent = formatDistance(
@@ -55,7 +56,7 @@ function ObjectiveNavReadout({
 
     frame = requestAnimationFrame(update);
     return () => cancelAnimationFrame(frame);
-  }, [playerBody]);
+  }, [playerApi]);
 
   if (!objective?.targetPoint) return null;
 

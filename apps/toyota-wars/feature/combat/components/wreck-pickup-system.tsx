@@ -10,20 +10,21 @@ import {
 } from "@toyota/combat";
 import { useBattle } from "@/context/battle-context";
 import { useCombatStoreApi } from "@/store/combat-store-provider";
-import { usePlayer } from "@/context/player-context";
+import { usePlayerStoreApi } from "@/store/player-store-provider";
 
 export function WreckPickupSystem() {
   const { wrecks } = useBattle();
   const combatApi = useCombatStoreApi();
-  const {
-    playerBody,
-    playerAmmo,
-    playerMaxHealth,
-    refillAmmo,
-    playerControlsLocked,
-  } = usePlayer();
+  const playerApi = usePlayerStoreApi();
 
   useGameFrame(() => {
+    const {
+      playerBody,
+      playerAmmo,
+      playerMaxHealth,
+      refillAmmo,
+      playerControlsLocked,
+    } = playerApi.getState();
     if (playerControlsLocked) return;
 
     const { health, partHealth, controlledUnitId, roster } =

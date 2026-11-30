@@ -14,7 +14,11 @@ import { PLAYER_PALETTE } from "@/lib/palettes";
 // contexts
 import { useArena } from "@/context/arena-context";
 import { BattleResetEffects } from "@/context/battle-context";
-import { usePlayer } from "@/context/player-context";
+import {
+  usePlayerFrameRefs,
+  usePlayerIdentity,
+  usePlayerVitals,
+} from "@/store/player-selectors";
 import { useViewport } from "@/context/viewport-context";
 import { VehicleProvider } from "@/context/vehicle-context";
 
@@ -57,19 +61,19 @@ export function SceneContent() {
     controlledUnitId: playerUnitId,
     playerMaxHealth,
     playerLoadout,
-    playerPartHealth,
-    playerMotion,
-    playerBody,
     playerVehicle,
     playerWeapon,
     playerModel,
+  } = usePlayerIdentity();
+  const { playerPartHealth, destroyed } = usePlayerVitals();
+  const {
+    playerMotion,
     aimTargetRef,
     aimAlignedRef,
     celebrationRef,
     recoilRef,
     muzzleRef,
-    destroyed,
-  } = usePlayer();
+  } = usePlayerFrameRefs();
   const wrecked = useWreckVisual(destroyed);
   useVehicleSwitching();
 

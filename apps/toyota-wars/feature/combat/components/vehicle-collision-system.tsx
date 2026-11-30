@@ -7,7 +7,7 @@ import type { Unit } from "@/lib/squad/squad.registry";
 import { COMBAT_CONFIG, VEHICLE_COLLISION_CONFIG } from "@toyota/combat";
 import { useBattle } from "@/context/battle-context";
 import { useCombatStoreApi } from "@/store/combat-store-provider";
-import { usePlayer } from "@/context/player-context";
+import { usePlayerStoreApi } from "@/store/player-store-provider";
 
 type CapsuleOverlap = {
   /** Unit vector pointing from A toward B. */
@@ -68,7 +68,7 @@ function horizontalVelocity(unit: Unit, out: { x: number; z: number }) {
 export function VehicleCollisionSystem() {
   const { registry } = useBattle();
   const combatApi = useCombatStoreApi();
-  const { paused } = usePlayer();
+  const playerApi = usePlayerStoreApi();
 
   const contactUntil = useRef(new Map<string, number>());
   const velocityA = useRef({ x: 0, z: 0 });
@@ -77,6 +77,7 @@ export function VehicleCollisionSystem() {
   useGameFrame((state) => {
     if (!VEHICLE_COLLISION_CONFIG.ENABLED) return;
 
+    const { paused } = playerApi.getState();
     const { health, onHit, onKill, winner } = combatApi.getState();
     const units = registry.all();
     const damageByUnit = new Map<string, number>();

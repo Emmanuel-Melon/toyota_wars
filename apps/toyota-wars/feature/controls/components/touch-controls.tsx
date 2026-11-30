@@ -6,7 +6,11 @@ import {
   useRef,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { usePlayer } from "@/context/player-context";
+import {
+  usePlayerAim,
+  usePlayerFrameRefs,
+  usePlayerGates,
+} from "@/store/player-selectors";
 import type { GameState } from "@/feature/game/game.types";
 import { useTutorialGates } from "@/feature/game/tutorial/tutorial-gates";
 import { TUTORIAL_STEP_COUNT } from "@/feature/game/tutorial/tutorial-steps";
@@ -17,8 +21,9 @@ const STICK_RADIUS = 40;
 const AIM_SENSITIVITY = 3;
 
 export function TouchControls({ game }: { game: GameState }) {
-  const { playerCommand, aimRef, aimMode, firingRef, playerControlsLocked } =
-    usePlayer();
+  const { playerCommand, aimRef, firingRef } = usePlayerFrameRefs();
+  const { aimMode } = usePlayerAim();
+  const { playerControlsLocked } = usePlayerGates();
   const { capabilities, reportForward } = useTutorialGates();
 
   const driveRef = useRef<HTMLDivElement>(null);

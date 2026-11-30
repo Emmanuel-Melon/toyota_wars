@@ -30,7 +30,7 @@ import { nearestThreatDistance } from "@/lib/movement/movement.resolver";
 import { mapAgentDecision } from "@/lib/agents/agent-decision";
 import { useBattle, useRegisterUnit } from "@/context/battle-context";
 import { useCombatStoreApi } from "@/store/combat-store-provider";
-import { usePlayer } from "@/context/player-context";
+import { usePlayerBody } from "@/store/player-selectors";
 import { useAITankRuntime } from "@/hooks/use-ai-tank-runtime";
 import {
   resolveVehicleLoadout,
@@ -255,7 +255,7 @@ export function AIVehicle({
   const ammo = useRef<number>(Number.POSITIVE_INFINITY);
   const { registry, wrecks } = useBattle();
   const combatApi = useCombatStoreApi();
-  const { playerBody } = usePlayer();
+  const playerBody = usePlayerBody();
   const arena = useArena();
 
   const runtime = useAITankRuntime({

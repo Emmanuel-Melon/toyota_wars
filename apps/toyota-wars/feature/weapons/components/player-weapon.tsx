@@ -24,7 +24,15 @@ import {
   useCombatStoreApi,
 } from "@/store/combat-store-provider";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
-import { usePlayer } from "@/context/player-context";
+import { usePlayerStoreApi } from "@/store/player-store-provider";
+import {
+  usePlayerActions,
+  usePlayerAim,
+  usePlayerDamage,
+  usePlayerFrameRefs,
+  usePlayerGates,
+  usePlayerIdentity,
+} from "@/store/player-selectors";
 import { useEnemies } from "@/store/targets-selectors";
 import { useBattle, useProjectileSystem } from "@/context/battle-context";
 import { kickRecoil } from "@/feature/vehciles/hooks/use-wreck-visual";
@@ -32,24 +40,23 @@ import { FIRE_KEY_CODE } from "@/feature/controls/keyboard-bindings";
 import { useTutorialGates } from "@/feature/game/tutorial/tutorial-gates";
 
 export function PlayerWeapon() {
+  const { playerWeapon } = usePlayerIdentity();
   const {
-    playerWeapon,
-    playerBody: body,
     aimRef,
     aimTargetRef,
     playerAimController,
     celebrationRef,
     recoilRef,
     muzzleRef,
-    aimMode,
-    setAimMode,
     firingRef,
     playerAmmo,
-    spendAmmo,
-    playerControlsLocked,
-    destroyed,
-    playerDamageEffects,
-  } = usePlayer();
+  } = usePlayerFrameRefs();
+  const { playerControlsLocked, destroyed } = usePlayerGates();
+  const { playerDamageEffects } = usePlayerDamage();
+  const { aimMode, setAimMode } = usePlayerAim();
+  const { spendAmmo } = usePlayerActions();
+  const playerApi = usePlayerStoreApi();
+
   const { phase } = useMissionFlow();
   const enemiesDestroyed = useCombatStore(
     (state) => state.stats.enemiesDestroyed,
@@ -182,6 +189,7 @@ export function PlayerWeapon() {
 
   useGameFrame((_, delta) => {
     weapon.current.tick(delta);
+    const { playerBody: body } = playerApi.getState();
     const canAct =
       capabilities.canFire &&
       !playerControlsLocked &&

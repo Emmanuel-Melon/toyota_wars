@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useArena } from "@/context/arena-context";
 import { useCameraMode } from "@/context/camera-mode-context";
-import { usePlayer } from "@/context/player-context";
+import { usePlayerFrameRefs, usePlayerGates } from "@/store/player-selectors";
 import { useViewport } from "@/context/viewport-context";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { useGameFrame } from "@/render-loop";
@@ -29,12 +29,8 @@ const clamp = (value: number, min: number, max: number) =>
 export function DroneRoamController() {
   const { mode } = useCameraMode();
   const { isTouch } = useViewport();
-  const {
-    playerBody: body,
-    playerCommand: command,
-    paused,
-    destroyed,
-  } = usePlayer();
+  const { playerBody: body, playerCommand: command } = usePlayerFrameRefs();
+  const { paused, destroyed } = usePlayerGates();
   const arena = useArena();
   const { state, input, reset } = useDroneRoam();
   const { phase } = useMissionFlow();

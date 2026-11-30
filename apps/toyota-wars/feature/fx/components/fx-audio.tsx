@@ -5,11 +5,11 @@ import { useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import { ProceduralGunshot } from "@/lib/audio/audio.gunshot";
 import { ProceduralAudio } from "@/lib/audio/audio.procedural";
-import { usePlayer } from "@/context/player-context";
+import { usePlayerStoreApi } from "@/store/player-store-provider";
 import { useFxEvent } from "@/context/fx-context";
 
 export function FxAudio() {
-  const { playerBody, paused, destroyed, vehicleHalted } = usePlayer();
+  const playerStoreApi = usePlayerStoreApi();
 
   useEffect(() => {
     ProceduralGunshot.preloadAll();
@@ -17,6 +17,8 @@ export function FxAudio() {
   }, []);
 
   useFrame(() => {
+    const { playerBody, paused, destroyed, vehicleHalted } =
+      playerStoreApi.getState();
     if (paused || destroyed || vehicleHalted) {
       ProceduralAudio.stopVehicleAudio();
       return;
@@ -42,9 +44,10 @@ export function FxAudio() {
       ProceduralAudio.playBulletImpact();
     }
   });
-  useFxEvent("whizz", ({ point }) =>
-    ProceduralAudio.playBulletWhizz((point.x - playerBody.position.x) / 8),
-  );
+  useFxEvent("whizz", ({ point }) => {
+    const { playerBody } = playerStoreApi.getState();
+    ProceduralAudio.playBulletWhizz((point.x - playerBody.position.x) / 8);
+  });
   useFxEvent("obstacleHit", () => ProceduralAudio.playRockImpact());
   return null;
 }

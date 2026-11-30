@@ -3,7 +3,8 @@
 import { useEffect } from "react";
 import { useGameFrame } from "@/render-loop";
 import { useFx } from "@/context/fx-context";
-import { usePlayer } from "@/context/player-context";
+import { usePlayerBody } from "@/store/player-selectors";
+import { usePlayerStoreApi } from "@/store/player-store-provider";
 import { playerHeadingRef, report } from "@toyota/combat";
 
 const MAX_RANGE = 150; // metres
@@ -16,13 +17,14 @@ const AIM_THRESHOLD = 0.85; // ~31° cone
  */
 export function DamageWarningBridge() {
   const fx = useFx();
-  const { playerBody } = usePlayer();
+  const playerBody = usePlayerBody();
+  const playerStoreApi = usePlayerStoreApi();
 
   // Track heading every frame so the HUD can rotate the ring smoothly.
   // KinematicTankBody.heading has forward = (sin h, cos h); playerHeadingRef
   // wants worldAngle = atan2(fwd.x, -fwd.z) = atan2(sin h, -cos h).
   useGameFrame(() => {
-    const h = playerBody.heading;
+    const h = playerStoreApi.getState().playerBody.heading;
     playerHeadingRef.current = Math.atan2(Math.sin(h), -Math.cos(h));
   }, "postSimSync");
 

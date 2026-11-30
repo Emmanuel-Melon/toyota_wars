@@ -5,7 +5,12 @@ import { useCallback, useRef, type RefObject } from "react";
 import type * as THREE from "three";
 import { useRegisterUnit } from "../../../context/battle-context";
 import { useArena } from "@/context/arena-context";
-import { usePlayer } from "@/context/player-context";
+import { usePlayerStoreApi } from "@/store/player-store-provider";
+import {
+  usePlayerBody,
+  usePlayerIdentity,
+  usePlayerVitals,
+} from "@/store/player-selectors";
 import { COMBAT_CONFIG } from "@toyota/combat";
 import { useCombatStore } from "@/store/combat-store-provider";
 import { MOVEMENT_CONFIG } from "@/lib/movement/movement.config";
@@ -16,7 +21,9 @@ import {
 import { updateVehicleMotion } from "@/lib/vehicles/vehicle.motion";
 
 export function PlayerUnit() {
-  const { playerBody: body, playerLoadout, destroyed } = usePlayer();
+  const body = usePlayerBody();
+  const { playerLoadout } = usePlayerIdentity();
+  const { destroyed } = usePlayerVitals();
   const controlledUnitId = useCombatStore((state) => state.controlledUnitId);
   const nudge = useCallback(
     (dx: number, dz: number) => body.nudge(dx, dz),
@@ -57,14 +64,16 @@ export function PlayerPresenter({
 }: {
   vehicleRef: RefObject<THREE.Group | null>;
 }) {
-  const { playerBody: body, playerMotion: motionRef } = usePlayer();
+  const playerStoreApi = usePlayerStoreApi();
   const arena = useArena();
   const pose = useRef<ChassisPose>({ pitch: 0, roll: 0 });
-  const previousHeading = useRef(body.heading);
+  const previousHeading = useRef(playerStoreApi.getState().playerBody.heading);
 
   useFrame((_, delta) => {
     const group = vehicleRef.current;
     if (!group) return;
+    const { playerBody: body, playerMotion: motionRef } =
+      playerStoreApi.getState();
     updateVehicleMotion(motionRef.current, previousHeading, body, delta);
     groundVehicle(
       group,

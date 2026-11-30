@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { usePlayer } from "@/context/player-context";
+import { usePlayerStoreApi } from "@/store/player-store-provider";
 import layout from "@/feature/hud/components/hud-layout.module.css";
 import { HudPanel } from "@/feature/hud/components/hud-parts";
 const MAX_KMH = 80; // TODO: take from vehicle config
 const DIGITS = 3;
 
 export function Speedometer({ compact = false }: { compact?: boolean }) {
-  const { playerBody } = usePlayer();
+  const playerApi = usePlayerStoreApi();
   const zerosRef = useRef<HTMLSpanElement>(null);
   const valueRef = useRef<HTMLSpanElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -19,6 +19,7 @@ export function Speedometer({ compact = false }: { compact?: boolean }) {
     let last = -1;
 
     const update = () => {
+      const { playerBody } = playerApi.getState();
       const speed = Math.abs(playerBody.speedKmh);
       const rounded = Math.round(speed);
 
@@ -39,7 +40,7 @@ export function Speedometer({ compact = false }: { compact?: boolean }) {
 
     frame = requestAnimationFrame(update);
     return () => cancelAnimationFrame(frame);
-  }, [playerBody]);
+  }, [playerApi]);
 
   const digits = (
     <span

@@ -1,6 +1,6 @@
 "use client";
 
-import { usePlayer } from "@/context/player-context";
+import { usePlayerAim } from "@/store/player-selectors";
 import { CameraModeControl } from "@/feature/camera/components/camera-mode-control";
 import {
   HudButton,
@@ -9,7 +9,7 @@ import {
 } from "@/feature/hud/components/hud-parts";
 
 export function AimCameraControls() {
-  const { aimMode, setAimMode } = usePlayer();
+  const { aimMode, setAimMode } = usePlayerAim();
 
   return (
     <HudPanel

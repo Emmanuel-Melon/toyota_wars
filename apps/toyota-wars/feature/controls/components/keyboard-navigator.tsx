@@ -3,7 +3,8 @@
 
 import { useEffect, useRef } from "react";
 import { useGameFrame } from "@/render-loop";
-import { usePlayer } from "@/context/player-context";
+import { usePlayerGates } from "@/store/player-selectors";
+import { usePlayerStoreApi } from "@/store/player-store-provider";
 import { useTutorialGates } from "@/feature/game/tutorial/tutorial-gates";
 import {
   BACKWARD_KEYS,
@@ -18,7 +19,8 @@ const hasAny = (pressed: ReadonlySet<string>, keys: readonly string[]) =>
 
 /** Captures player keys and writes a drive command. Never moves a body itself. */
 export function KeyboardNavigator() {
-  const { playerCommand: command, playerControlsLocked } = usePlayer();
+  const { playerControlsLocked } = usePlayerGates();
+  const playerStoreApi = usePlayerStoreApi();
   const { capabilities, reportForward } = useTutorialGates();
   const pressedKeys = useRef(new Set<string>());
   const lockedRef = useRef(playerControlsLocked);
@@ -49,7 +51,9 @@ export function KeyboardNavigator() {
   }, [capabilities]);
 
   useGameFrame(() => {
-    if (playerControlsLocked) {
+    const state = playerStoreApi.getState();
+    const command = state.playerCommand;
+    if (state.playerControlsLocked) {
       pressedKeys.current.clear();
       command.current.throttle = 0;
       command.current.steer = 0;
