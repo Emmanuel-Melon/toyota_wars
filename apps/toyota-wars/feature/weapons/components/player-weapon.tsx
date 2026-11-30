@@ -25,7 +25,7 @@ import {
 } from "@/store/combat-store-provider";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { usePlayer } from "@/context/player-context";
-import { useTargets } from "@/context/targets-context";
+import { useEnemies } from "@/store/targets-selectors";
 import { useBattle, useProjectileSystem } from "@/context/battle-context";
 import { kickRecoil } from "@/feature/vehciles/hooks/use-wreck-visual";
 import { FIRE_KEY_CODE } from "@/feature/controls/keyboard-bindings";
@@ -55,7 +55,7 @@ export function PlayerWeapon() {
     (state) => state.stats.enemiesDestroyed,
   );
   const combatApi = useCombatStoreApi();
-  const { enemies } = useTargets();
+  const enemies = useEnemies();
   const arena = useArena();
   const { camera } = useThree();
   const projectiles = useProjectileSystem();

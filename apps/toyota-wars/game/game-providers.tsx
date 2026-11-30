@@ -12,7 +12,7 @@ import {
 import { useMission } from "@/context/missions.context";
 import { PlayerProvider } from "@/context/player-context";
 import { RadarProvider } from "@/context/radar-context";
-import { TargetsProvider } from "@/context/targets-context";
+import { TargetsStoreProvider } from "@/store/targets-store-provider";
 import type { GameMode } from "@/feature/game/game.types";
 import {
   MissionFlowProvider,
@@ -88,10 +88,10 @@ function GameRuntime({
   const paused = basePaused || flowPhase === "cutscene";
 
   return (
-    <TargetsProvider playerModel={loadout.model}>
+    <TargetsStoreProvider playerModel={loadout.model}>
       <PlayerProvider paused={paused} loadout={loadout}>
         <CameraLookProvider screenMode={mode}>{children}</CameraLookProvider>
       </PlayerProvider>
-    </TargetsProvider>
+    </TargetsStoreProvider>
   );
 }

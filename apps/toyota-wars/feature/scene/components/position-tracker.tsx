@@ -4,7 +4,11 @@ import { useGameFrame } from "@/render-loop";
 import type { EnemyTarget } from "@toyota/combat";
 import type { Unit } from "@/lib/squad/squad.registry";
 import { useCombatStoreApi } from "@/store/combat-store-provider";
-import { useTargets } from "@/context/targets-context";
+import {
+  useAllyTargets,
+  useEnemies,
+  usePlayerTargetRef,
+} from "@/store/targets-selectors";
 import { useArena } from "@/context/arena-context";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
 import { useBattle } from "../../../context/battle-context";
@@ -29,7 +33,9 @@ function updateTargetPositions(
 }
 
 export function PositionTracker() {
-  const { playerTarget, enemies: enemyTargets, allyTargets } = useTargets();
+  const playerTarget = usePlayerTargetRef();
+  const enemyTargets = useEnemies();
+  const allyTargets = useAllyTargets();
   const { registry } = useBattle();
   const combatApi = useCombatStoreApi();
   const arena = useArena();

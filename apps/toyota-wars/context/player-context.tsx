@@ -37,7 +37,7 @@ import { useCombatVitals } from "@/store/combat-selectors";
 import { useCombatStore } from "@/store/combat-store-provider";
 import { useArena } from "./arena-context";
 import { useCameraMode } from "./camera-mode-context";
-import { useTargets } from "./targets-context";
+import { useEnemies } from "@/store/targets-selectors";
 import {
   AIM_START,
   AimController,
@@ -111,7 +111,7 @@ export function PlayerProvider({
   const setCurrentAmmo = useCombatStore((s) => s.setCurrentAmmo);
   const designateFire = useCombatStore((s) => s.designateFire);
   const setControlledUnitId = useCombatStore((s) => s.setControlledUnitId);
-  const { enemies } = useTargets();
+  const enemies = useEnemies();
   const arena = useArena();
   const { mode: cameraMode } = useCameraMode();
   const { phase: flowPhase } = useMissionFlow();

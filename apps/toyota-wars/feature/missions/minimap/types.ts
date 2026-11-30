@@ -1,16 +1,15 @@
 import type { usePlayer } from "@/context/player-context";
 import type { useRadar } from "@/context/radar-context";
-import type { useTargets } from "@/context/targets-context";
 import type { useArena } from "@/context/arena-context";
-import type { HealthMap } from "@toyota/combat";
+import type { EnemyTarget, HealthMap } from "@toyota/combat";
 import type { MissionObjective } from "@toyota/missions";
 
 /** Snapshot read once per frame by the draw loop. */
 export type MinimapState = {
   objective: MissionObjective | null;
   playerBody: ReturnType<typeof usePlayer>["playerBody"];
-  allyTargets: ReturnType<typeof useTargets>["allyTargets"];
-  enemies: ReturnType<typeof useTargets>["enemies"];
+  allyTargets: EnemyTarget[];
+  enemies: EnemyTarget[];
   enemiesVisible: ReturnType<typeof useRadar>["radarOnline"];
   health: HealthMap;
   arena: ReturnType<typeof useArena>;

@@ -5,7 +5,7 @@ import { useArena } from "@/context/arena-context";
 import { usePlayer } from "@/context/player-context";
 import { useCombatHealth } from "@/store/combat-selectors";
 import { useRadar } from "@/context/radar-context";
-import { useTargets } from "@/context/targets-context";
+import { useAllyTargets, useEnemies } from "@/store/targets-selectors";
 import { useMission } from "@/context/missions.context";
 import type { MinimapState } from "./types";
 
@@ -16,7 +16,8 @@ import type { MinimapState } from "./types";
 export function useMinimapState() {
   const arena = useArena();
   const { playerBody } = usePlayer();
-  const { allyTargets, enemies } = useTargets();
+  const allyTargets = useAllyTargets();
+  const enemies = useEnemies();
   const { health } = useCombatHealth();
   const { radarOnline } = useRadar();
   const { activeObjective, objectives } = useMission();
