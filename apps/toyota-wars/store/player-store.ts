@@ -363,7 +363,15 @@ export function createPlayerStore({
           nextBinding = { ...nextBinding, loadout: inputs.loadout };
         }
 
-        const bodyChanged = arenaChanged || bindingLoadoutChanged;
+        const weaponChanged =
+          bindingLoadoutChanged &&
+          inputs.loadout !== undefined &&
+          inputs.loadout.weapon !== get().binding.loadout.weapon;
+        const platformChanged =
+          bindingLoadoutChanged &&
+          inputs.loadout !== undefined &&
+          inputs.loadout.platform !== get().binding.loadout.platform;
+        const bodyChanged = arenaChanged || platformChanged;
         set({
           paused,
           roamActive,
@@ -372,7 +380,7 @@ export function createPlayerStore({
           ...(bodyChanged ? { playerBody: buildBody(nextBinding, arena) } : {}),
         });
 
-        if (arenaChanged || bindingLoadoutChanged) {
+        if (arenaChanged || weaponChanged || platformChanged) {
           get().resetTransientState();
         }
         if (arenaChanged) {
@@ -386,6 +394,7 @@ export function createPlayerStore({
         const binding: VehicleBinding = {
           ...get().binding,
           unitId,
+          loadout: currentLoadout,
           maxHealth: COMBAT_CONFIG.PLAYER_MAX_HEALTH,
           position: [arena.playerSpawn[0], arena.playerSpawn[1]],
           heading: arena.playerHeading,
@@ -438,8 +447,7 @@ export function createPlayerStore({
           };
           if (controlledChanged) {
             get().syncControlledUnitId(next.controlledUnitId);
-          }
-          if (controlledChanged || healthChanged || partHealthChanged) {
+          } else if (healthChanged || partHealthChanged) {
             get().recompute();
           }
         });
