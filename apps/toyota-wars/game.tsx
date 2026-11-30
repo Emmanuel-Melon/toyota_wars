@@ -8,8 +8,8 @@ import { LoadingScreen } from "@/feature/game/components/loading-screen";
 import { GameView } from "@/feature/game/components/game-view";
 import { RotateDeviceOverlay } from "@/feature/game/components/rotate-device-overlay";
 import { useGameState } from "@/feature/game/hooks/use-game-state";
-import { TutorialGatesProvider } from "@/feature/game/tutorial/tutorial-gates";
 import { GameProviders } from "@/game/game-providers";
+import { TutorialGatesStoreProvider } from "@/store/tutorial-gates-store-provider";
 
 export function Game() {
   return (
@@ -30,7 +30,7 @@ function GameShell() {
       ref={game.shellRef}
       className="game-shell relative overflow-hidden bg-[#c7b18b]"
     >
-      <TutorialGatesProvider
+      <TutorialGatesStoreProvider
         active={game.tutorialActive}
         step={game.tutorialStep}
         onAdvance={game.advanceTutorial}
@@ -44,7 +44,7 @@ function GameShell() {
         >
           <GameView game={game} onSceneReady={game.markGraphicsReady} />
         </GameProviders>
-      </TutorialGatesProvider>
+      </TutorialGatesStoreProvider>
       {!game.graphicsReady && <LoadingScreen />}
       {rotateGateActive && <RotateDeviceOverlay />}
       <PerfOverlay />

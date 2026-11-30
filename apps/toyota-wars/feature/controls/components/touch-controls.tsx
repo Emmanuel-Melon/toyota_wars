@@ -12,7 +12,7 @@ import {
   usePlayerGates,
 } from "@/store/player-selectors";
 import type { GameState } from "@/feature/game/game.types";
-import { useTutorialGates } from "@/feature/game/tutorial/tutorial-gates";
+import { useTutorialDriveGate } from "@/store/tutorial-gates-selectors";
 import { TUTORIAL_STEP_COUNT } from "@/feature/game/tutorial/tutorial-steps";
 import { clampAim } from "@toyota/combat";
 import styles from "./touch-controls.module.css";
@@ -24,7 +24,7 @@ export function TouchControls({ game }: { game: GameState }) {
   const { playerCommand, aimRef, firingRef } = usePlayerFrameRefs();
   const { aimMode } = usePlayerAim();
   const { playerControlsLocked } = usePlayerGates();
-  const { capabilities, reportForward } = useTutorialGates();
+  const { forwardOnly, reportForward } = useTutorialDriveGate();
 
   const driveRef = useRef<HTMLDivElement>(null);
   const knobRef = useRef<HTMLDivElement>(null);
@@ -105,12 +105,10 @@ export function TouchControls({ game }: { game: GameState }) {
     if (playerControlsLocked) return;
 
     const throttle = -y / STICK_RADIUS;
-    playerCommand.current.throttle = capabilities.forwardOnly
+    playerCommand.current.throttle = forwardOnly
       ? Math.max(0, throttle)
       : throttle;
-    playerCommand.current.steer = capabilities.forwardOnly
-      ? 0
-      : x / STICK_RADIUS;
+    playerCommand.current.steer = forwardOnly ? 0 : x / STICK_RADIUS;
     playerCommand.current.desiredHeading = null;
     if (playerCommand.current.throttle > 0.1) reportForward();
   };

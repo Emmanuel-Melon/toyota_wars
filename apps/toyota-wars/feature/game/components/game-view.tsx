@@ -17,7 +17,7 @@ import { MissionLaunchBridge } from "@/feature/game/components/mission-launch-br
 import { MissionStartToast } from "@/feature/missions/components/mission-overlay";
 import { useGameScreen } from "@/feature/game/hooks/use-game-screen";
 import { useGameShortcuts } from "@/feature/game/hooks/use-game-shortcuts";
-import { useTutorialGates } from "@/feature/game/tutorial/tutorial-gates";
+import { useTutorialSquadGates } from "@/store/tutorial-gates-selectors";
 import { TouchControls } from "@/feature/controls/components/touch-controls";
 import { useCameraModeToggle } from "@/feature/camera/hooks/use-camera-mode-toggle";
 import { useCameraTouchLook } from "@/feature/camera/hooks/use-camera-touch-look";
@@ -58,7 +58,8 @@ export function GameView({
   const { designateFireFromAim } = usePlayerActions();
   const { aimMode, getCurrentTargetId } = usePlayerAim();
   const { paused, destroyed } = usePlayerGates();
-  const { capabilities, reportCommand, reportFormation } = useTutorialGates();
+  const { canCommand, canFormation, reportCommand, reportFormation } =
+    useTutorialSquadGates();
   const { isMobile, isPortrait, isTouch } = useViewport();
   const roamActive = useRoamActive();
   const flow = useMissionFlow();
@@ -137,8 +138,8 @@ export function GameView({
   useGameShortcuts({
     disabled: !game.graphicsReady || flow.phase !== "gameplay",
     hasActiveRound: game.hasActiveRound,
-    canCommand: capabilities.canCommand,
-    canFormation: capabilities.canFormation,
+    canCommand,
+    canFormation,
     canSwitchVehicle,
     canReturnVehicle,
     onModeChange: game.setMode,

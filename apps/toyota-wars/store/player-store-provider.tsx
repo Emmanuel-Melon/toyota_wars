@@ -10,9 +10,9 @@ import {
 } from "react";
 import { useStore } from "zustand";
 import type { StoreApi } from "zustand/vanilla";
-import { useArena } from "@/context/arena-context";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import type { VehicleLoadout } from "@/lib/vehicles/vehicle.types";
+import { useArenaRuntime } from "@/store/arena-selectors";
 import { useRoamActive } from "@/store/camera-mode-selectors";
 import { useCombatStoreApi } from "@/store/combat-store-provider";
 import { useTargetsStoreApi } from "@/store/targets-store-provider";
@@ -36,7 +36,7 @@ export function PlayerStoreProvider({
 }) {
   const combatApi = useCombatStoreApi();
   const targetsApi = useTargetsStoreApi();
-  const arena = useArena();
+  const arena = useArenaRuntime();
   const roamActive = useRoamActive();
   const { phase: flowPhase } = useMissionFlow();
   const flowInputLocked = flowPhase !== "gameplay";

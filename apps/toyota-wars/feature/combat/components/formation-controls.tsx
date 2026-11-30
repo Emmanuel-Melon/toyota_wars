@@ -2,7 +2,7 @@
 
 import { getFormationKey } from "@/feature/game/shortcut-bindings";
 import { useSquadOrders } from "@/store/combat-selectors";
-import { useTutorialGates } from "@/feature/game/tutorial/tutorial-gates";
+import { useTutorialReportFormation } from "@/store/tutorial-gates-selectors";
 import { CommandButton } from "./command-button";
 
 export function FormationControls({
@@ -11,7 +11,7 @@ export function FormationControls({
   hideLabel?: boolean;
 }) {
   const { allyFormation, onAllyFormationChange } = useSquadOrders();
-  const { reportFormation } = useTutorialGates();
+  const reportFormation = useTutorialReportFormation();
 
   const run = (fn: () => void) => () => {
     fn();

@@ -18,7 +18,8 @@ import {
   WeaponBloomSystem,
 } from "@toyota/combat";
 import { AGENT_CONFIG } from "@/lib/agents/agent-runtime.config";
-import { useArena } from "@/context/arena-context";
+import { useArenaRuntime } from "@/store/arena-selectors";
+
 import {
   useCombatStore,
   useCombatStoreApi,
@@ -37,7 +38,7 @@ import { useEnemies } from "@/store/targets-selectors";
 import { useBattle, useProjectileSystem } from "@/context/battle-context";
 import { kickRecoil } from "@/feature/vehciles/hooks/use-wreck-visual";
 import { FIRE_KEY_CODE } from "@/feature/controls/keyboard-bindings";
-import { useTutorialGates } from "@/feature/game/tutorial/tutorial-gates";
+import { useTutorialFireGate } from "@/store/tutorial-gates-selectors";
 
 export function PlayerWeapon() {
   const { playerWeapon } = usePlayerIdentity();
@@ -63,11 +64,11 @@ export function PlayerWeapon() {
   );
   const combatApi = useCombatStoreApi();
   const enemies = useEnemies();
-  const arena = useArena();
+  const arena = useArenaRuntime();
   const { camera } = useThree();
   const projectiles = useProjectileSystem();
   const { registry } = useBattle();
-  const { capabilities, reportShot } = useTutorialGates();
+  const { canFire, reportShot } = useTutorialFireGate();
   const controlsLockedRef = useRef(playerControlsLocked);
   const destroyedRef = useRef(destroyed);
   const weaponDisabledRef = useRef(playerDamageEffects.weaponDisabled);
@@ -153,7 +154,7 @@ export function PlayerWeapon() {
       if (event.code === FIRE_KEY_CODE) {
         event.preventDefault();
         if (
-          !capabilities.canFire ||
+          !canFire ||
           controlsLockedRef.current ||
           destroyedRef.current ||
           weaponDisabledRef.current
@@ -185,13 +186,13 @@ export function PlayerWeapon() {
       window.removeEventListener("blur", handleBlur);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [aimMode, capabilities.canFire, phase, setAimMode]);
+  }, [aimMode, canFire, phase, setAimMode]);
 
   useGameFrame((_, delta) => {
     weapon.current.tick(delta);
     const { playerBody: body } = playerApi.getState();
     const canAct =
-      capabilities.canFire &&
+      canFire &&
       !playerControlsLocked &&
       !playerDamageEffects.weaponDisabled;
     const celebrating = canAct && celebrationRef.current.active;

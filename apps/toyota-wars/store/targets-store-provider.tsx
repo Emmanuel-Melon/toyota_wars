@@ -10,7 +10,7 @@ import {
 } from "react";
 import { useStore } from "zustand";
 import type { StoreApi } from "zustand/vanilla";
-import { useArena } from "@/context/arena-context";
+import { useArenaRuntime } from "@/store/arena-selectors";
 import type { VehicleModelId } from "@/lib/vehicles/vehicle.types";
 import { useCombatStoreApi } from "@/store/combat-store-provider";
 import { createTargetsStore, type TargetsStoreState } from "./targets-store";
@@ -30,7 +30,7 @@ export function TargetsStoreProvider({
   playerModel: VehicleModelId;
 }) {
   const combatApi = useCombatStoreApi();
-  const arena = useArena();
+  const arena = useArenaRuntime();
   const [store] = useState(() =>
     createTargetsStore({ combatApi, arena, playerModel }),
   );

@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArenaProvider } from "@/context/arena-context";
 import { CameraLookProvider } from "@/feature/camera/camera-look.context";
 import { DroneRoamProvider } from "@/feature/camera/drone-roam.context";
 import {
@@ -9,6 +8,7 @@ import {
   useCombatStore,
 } from "@/store/combat-store-provider";
 import { useMission } from "@/context/missions.context";
+import { ArenaStoreProvider } from "@/store/arena-store-provider";
 import { CameraModeStoreProvider } from "@/store/camera-mode-store-provider";
 import { PlayerStoreProvider } from "@/store/player-store-provider";
 import { TargetsStoreProvider } from "@/store/targets-store-provider";
@@ -35,7 +35,7 @@ export function GameProviders({
   uiBlocked?: boolean;
 }) {
   return (
-    <ArenaProvider>
+    <ArenaStoreProvider>
       <CombatStoreProvider>
         <MissionSessionProvider>
           <CameraModeStoreProvider>
@@ -54,7 +54,7 @@ export function GameProviders({
           </CameraModeStoreProvider>
         </MissionSessionProvider>
       </CombatStoreProvider>
-    </ArenaProvider>
+    </ArenaStoreProvider>
   );
 }
 

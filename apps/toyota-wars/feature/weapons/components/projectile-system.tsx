@@ -3,6 +3,7 @@
 
 import { useImperativeHandle, useRef, type RefObject } from "react";
 import { useGameFrame } from "@/render-loop";
+import { useArenaRuntime } from "@/store/arena-selectors";
 import * as THREE from "three";
 import { useFx } from "@/context/fx-context";
 import { EffectsHost } from "@/feature/effects/components/effects-host";
@@ -20,7 +21,6 @@ import {
   type Team,
   type VehiclePart,
 } from "@toyota/combat";
-import { useArena } from "@/context/arena-context";
 const MUZZLE_UP = new THREE.Vector3(0, 1, 0);
 const muzzleRight = new THREE.Vector3();
 
@@ -49,7 +49,7 @@ export function ProjectileSystem({
   systemRef: RefObject<ProjectileSystemHandle | null>;
 }) {
   const projectiles = useRef(createProjectilePool());
-  const arena = useArena();
+  const arena = useArenaRuntime();
   const fx = useFx();
 
   useImperativeHandle(systemRef, () => ({

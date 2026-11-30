@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { useViewport } from "@/context/viewport-context";
 import type { GameState } from "@/feature/game/game.types";
-import { useTutorialGates } from "@/feature/game/tutorial/tutorial-gates";
+import { useTutorialShotsFired } from "@/store/tutorial-gates-selectors";
 import {
   TUTORIAL_ADVANCE_DELAY_MS,
   TUTORIAL_SHOTS_REQUIRED,
@@ -19,7 +19,7 @@ import styles from "./tutorial-overlay.module.css";
 
 export function TutorialOverlay({ game }: { game: GameState }) {
   const { tutorialStep, endTutorial } = game;
-  const { shotsFired } = useTutorialGates();
+  const shotsFired = useTutorialShotsFired();
   const { isMobile } = useViewport();
   const completed = tutorialStep >= TUTORIAL_STEP_COUNT;
   const step = completed ? undefined : TUTORIAL_STEPS[tutorialStep];

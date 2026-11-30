@@ -9,7 +9,7 @@ import {
   getDesignationKey,
   getDirectiveKey,
 } from "@/feature/game/shortcut-bindings";
-import { useTutorialGates } from "@/feature/game/tutorial/tutorial-gates";
+import { useTutorialReportCommand } from "@/store/tutorial-gates-selectors";
 import {
   ALLY_ATTACK_MODE,
   FIRE_DESIGNATION_GROUP,
@@ -27,7 +27,7 @@ export function TacticalControls() {
     clearFireDesignation,
   } = useSquadOrders();
   const { designateFireFromAim, getCurrentTargetId } = usePlayerActions();
-  const { reportCommand } = useTutorialGates();
+  const reportCommand = useTutorialReportCommand();
 
   const run = (fn: () => void) => () => {
     fn();

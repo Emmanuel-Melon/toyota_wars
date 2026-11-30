@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { useGameFrame } from "@/render-loop";
 import { usePlayerGates } from "@/store/player-selectors";
 import { usePlayerStoreApi } from "@/store/player-store-provider";
-import { useTutorialGates } from "@/feature/game/tutorial/tutorial-gates";
+import { useTutorialDriveGate } from "@/store/tutorial-gates-selectors";
 import {
   BACKWARD_KEYS,
   DRIVE_KEYS,
@@ -21,7 +21,7 @@ const hasAny = (pressed: ReadonlySet<string>, keys: readonly string[]) =>
 export function KeyboardNavigator() {
   const { playerControlsLocked } = usePlayerGates();
   const playerStoreApi = usePlayerStoreApi();
-  const { capabilities, reportForward } = useTutorialGates();
+  const { forwardOnly, reportForward } = useTutorialDriveGate();
   const pressedKeys = useRef(new Set<string>());
   const lockedRef = useRef(playerControlsLocked);
 
@@ -34,7 +34,7 @@ export function KeyboardNavigator() {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (lockedRef.current) return;
       const key = event.key.toLowerCase();
-      const allowedKeys = capabilities.forwardOnly ? FORWARD_KEYS : DRIVE_KEYS;
+      const allowedKeys = forwardOnly ? FORWARD_KEYS : DRIVE_KEYS;
       if ((allowedKeys as readonly string[]).includes(key)) {
         event.preventDefault();
         pressedKeys.current.add(key);
@@ -48,7 +48,7 @@ export function KeyboardNavigator() {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
     };
-  }, [capabilities]);
+  }, [forwardOnly]);
 
   useGameFrame(() => {
     const state = playerStoreApi.getState();
@@ -63,9 +63,9 @@ export function KeyboardNavigator() {
 
     const keys = pressedKeys.current;
     const forward = hasAny(keys, FORWARD_KEYS);
-    const backward = !capabilities.forwardOnly && hasAny(keys, BACKWARD_KEYS);
-    const left = !capabilities.forwardOnly && hasAny(keys, LEFT_KEYS);
-    const right = !capabilities.forwardOnly && hasAny(keys, RIGHT_KEYS);
+    const backward = !forwardOnly && hasAny(keys, BACKWARD_KEYS);
+    const left = !forwardOnly && hasAny(keys, LEFT_KEYS);
+    const right = !forwardOnly && hasAny(keys, RIGHT_KEYS);
 
     command.current.throttle = (forward ? 1 : 0) - (backward ? 1 : 0);
     command.current.steer = (right ? 1 : 0) - (left ? 1 : 0);
