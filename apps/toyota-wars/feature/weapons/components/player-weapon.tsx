@@ -11,6 +11,7 @@ import {
   calculateBallisticPitch,
   calculatePredictedIntercept,
   createFireRequest,
+  solveWeaponAim,
   DefaultWeaponExecutor,
   readMuzzleTransform,
   Weapon,
@@ -224,8 +225,15 @@ export function PlayerWeapon() {
         aimPoint.current.x - origin.x,
         aimPoint.current.z - origin.z,
       );
+      const solution = solveWeaponAim(
+        playerWeapon.id,
+        origin,
+        targetPoint.current,
+        targetVelocity.current,
+      );
       const pitch =
-        horizontal > 1e-6
+        solution?.pitch ??
+        (horizontal > 1e-6
           ? calculateBallisticPitch(
               origin,
               aimPoint.current,
@@ -233,11 +241,14 @@ export function PlayerWeapon() {
               playerWeapon.projectile.gravity,
               playerWeapon.projectile.drag ?? 0,
             )
-          : 0;
+          : 0);
+      const angle = solution
+        ? Math.atan2(solution.launchDir.x, solution.launchDir.z)
+        : aimHeading(origin, aimPoint.current);
       projectiles.current.fire(
         createFireRequest(
           origin,
-          aimHeading(origin, aimPoint.current),
+          angle,
           "ally",
           playerWeapon.id,
           spreadFor(origin, speed, spreadScale),
@@ -268,10 +279,19 @@ export function PlayerWeapon() {
         return false;
       }
       const origin = muzzlePosition.current;
-      const direction = muzzleDirection.current;
       if (origin.distanceTo(aimPoint.current) > executor.current.getRange()) {
         return false;
       }
+      const solution = solveWeaponAim(
+        playerWeapon.id,
+        origin,
+        targetPoint.current,
+        targetVelocity.current,
+      );
+      const direction = solution?.launchDir ?? muzzleDirection.current;
+      const pitch =
+        solution?.pitch ??
+        Math.asin(THREE.MathUtils.clamp(direction.y, -1, 1));
       const spread = spreadFor(origin, speed, spreadScale);
       projectiles.current.fire(
         createFireRequest(
@@ -280,7 +300,7 @@ export function PlayerWeapon() {
           "ally",
           playerWeapon.id,
           spread,
-          Math.asin(THREE.MathUtils.clamp(direction.y, -1, 1)),
+          pitch,
           undefined,
           { position: origin, direction },
           "player",

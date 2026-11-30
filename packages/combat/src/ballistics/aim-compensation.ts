@@ -1,3 +1,4 @@
+// packages/combat/src/ballistics/aim-compensation.ts
 import * as THREE from "three";
 import {
   calculateGravityDrop,

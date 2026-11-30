@@ -10,6 +10,7 @@ import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import {
   calculateBallisticPitch,
   createFireRequest,
+  solveWeaponAim,
   WEAPONS,
 } from "@toyota/combat";
 import { TEAM } from "@toyota/missions";
@@ -94,14 +95,19 @@ export function Mission2OpeningDirector() {
         z,
       );
       const origin = unit.position.clone();
-      const pitch = calculateBallisticPitch(
-        origin,
-        target,
-        weapon.projectile.speed,
-        weapon.projectile.gravity ?? 9.81,
-        weapon.projectile.drag ?? 0,
-      );
-      const angle = Math.atan2(target.x - origin.x, target.z - origin.z);
+      const solution = solveWeaponAim("type63", origin, target);
+      const pitch =
+        solution?.pitch ??
+        calculateBallisticPitch(
+          origin,
+          target,
+          weapon.projectile.speed,
+          weapon.projectile.gravity ?? 9.81,
+          weapon.projectile.drag ?? 0,
+        );
+      const angle = solution
+        ? Math.atan2(solution.launchDir.x, solution.launchDir.z)
+        : Math.atan2(target.x - origin.x, target.z - origin.z);
       projectiles.current?.fire(
         createFireRequest(
           origin,

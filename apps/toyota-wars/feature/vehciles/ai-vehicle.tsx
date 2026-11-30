@@ -13,6 +13,7 @@ import {
   hasAssignedTarget,
   isCombatActive,
   readMuzzleTransform,
+  solveWeaponAim,
   WEAPONS,
   type FireRequest,
   type WeaponId,
@@ -238,6 +239,9 @@ export function AIVehicle({
   const externalTargetRef = useRef<THREE.Vector3 | null>(
     targetPosition ?? null,
   );
+  const ballisticTargetRef = useRef<THREE.Vector3 | null>(
+    targetPosition ?? null,
+  );
   const lastKnownPositionRef = useRef(new THREE.Vector3());
   const hasLastKnownPositionRef = useRef(false);
   const lineOfSightClearRef = useRef(true);
@@ -441,6 +445,7 @@ export function AIVehicle({
       : null;
     aimTargetRef.current = aimTarget;
     externalTargetRef.current = aimTarget;
+    ballisticTargetRef.current = externalTarget;
 
     const targetDistance = externalTarget
       ? Math.hypot(
@@ -568,6 +573,7 @@ export function AIVehicle({
     if (!combatActive) {
       aimTargetRef.current = null;
       externalTargetRef.current = null;
+      ballisticTargetRef.current = null;
       hasLastKnownPositionRef.current = false;
       if (!scriptedMovement) {
         runtime.decision.current.movement = { type: MovementOrders.Idle };
@@ -690,6 +696,16 @@ export function AIVehicle({
     const spread = retreating
       ? rawSpread
       : Math.min(rawSpread, precisionSpread);
+    const ballisticTarget = ballisticTargetRef.current;
+    const solution = ballisticTarget
+      ? solveWeaponAim(
+          weapon.id,
+          muzzleWorld.current,
+          ballisticTarget,
+          targetVelocity.current,
+        )
+      : null;
+    const baseDirection = solution?.launchDir ?? muzzleDirection.current;
     const encounter = encounterAimRef.current;
     const applyMiss =
       team === "enemy" && encounter.active && encounter.remainingMissShots > 0;
@@ -697,14 +713,17 @@ export function AIVehicle({
       ? applyEncounterMiss(
           encounter,
           shotDistance,
-          muzzleDirection.current,
+          baseDirection,
           encounterMissLateralAxis.current,
           encounterMissDirection.current,
         )
-      : muzzleDirection.current;
+      : baseDirection;
+    const shotHeading = solution
+      ? Math.atan2(shotDirection.x, shotDirection.z)
+      : fireHeading;
     onShoot?.(
       muzzleWorld.current.clone(),
-      fireHeading,
+      shotHeading,
       Math.asin(THREE.MathUtils.clamp(shotDirection.y, -1, 1)),
       spread,
       weapon.id,

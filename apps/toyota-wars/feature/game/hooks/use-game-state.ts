@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { tutorialMissionId } from "@/lib/missions/missions.registry";
 import { DEFAULT_PLAYER_LOADOUT } from "@/lib/vehicles/vehicle.config";
 import type { VehicleLoadout } from "@/lib/vehicles/vehicle.types";
@@ -8,6 +14,8 @@ import { TUTORIAL_STEP_COUNT } from "../tutorial/tutorial-steps";
 import type { GameMode, GameState } from "../game.types";
 
 const MIN_LOADING_MS = 600;
+const useIsoLayoutEffect =
+  typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /** Owns all game-shell UI state and transitions. */
 export function useGameState(): GameState {
@@ -26,7 +34,7 @@ export function useGameState(): GameState {
   const readyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentRoundRef = useRef(round);
 
-  useEffect(() => {
+  useIsoLayoutEffect(() => {
     currentRoundRef.current = round;
     loadStartedAtRef.current = Date.now();
     if (readyTimerRef.current) clearTimeout(readyTimerRef.current);

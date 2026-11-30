@@ -1,8 +1,16 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PerfScope } from "@/feature/debug/components/perf-scope";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
+import {
+  clearUnexpectedContextLoss,
+  consumeContextLoss,
+  expectContextLoss,
+  markUnexpectedContextLoss,
+  wasUnexpectedContextLoss,
+} from "@/feature/debug/webgl-context-loss";
 import { usePlayer } from "@/context/player-context";
 import { useViewport } from "@/context/viewport-context";
 import { useMissionSession } from "@/feature/missions/components/mission-session";
@@ -17,6 +25,14 @@ export function Render({
   const { runner } = useMissionSession();
   const { paused } = usePlayer();
   const { isMobile } = useViewport();
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useLayoutEffect(
+    () => () => {
+      expectContextLoss(canvasRef.current, "render-unmount");
+    },
+    [],
+  );
 
   return (
     <div
@@ -24,21 +40,36 @@ export function Render({
       aria-label="A quiet procedural Kordofan-inspired plain"
     >
       <Canvas
+        ref={canvasRef}
         shadows="percentage"
         dpr={isMobile ? [1, 1.25] : [1, 1.5]}
         frameloop="always"
         gl={{ logarithmicDepthBuffer: true, powerPreference: "high-performance" }}
         onCreated={({ gl }) => {
           const canvas = gl.domElement;
+          canvasRef.current = canvas;
+
           const onLost = (event: Event) => {
             event.preventDefault();
-            perfMetrics.recordEvent("gl.contextLost");
-            console.error("[toyota-wars] WebGL context lost", event);
+            const expectedReason = consumeContextLoss(canvas);
+            if (expectedReason !== null) {
+              perfMetrics.recordEvent(
+                `gl.contextLost.expected:${expectedReason}`,
+              );
+              return;
+            }
+            markUnexpectedContextLoss(canvas);
+            perfMetrics.recordEvent("gl.contextLost.unexpected");
+            console.error("[toyota-wars] Unexpected WebGL context lost", event);
           };
           const onRestored = () => {
             perfMetrics.recordEvent("gl.contextRestored");
-            console.warn("[toyota-wars] WebGL context restored");
+            if (wasUnexpectedContextLoss(canvas)) {
+              console.warn("[toyota-wars] WebGL context restored");
+              clearUnexpectedContextLoss(canvas);
+            }
           };
+
           canvas.addEventListener("webglcontextlost", onLost, false);
           canvas.addEventListener("webglcontextrestored", onRestored, false);
         }}

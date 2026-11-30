@@ -1,3 +1,4 @@
+// packages/combat/src/ballistics/lead-intercept.ts
 import * as THREE from "three";
 import { calculateGravityDrop } from "./travel-time";
 
@@ -7,6 +8,7 @@ const MIN_SPEED = 1e-4;
 const _relVel = new THREE.Vector3();
 const _dispScaled = new THREE.Vector3();
 const _adjustedDisp = new THREE.Vector3();
+const _initialDisp = new THREE.Vector3();
 
 function solveInterceptTime(
   displacement: Readonly<THREE.Vector3>,
@@ -104,10 +106,10 @@ export function calculatePredictedIntercept(
   gravity = 9.81,
   maxFlightTime = Infinity,
 ): THREE.Vector3 | null {
-  _adjustedDisp.subVectors(targetPos, muzzlePos);
+  _initialDisp.subVectors(targetPos, muzzlePos);
 
   const timeOfFlight = solveInterceptTimeWithGravity(
-    _adjustedDisp,
+    _initialDisp,
     targetVelocity,
     muzzleSpeed,
     gravity,
@@ -117,6 +119,8 @@ export function calculatePredictedIntercept(
     return null;
   }
 
-  outIntercept.copy(targetPos).addScaledVector(targetVelocity, timeOfFlight);
+  outIntercept
+    .copy(targetPos)
+    .addScaledVector(targetVelocity, timeOfFlight);
   return outIntercept;
 }
