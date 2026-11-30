@@ -25,7 +25,11 @@ export const type63Weapon: WeaponConfig = {
     hitRadius: 3.0,
     damage: 45,
   },
-  audio: { kind: "rocket" },
+  audio: {
+    kind: "sample",
+    src: "/audio/type63.mp3",
+    fallback: "rocket",
+  },
   fx: {
     tracer: {
       every: 1,

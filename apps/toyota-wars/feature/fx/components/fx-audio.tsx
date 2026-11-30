@@ -11,7 +11,10 @@ import { useFxEvent } from "@/context/fx-context";
 export function FxAudio() {
   const { playerBody, paused, destroyed, vehicleHalted } = usePlayer();
 
-  useEffect(() => () => ProceduralAudio.stopVehicleAudio(), []);
+  useEffect(() => {
+    ProceduralGunshot.preloadAll();
+    return () => ProceduralAudio.stopVehicleAudio();
+  }, []);
 
   useFrame(() => {
     if (paused || destroyed || vehicleHalted) {
@@ -30,9 +33,7 @@ export function FxAudio() {
   });
 
   useFxEvent("shot", (e) => {
-    if (e.source === "player") {
-      ProceduralGunshot.play(e.weapon);
-    }
+    ProceduralGunshot.play(e.weapon);
   });
   useFxEvent("explosion", () => ProceduralAudio.playExplosion());
   useFxEvent("vehicleDestroyed", () => ProceduralAudio.playVehicleExplosion());

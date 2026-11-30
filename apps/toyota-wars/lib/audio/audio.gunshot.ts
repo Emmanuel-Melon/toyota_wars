@@ -37,6 +37,17 @@ export class ProceduralGunshot {
     this.playProcedural(audio.kind);
   }
 
+  public static preloadAll(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    for (const weapon of Object.values(WEAPONS)) {
+      if (weapon.audio.kind === "sample") {
+        void this.loadSample(ctx, weapon.audio.src);
+      }
+    }
+  }
+
   private static playProcedural(kind: ProceduralWeaponAudioKind): void {
     switch (kind) {
       case "heavyMg":
