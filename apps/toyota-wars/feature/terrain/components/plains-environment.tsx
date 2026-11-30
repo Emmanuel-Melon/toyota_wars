@@ -1,8 +1,9 @@
 // apps/toyota-wars/feature/terrain/components/plains-environment.tsx
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Environment } from "@toyota/models";
+import { DirectionalLight, Object3D } from "three";
 import { TIME_OF_DAY } from "@toyota/missions";
 import { useArena } from "@/context/arena-context";
 import { useCameraModeValue } from "@/store/camera-mode-selectors";
@@ -23,6 +24,14 @@ import { TreePatches } from "./tree-patches";
 
 type WorldPoint = { readonly x: number; readonly z: number };
 type FocusSource = { readonly position: WorldPoint };
+
+const SHADOW_MAP_SIZE = 1024;
+const SHADOW_RADIUS = 80;
+const SHADOW_TEXEL = (SHADOW_RADIUS * 2) / SHADOW_MAP_SIZE;
+
+function snapShadow(value: number): number {
+  return Math.round(value / SHADOW_TEXEL) * SHADOW_TEXEL;
+}
 
 function snapFocus(focus: FocusSource, step: number): WorldPoint {
   return {
@@ -48,6 +57,8 @@ export function PlainsEnvironment() {
     snapFocus(focus, snapStep),
   );
   const focusPointRef = useRef(focusPoint);
+  const lightRef = useRef<DirectionalLight | null>(null);
+  const lightTarget = useMemo(() => new Object3D(), []);
   const visibleRadius = Math.max(
     400,
     arena.chunks.size * (arena.chunks.renderRadius + 0.5),
@@ -71,10 +82,23 @@ export function PlainsEnvironment() {
 
   useGameFrame(() => {
     const next = snapFocus(focus, snapStep);
-    if (samePoint(focusPointRef.current, next)) return;
-    focusPointRef.current = next;
-    perfMetrics.recordEvent("map.focusSnap");
-    setFocusPoint(next);
+    if (!samePoint(focusPointRef.current, next)) {
+      focusPointRef.current = next;
+      perfMetrics.recordEvent("map.focusSnap");
+      setFocusPoint(next);
+    }
+
+    const light = lightRef.current;
+    if (!light) return;
+    const x = snapShadow(focus.position.x);
+    const z = snapShadow(focus.position.z);
+    lightTarget.position.set(x, 0, z);
+    lightTarget.updateMatrixWorld();
+    light.position.set(
+      x + preset.lightPosition[0],
+      preset.lightPosition[1],
+      z + preset.lightPosition[2],
+    );
   }, "presentation");
 
   return (
@@ -85,11 +109,24 @@ export function PlainsEnvironment() {
         args={[preset.fogColor, WORLD_FOG_CONFIG.near, WORLD_FOG_CONFIG.far]}
       />
       <ambientLight intensity={preset.ambientIntensity} />
+      <primitive object={lightTarget} />
       <directionalLight
+        ref={lightRef}
         castShadow
         position={preset.lightPosition}
         intensity={preset.lightIntensity}
         color={preset.lightColor}
+        target={lightTarget}
+        shadow-mapSize-width={SHADOW_MAP_SIZE}
+        shadow-mapSize-height={SHADOW_MAP_SIZE}
+        shadow-camera-near={1}
+        shadow-camera-far={220}
+        shadow-camera-left={-SHADOW_RADIUS}
+        shadow-camera-right={SHADOW_RADIUS}
+        shadow-camera-top={SHADOW_RADIUS}
+        shadow-camera-bottom={-SHADOW_RADIUS}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.02}
       />
 
       <PerfScope id="TerrainManager">

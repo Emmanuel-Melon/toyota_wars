@@ -20,6 +20,8 @@ export interface MissionRunnerOptions {
   playerUnitId?: string;
 }
 
+const SNAPSHOT_INTERVAL = 0.1;
+
 function zoneClearancePoints(zone: Mission["zones"][number]): Vec2[] {
   const { x, z } = zone.position;
   const diagonal = zone.radius / Math.SQRT2;
@@ -72,6 +74,7 @@ export class MissionRunner {
 
   private listeners = new Set<() => void>();
   private snapshot: MissionSnapshot = createEmptySnapshot();
+  private snapshotAccumulator = 0;
 
   constructor(
     private host: MissionHost,
@@ -89,7 +92,7 @@ export class MissionRunner {
 
   setUnitPositions(positions: ReadonlyMap<string, Vec2>) {
     if (!this.run) return;
-    this.run.unitPositions = new Map(positions);
+    this.run.unitPositions = positions;
   }
 
   setPlayerUnitId(playerUnitId: string) {
@@ -115,6 +118,7 @@ export class MissionRunner {
     this.host.cleanup?.();
     this.mission = mission;
     this.run = createRun(mission, this.options.playerUnitId);
+    this.snapshotAccumulator = 0;
     this.emit();
   }
 
@@ -126,6 +130,7 @@ export class MissionRunner {
       clearancePointsFor(this.mission),
     );
     this.perform(beginMission(this.run, this.mission));
+    this.snapshotAccumulator = 0;
     this.emit();
   }
 
@@ -138,6 +143,10 @@ export class MissionRunner {
       dt,
     });
     const performed = this.perform(effects);
+
+    this.snapshotAccumulator += dt;
+    if (this.snapshotAccumulator < SNAPSHOT_INTERVAL) return;
+    this.snapshotAccumulator = 0;
 
     const second = Math.floor(this.run.elapsed);
     const nextSnapshot = buildSnapshot(this.mission, this.run);
@@ -160,6 +169,7 @@ export class MissionRunner {
     this.host.cleanup?.();
     this.mission = null;
     this.run = null;
+    this.snapshotAccumulator = 0;
     this.emit();
   }
 

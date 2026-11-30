@@ -32,6 +32,13 @@ export type PerfEventStat = {
   count: number;
 };
 
+export type PerfRendererReport = {
+  calls: PerfStat;
+  triangles: PerfStat;
+  geometries: number;
+  textures: number;
+};
+
 export type PerfReport = {
   frames: number;
   fps: number;
@@ -40,6 +47,7 @@ export type PerfReport = {
   raf: PerfRafReport;
   phases: PerfPhaseStat[];
   renders: PerfRenderStat[];
+  renderer: PerfRendererReport;
   events: PerfEventStat[];
   spikes: number;
   lastSpikeMs: number;
@@ -111,6 +119,9 @@ let lastSpikeEvents: PerfEventStat[] = [];
 let frameMs = new RingBuffer();
 let jsMs = new RingBuffer();
 let rafGap = new RingBuffer();
+let rendererCalls = new RingBuffer();
+let rendererTriangles = new RingBuffer();
+let rendererMeta = { geometries: 0, textures: 0 };
 let rafHandle: number | null = null;
 let rafLast = 0;
 let rafMeta = {
@@ -137,6 +148,15 @@ function emptyRaf(): PerfRafReport {
   };
 }
 
+function emptyRenderer(): PerfRendererReport {
+  return {
+    calls: EMPTY_STAT,
+    triangles: EMPTY_STAT,
+    geometries: 0,
+    textures: 0,
+  };
+}
+
 let report: PerfReport = {
   frames: 0,
   fps: 0,
@@ -145,6 +165,7 @@ let report: PerfReport = {
   raf: emptyRaf(),
   phases: [],
   renders: [],
+  renderer: emptyRenderer(),
   events: [],
   spikes: 0,
   lastSpikeMs: 0,
@@ -213,6 +234,9 @@ function reset() {
   frameMs = new RingBuffer();
   jsMs = new RingBuffer();
   rafGap = new RingBuffer();
+  rendererCalls = new RingBuffer();
+  rendererTriangles = new RingBuffer();
+  rendererMeta = { geometries: 0, textures: 0 };
   rafLast = 0;
   phases.clear();
   clearWindow();
@@ -225,6 +249,7 @@ function reset() {
     raf: emptyRaf(),
     phases: [],
     renders: [],
+    renderer: emptyRenderer(),
     events: [],
     spikes: 0,
     lastSpikeMs: 0,
@@ -258,6 +283,11 @@ function buildReport(): PerfReport {
       totalMs: totals.totalMs,
       avgMs: totals.renders > 0 ? totals.totalMs / totals.renders : 0,
     })).sort((a, b) => b.totalMs - a.totalMs),
+    renderer: {
+      calls: rendererCalls.stat(),
+      triangles: rendererTriangles.stat(),
+      ...rendererMeta,
+    },
     events: snapshotEvents(),
     spikes,
     lastSpikeMs,
@@ -331,6 +361,17 @@ export const perfMetrics = {
     totals.renders += 1;
     totals.totalMs += Math.max(durationMs, 0);
     renderTotals.set(name, totals);
+  },
+  recordRenderer(
+    calls: number,
+    triangles: number,
+    geometries: number,
+    textures: number,
+  ) {
+    if (!enabled) return;
+    rendererCalls.push(Math.max(calls, 0));
+    rendererTriangles.push(Math.max(triangles, 0));
+    rendererMeta = { geometries, textures };
   },
   recordEvent(name: string, count = 1) {
     if (!enabled || count <= 0) return;

@@ -18,6 +18,17 @@ function StatRow({ label, stat }: { label: string; stat: PerfStat }) {
   );
 }
 
+function CountRow({ label, stat }: { label: string; stat: PerfStat }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <span className="truncate text-white/60">{label}</span>
+      <span className="shrink-0 tabular-nums text-sky-200">
+        {stat.avg.toFixed(0)} / {stat.p95.toFixed(0)} / {stat.max.toFixed(0)}
+      </span>
+    </div>
+  );
+}
+
 function EventRows({ events }: { events: PerfEventStat[] }) {
   if (events.length === 0) {
     return <div className="text-white/40">none</div>;
@@ -137,6 +148,19 @@ export function PerfOverlay() {
         {report.renders.length === 0 && (
           <div className="text-white/40">collecting...</div>
         )}
+      </div>
+      <div className="mt-2 border-t border-white/10 pt-2">
+        <div className="mb-1 font-bold tracking-[0.14em] text-white/70">
+          DRAW CALLS / TRIANGLES AVG-P95-MAX
+        </div>
+        <CountRow label="gl calls" stat={report.renderer.calls} />
+        <CountRow label="triangles" stat={report.renderer.triangles} />
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-white/60">geo / tex</span>
+          <span className="tabular-nums text-sky-200">
+            {report.renderer.geometries} / {report.renderer.textures}
+          </span>
+        </div>
       </div>
       <div className="mt-2 border-t border-white/10 pt-2">
         <div className="mb-1 flex items-baseline justify-between">

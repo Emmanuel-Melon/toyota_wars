@@ -1,9 +1,16 @@
 // packages/models/src/environment/components/arena-obstacles.tsx
-import { useEffect, useMemo } from "react";
-import { DodecahedronGeometry, MeshStandardMaterial } from "three";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  Color,
+  DodecahedronGeometry,
+  InstancedMesh,
+  MeshStandardMaterial,
+  Object3D,
+} from "three";
 import type { RockObstacleVisual, TerrainSampler } from "../types";
 
 const ROCK_PALETTE = ["#77694e", "#6d624c", "#7f7258", "#655c4a"] as const;
+const ROCK_VARIANTS = 8;
 
 function hashString(value: string): number {
   let hash = 0;
@@ -28,6 +35,18 @@ function createDeformedRockGeometry(seed: number): DodecahedronGeometry {
   return geo;
 }
 
+type RockEntry = {
+  id: string;
+  seed: number;
+  variant: number;
+  x: number;
+  y: number;
+  z: number;
+  scale: readonly [number, number, number];
+  rotationY: number;
+  color: string;
+};
+
 type ArenaObstaclesProps = {
   obstacles: readonly RockObstacleVisual[];
   terrain: TerrainSampler;
@@ -41,7 +60,7 @@ export function ArenaObstacles({
   focus,
   visibleRadius,
 }: ArenaObstaclesProps) {
-  const rockEntries = useMemo(
+  const rockEntries = useMemo<RockEntry[]>(
     () =>
       obstacles
         .filter((obstacle) => obstacle.shape !== "box")
@@ -59,6 +78,7 @@ export function ArenaObstacles({
           return {
             id: obstacle.id,
             seed,
+            variant: seed % ROCK_VARIANTS,
             x: obstacle.position.x,
             y: groundY + scaleY * 0.32,
             z: obstacle.position.z,
@@ -80,72 +100,71 @@ export function ArenaObstacles({
     });
   }, [rockEntries, focus?.x, focus?.z, visibleRadius]);
 
-  const materials = useMemo(
+  const geometries = useMemo(
     () =>
-      ROCK_PALETTE.map(
-        (color, idx) =>
-          new MeshStandardMaterial({
-            color,
-            roughness: 0.88 + (idx % 3) * 0.04,
-            metalness: 0.04,
-          }),
+      Array.from({ length: ROCK_VARIANTS }, (_, variant) =>
+        createDeformedRockGeometry(variant * 7919 + 13),
       ),
     [],
   );
 
-  useEffect(() => {
-    return () => {
-      materials.forEach((m) => m.dispose());
-    };
-  }, [materials]);
+  const material = useMemo(
+    () =>
+      new MeshStandardMaterial({
+        color: "#ffffff",
+        roughness: 0.9,
+        metalness: 0.04,
+      }),
+    [],
+  );
+
+  const meshes = useRef<Array<InstancedMesh | null>>([]);
+  const dummy = useMemo(() => new Object3D(), []);
+  const color = useMemo(() => new Color(), []);
+
+  useLayoutEffect(() => {
+    for (let variant = 0; variant < ROCK_VARIANTS; variant += 1) {
+      const mesh = meshes.current[variant];
+      if (!mesh) continue;
+      let index = 0;
+      for (const rock of visibleRocks) {
+        if (rock.variant !== variant) continue;
+        dummy.position.set(rock.x, rock.y, rock.z);
+        dummy.rotation.set(0.06, rock.rotationY, -0.05);
+        dummy.scale.set(rock.scale[0], rock.scale[1], rock.scale[2]);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(index, dummy.matrix);
+        mesh.setColorAt(index, color.set(rock.color));
+        index += 1;
+      }
+      mesh.count = index;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+  }, [color, dummy, visibleRocks]);
+
+  useEffect(
+    () => () => {
+      geometries.forEach((geometry) => geometry.dispose());
+      material.dispose();
+    },
+    [geometries, material],
+  );
 
   return (
     <group name="arena-obstacles">
-      {visibleRocks.map((rock) => (
-        <RockMesh
-          key={rock.id}
-          rock={rock}
-          material={materials[rock.seed % materials.length]}
+      {geometries.map((geometry, variant) => (
+        <instancedMesh
+          key={variant}
+          ref={(mesh) => {
+            meshes.current[variant] = mesh;
+          }}
+          args={[geometry, material, Math.max(1, rockEntries.length)]}
+          castShadow
+          receiveShadow
+          frustumCulled={false}
         />
       ))}
     </group>
-  );
-}
-
-function RockMesh({
-  rock,
-  material,
-}: {
-  rock: {
-    seed: number;
-    x: number;
-    y: number;
-    z: number;
-    scale: readonly [number, number, number];
-    rotationY: number;
-  };
-  material: MeshStandardMaterial;
-}) {
-  const geometry = useMemo(
-    () => createDeformedRockGeometry(rock.seed),
-    [rock.seed],
-  );
-
-  useEffect(() => {
-    return () => {
-      geometry.dispose();
-    };
-  }, [geometry]);
-
-  return (
-    <mesh
-      position={[rock.x, rock.y, rock.z]}
-      rotation={[0.06, rock.rotationY, -0.05]}
-      scale={[rock.scale[0], rock.scale[1], rock.scale[2]]}
-      geometry={geometry}
-      material={material}
-      castShadow
-      receiveShadow
-    />
   );
 }

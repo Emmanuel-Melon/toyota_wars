@@ -17,9 +17,12 @@ function updateTargetPositions(
   targets: EnemyTarget[],
   units: readonly Unit[],
   terrain: TerrainSampler,
+  include: (unit: Unit) => boolean = () => true,
 ) {
   for (const target of targets) {
-    const unit = units.find((candidate) => candidate.id === target.id);
+    const unit = units.find(
+      (candidate) => candidate.id === target.id && include(candidate),
+    );
     if (!unit) continue;
 
     target.position[0] = unit.position.x;
@@ -44,11 +47,13 @@ export function PositionTracker() {
     const { controlledUnitId } = combatApi.getState();
     const player = registry.get(controlledUnitId);
     if (player) {
-      playerTarget.current.position = [
+      const playerPosition = playerTarget.current.position;
+      playerPosition[0] = player.position.x;
+      playerPosition[1] = arena.terrain.getVehicleHeight(
         player.position.x,
-        arena.terrain.getVehicleHeight(player.position.x, player.position.z),
         player.position.z,
-      ];
+      );
+      playerPosition[2] = player.position.z;
       playerTarget.current.heading = player.body.heading;
     }
 
@@ -59,8 +64,9 @@ export function PositionTracker() {
     );
     updateTargetPositions(
       allyTargets,
-      registry.byTeam("ally").filter((unit) => unit.kind !== "player"),
+      registry.byTeam("ally"),
       arena.terrain,
+      (unit) => unit.kind !== "player",
     );
   }, "postSimSync");
 

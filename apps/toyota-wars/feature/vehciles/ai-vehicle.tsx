@@ -61,6 +61,9 @@ import {
   kickRecoil,
 } from "@/feature/vehciles/hooks/use-wreck-visual";
 
+const UP_AXIS = new THREE.Vector3(0, 1, 0);
+const ROTATION_SCRATCH = new THREE.Quaternion();
+
 type AIVehicleProps = {
   unitId: string;
   spawn: VehicleSpawn;
@@ -607,11 +610,8 @@ export function AIVehicle({
 
     rb.setTranslation({ x: position.x, y: position.y, z: position.z }, true);
 
-    const rot = new THREE.Quaternion().setFromAxisAngle(
-      new THREE.Vector3(0, 1, 0),
-      heading,
-    );
-    rb.setRotation(rot, true);
+    ROTATION_SCRATCH.setFromAxisAngle(UP_AXIS, heading);
+    rb.setRotation(ROTATION_SCRATCH, true);
 
     const visual = visualRef.current;
     if (visual) {

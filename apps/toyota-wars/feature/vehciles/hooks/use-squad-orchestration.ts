@@ -32,6 +32,8 @@ import { AgentIntent } from "@toyota/agents";
 import type { VehicleLoadout } from "@/lib/vehicles/vehicle.types";
 import type { SquadShared } from "../../squad/components/squad-vehicles";
 
+const RALLY_POINT = new THREE.Vector3();
+
 type UseSquadOrchestrationParams = {
   team: Team;
   units: readonly RosterUnit[];
@@ -113,12 +115,11 @@ export function useSquadOrchestration({
     const rallySource =
       shared?.leader?.position ??
       (leaderId !== null ? registry.get(leaderId)?.position : undefined);
-    const rallyPoint = new THREE.Vector3();
     if (rallySource) {
-      rallyPoint.set(rallySource.x, rallySource.y, rallySource.z);
+      RALLY_POINT.set(rallySource.x, rallySource.y, rallySource.z);
     } else {
       const spawn = units[0]?.spawn;
-      rallyPoint.set(spawn?.position[0] ?? 0, 0, spawn?.position[1] ?? 0);
+      RALLY_POINT.set(spawn?.position[0] ?? 0, 0, spawn?.position[1] ?? 0);
     }
 
     const situational = computeSquadSituational({
@@ -128,7 +129,7 @@ export function useSquadOrchestration({
       health,
       registry,
       enemyTargets,
-      rallyPoint,
+      rallyPoint: RALLY_POINT,
       getPlayerAggro,
       playerUnitId: controlledUnitId,
     });
@@ -194,7 +195,7 @@ export function useSquadOrchestration({
         directive: effectiveDirective,
         retreatAllowed: situational.retreatAllowed,
         isExplicitOrder: shared?.isExplicitOrder ?? false,
-        rallyPoint,
+        rallyPoint: RALLY_POINT,
         objectiveTarget: attackOrderActive ? null : strategic.objectiveTarget,
         targetStopDistance: attackOrderActive
           ? undefined

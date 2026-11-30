@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PerfScope } from "@/feature/debug/components/perf-scope";
+import { RendererStatsProbe } from "@/feature/debug/components/renderer-stats-probe";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
 import {
   clearUnexpectedContextLoss,
@@ -75,6 +76,7 @@ export function Render({
         }}
       >
         <PerfScope id="CanvasTree">
+          <RendererStatsProbe />
           <SceneProviders runner={runner} paused={paused} onReady={onSceneReady}>
             <SceneContent />
           </SceneProviders>
