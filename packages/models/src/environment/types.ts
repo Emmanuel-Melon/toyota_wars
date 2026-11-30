@@ -13,6 +13,16 @@ export type WheelEmitter = {
   readonly strength: number;
 };
 
+export type VehicleTrackSegment = {
+  readonly x0: number;
+  readonly y0: number;
+  readonly z0: number;
+  readonly x1: number;
+  readonly y1: number;
+  readonly z1: number;
+  readonly strength: number;
+};
+
 export type RoadClearance = {
   readonly distanceToRoad: (worldX: number, worldZ: number) => number;
 };

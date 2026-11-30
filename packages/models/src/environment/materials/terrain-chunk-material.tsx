@@ -9,7 +9,6 @@ type Props = {
   worldMin: [number, number];
   worldSpan: number;
   trackMap: THREE.Texture;
-  wheelTrackMap: THREE.Texture;
 };
 
 export function TerrainChunkMaterial({
@@ -19,7 +18,6 @@ export function TerrainChunkMaterial({
   worldMin,
   worldSpan,
   trackMap,
-  wheelTrackMap,
 }: Props) {
   const { colorMap, roughnessMap } = useMemo(
     () => getProceduralGroundTextures(size / 12),
@@ -36,7 +34,6 @@ export function TerrainChunkMaterial({
 
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTrack = { value: trackMap };
-      shader.uniforms.uWheelTrack = { value: wheelTrackMap };
       shader.uniforms.uWorldMin = { value: new THREE.Vector2(...worldMin) };
       shader.uniforms.uWorldSpan = { value: worldSpan };
       shader.uniforms.uChunkOffset = {
@@ -62,7 +59,6 @@ export function TerrainChunkMaterial({
           `#include <common>
           varying vec2 vWorldXZ;
           uniform sampler2D uTrack;
-          uniform sampler2D uWheelTrack;
           uniform vec2 uWorldMin;
           uniform float uWorldSpan;`,
         )
@@ -71,9 +67,7 @@ export function TerrainChunkMaterial({
           `#include <map_fragment>
           vec2 trackUv = (vWorldXZ - uWorldMin) / uWorldSpan;
           float roadTrack = texture2D(uTrack, trackUv).r;
-          float wheelTrack = texture2D(uWheelTrack, trackUv).a;
-          float track = max(roadTrack, wheelTrack);
-          diffuseColor.rgb *= mix(1.0, 0.45, track);`,
+          diffuseColor.rgb *= mix(1.0, 0.45, roadTrack);`,
         );
     };
     return mat;
@@ -81,7 +75,6 @@ export function TerrainChunkMaterial({
     colorMap,
     roughnessMap,
     trackMap,
-    wheelTrackMap,
     worldMin,
     worldSpan,
     chunkX,

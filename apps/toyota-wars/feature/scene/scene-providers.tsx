@@ -11,6 +11,7 @@ import { FrameLoopProvider, GameLoopDriver } from "@/render-loop";
 import { BattleProvider } from "../../context/battle-context";
 import { Mission2OpeningDirector } from "../missions/components/mission-2-opening-director";
 import { PlainsEnvironment } from "../terrain/components/plains-environment";
+import { VehicleTrackDecals } from "../terrain/components/vehicle-track-decals";
 import { SceneReadyProbe } from "./components/scene-ready-probe";
 
 type Props = {
@@ -32,6 +33,7 @@ export function SceneProviders({ children, runner, paused, onReady }: Props) {
           <QuarksProvider paused={paused}>
             <FxProvider>
               <BattleProvider>
+                <VehicleTrackDecals />
                 <Mission2OpeningDirector />
                 <SceneReadyProbe onReady={onReady} />
                 {children}
