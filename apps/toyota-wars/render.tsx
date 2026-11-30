@@ -1,30 +1,18 @@
 "use client";
 
-import { useEffect } from "react";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas } from "@react-three/fiber";
 import { PerfScope } from "@/feature/debug/components/perf-scope";
+import { perfMetrics } from "@/feature/debug/perf-metrics";
 import { usePlayer } from "@/context/player-context";
 import { useViewport } from "@/context/viewport-context";
 import { useMissionSession } from "@/feature/missions/components/mission-session";
 import { SceneContent } from "@/feature/scene/components/scene";
 import { SceneProviders } from "@/feature/scene/scene-providers";
 
-function DemandInvalidator({ active }: { active: boolean }) {
-  const invalidate = useThree((state) => state.invalidate);
-
-  useEffect(() => {
-    if (!active) invalidate();
-  }, [active, invalidate]);
-
-  return null;
-}
-
 export function Render({
   onSceneReady,
-  active,
 }: {
   onSceneReady: () => void;
-  active: boolean;
 }) {
   const { runner } = useMissionSession();
   const { paused } = usePlayer();
@@ -38,15 +26,24 @@ export function Render({
       <Canvas
         shadows="percentage"
         dpr={isMobile ? [1, 1.25] : [1, 1.5]}
-        frameloop={active ? "always" : "demand"}
-        gl={{ logarithmicDepthBuffer: true }}
-        style={{
-          visibility: active ? "visible" : "hidden",
-          pointerEvents: active ? "auto" : "none",
+        frameloop="always"
+        gl={{ logarithmicDepthBuffer: true, powerPreference: "high-performance" }}
+        onCreated={({ gl }) => {
+          const canvas = gl.domElement;
+          const onLost = (event: Event) => {
+            event.preventDefault();
+            perfMetrics.recordEvent("gl.contextLost");
+            console.error("[toyota-wars] WebGL context lost", event);
+          };
+          const onRestored = () => {
+            perfMetrics.recordEvent("gl.contextRestored");
+            console.warn("[toyota-wars] WebGL context restored");
+          };
+          canvas.addEventListener("webglcontextlost", onLost, false);
+          canvas.addEventListener("webglcontextrestored", onRestored, false);
         }}
       >
         <PerfScope id="CanvasTree">
-          <DemandInvalidator active={active} />
           <SceneProviders runner={runner} paused={paused} onReady={onSceneReady}>
             <SceneContent />
           </SceneProviders>

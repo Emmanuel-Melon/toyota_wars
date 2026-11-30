@@ -1,25 +1,36 @@
 "use client";
 
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
+import { useEffect } from "react";
 import { Weapons } from "@toyota/models";
 import { VehicleProvider } from "@/context/vehicle-context";
 import { VehicleBody } from "@/feature/vehciles/components/vehicle-body";
 import { PLAYER_PALETTE } from "@/lib/palettes";
-import { VEHICLE_MODELS } from "@/lib/vehicles/vehicle.config";
 import type { VehicleModel } from "@/lib/vehicles/vehicle.types";
 import { WEAPONS } from "@toyota/combat";
+
+function PreviewInvalidator({ modelId }: { modelId: string }) {
+  const invalidate = useThree((state) => state.invalidate);
+
+  useEffect(() => {
+    invalidate();
+  }, [invalidate, modelId]);
+
+  return null;
+}
 
 export function VehiclePreview({ model }: { model: VehicleModel }) {
   const weapon = WEAPONS[model.weapon];
 
   return (
     <Canvas
-      key={model.id}
       dpr={[1, 1.5]}
       camera={{ position: [6, 3.5, 7], fov: 34 }}
-      gl={{ alpha: true, antialias: true }}
+      frameloop="demand"
+      gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
       style={{ background: "transparent" }}
     >
+      <PreviewInvalidator modelId={model.id} />
       <ambientLight intensity={1.4} />
       <directionalLight position={[3, 5, 4]} intensity={2.1} />
       <directionalLight

@@ -161,6 +161,10 @@ export function GameView({
     perfMetrics.resetStats();
   }, [screen.kind, sceneActive, game.round, flow.phase]);
 
+  useEffect(() => {
+    if (!sceneActive) onSceneReady();
+  }, [sceneActive, onSceneReady]);
+
   useCameraTouchLook({
     targetRef: game.shellRef,
     enabled:
@@ -177,7 +181,7 @@ export function GameView({
 
   return (
     <>
-      <Render onSceneReady={onSceneReady} active={sceneActive} />
+      {sceneActive ? <Render onSceneReady={onSceneReady} /> : null}
       <MissionLaunchBridge game={game} />
       <MissionStartToast
         hidden={
