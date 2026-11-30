@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
-import { useCameraMode } from "@/context/camera-mode-context";
+import { useCameraModeValue } from "@/store/camera-mode-selectors";
 import { MOBILE_CAMERA_LOOK_CONFIG } from "@/feature/camera/camera.config";
 import { useCameraLook } from "@/feature/camera/camera-look.context";
 
@@ -29,7 +29,7 @@ export function useCameraTouchLook({
   enabled: boolean;
 }) {
   const cameraLook = useCameraLook();
-  const { mode } = useCameraMode();
+  const mode = useCameraModeValue();
   const gestureRef = useRef<CameraGesture | null>(null);
   const active = enabled && mode === "chase";
 

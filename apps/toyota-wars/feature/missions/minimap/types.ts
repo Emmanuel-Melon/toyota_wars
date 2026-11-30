@@ -1,5 +1,4 @@
 import type { PlayerStoreState } from "@/store/player-store";
-import type { useRadar } from "@/context/radar-context";
 import type { useArena } from "@/context/arena-context";
 import type { EnemyTarget, HealthMap } from "@toyota/combat";
 import type { MissionObjective } from "@toyota/missions";
@@ -10,7 +9,7 @@ export type MinimapState = {
   playerBody: PlayerStoreState["playerBody"];
   allyTargets: EnemyTarget[];
   enemies: EnemyTarget[];
-  enemiesVisible: ReturnType<typeof useRadar>["radarOnline"];
+  enemiesVisible: boolean;
   health: HealthMap;
   arena: ReturnType<typeof useArena>;
 };

@@ -1,7 +1,10 @@
 "use client";
 
-import { useCameraMode } from "@/context/camera-mode-context";
-import { useRadar } from "@/context/radar-context";
+import {
+  useCameraModeActions,
+  useCameraModeValue,
+} from "@/store/camera-mode-selectors";
+import { useCombatRadarOnline } from "@/store/combat-selectors";
 import { useViewport } from "@/context/viewport-context";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { HudButton, HudStatRow } from "@/feature/hud/components/hud-parts";
@@ -14,8 +17,9 @@ const MODE_LABELS: Record<CameraMode, string> = {
 };
 
 export function CameraModeControl() {
-  const { mode, cycleMode } = useCameraMode();
-  const { radarOnline } = useRadar();
+  const mode = useCameraModeValue();
+  const { cycleMode } = useCameraModeActions();
+  const radarOnline = useCombatRadarOnline();
   const { isTouch } = useViewport();
   const { phase } = useMissionFlow();
   const flowActive = phase !== "gameplay";

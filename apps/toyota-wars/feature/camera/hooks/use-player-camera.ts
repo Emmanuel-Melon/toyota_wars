@@ -7,6 +7,7 @@ import { useArena } from "@/context/arena-context";
 import { usePlayerStoreApi } from "@/store/player-store-provider";
 import { useViewport } from "@/context/viewport-context";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
+import { useCameraModeValue } from "@/store/camera-mode-selectors";
 import { dampAngle } from "@toyota/combat";
 import {
   MOBILE_CAMERA_LOOK_CONFIG,
@@ -24,14 +25,13 @@ import {
   computeDroneRoamTarget,
   computeDroneTarget,
 } from "../camera.pose";
-import { useCameraMode } from "../../../context/camera-mode-context";
 import { isDroneMode, isRoamMode, type CameraPoseInput } from "../camera.types";
 import { useDroneRoam } from "../drone-roam.context";
 
 export function usePlayerCamera() {
   const playerApi = usePlayerStoreApi();
   const arena = useArena();
-  const { mode } = useCameraMode();
+  const mode = useCameraModeValue();
   const { isPortrait, isMobile, isTouch } = useViewport();
   const cameraLook = useCameraLook();
   const { state: roamState } = useDroneRoam();

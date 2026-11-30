@@ -2,14 +2,14 @@
 
 import { useEffect } from "react";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
-import { useCameraMode } from "../../../context/camera-mode-context";
+import { useCameraModeActions } from "@/store/camera-mode-selectors";
 
 /**
  * Binds a key to cycle camera modes.
  * Mount once (e.g. alongside your HUD) with the key you want.
  */
 export function useCameraModeToggle(key: string = "KeyV") {
-  const { cycleMode } = useCameraMode();
+  const { cycleMode } = useCameraModeActions();
   const { phase } = useMissionFlow();
 
   useEffect(() => {

@@ -1,7 +1,7 @@
 "use client";
 
 import type { RefObject } from "react";
-import { useCameraMode } from "@/context/camera-mode-context";
+import { useCameraModeValue } from "@/store/camera-mode-selectors";
 import { useViewport } from "@/context/viewport-context";
 import { DroneRoamOverlay } from "@/feature/camera/components/drone-roam-overlay";
 import { isRoamMode } from "@/feature/camera/camera.types";
@@ -27,7 +27,7 @@ type Props = { game: GameState; shellRef: RefObject<HTMLElement | null> };
 
 export function PlayingHud({ game, shellRef }: Props) {
   const { isMobile } = useViewport();
-  const { mode } = useCameraMode();
+  const mode = useCameraModeValue();
 
   if (isRoamMode(mode)) return <DroneRoamOverlay />;
 

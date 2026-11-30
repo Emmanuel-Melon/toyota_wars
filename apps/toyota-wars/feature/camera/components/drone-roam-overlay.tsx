@@ -1,13 +1,13 @@
 "use client";
 
-import { useCameraMode } from "@/context/camera-mode-context";
+import { useCameraModeActions } from "@/store/camera-mode-selectors";
 import { useViewport } from "@/context/viewport-context";
 import { HudButton } from "@/feature/hud/components/hud-parts";
 import { DroneRoamTouchControls } from "./drone-roam-touch-controls";
 import styles from "./drone-roam-overlay.module.css";
 
 export function DroneRoamOverlay() {
-  const { cycleMode } = useCameraMode();
+  const { cycleMode } = useCameraModeActions();
   const { isTouch } = useViewport();
 
   return (

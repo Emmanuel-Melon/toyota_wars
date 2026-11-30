@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { useGameFrame } from "@/render-loop";
 import { useBattle } from "@/context/battle-context";
 import { usePlayerStoreApi } from "@/store/player-store-provider";
-import { useRadar } from "@/context/radar-context";
+import { useCombatRadarOnline } from "@/store/combat-selectors";
 import { useEnemies } from "@/store/targets-selectors";
 import { projectWorldToScreen, type ScreenPosition } from "@toyota/combat";
 import styles from "./enemy-marker.module.css";
@@ -19,7 +19,7 @@ const screenPosition: ScreenPosition = { x: 0, y: 0, visible: false };
 
 export function EnemyMarkerLayer() {
   const enemies = useEnemies();
-  const { radarOnline } = useRadar();
+  const radarOnline = useCombatRadarOnline();
   const visibleEnemies = radarOnline ? enemies : [];
 
   return (
@@ -41,7 +41,7 @@ export function EnemyMarkerLayer() {
 export function EnemyMarkerUpdater() {
   const { camera, size } = useThree();
   const playerApi = usePlayerStoreApi();
-  const { radarOnline } = useRadar();
+  const radarOnline = useCombatRadarOnline();
   const enemies = useEnemies();
   const { registry } = useBattle();
 

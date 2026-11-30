@@ -1,6 +1,7 @@
 "use client";
 
 import { useShallow } from "zustand/react/shallow";
+import { RADAR_UNIT_ID } from "@/lib/missions/data/radar";
 import { useCombatStore } from "./combat-store-provider";
 
 export function useCombatHud() {
@@ -122,4 +123,14 @@ export function useCombatRoster() {
       resetBattle: s.resetBattle,
     })),
   );
+}
+
+export function useCombatRadarOnline() {
+  return useCombatStore((s) => {
+    const radarUnit = s.units.find((unit) => unit.id === RADAR_UNIT_ID);
+    const radarHealth = radarUnit
+      ? (s.health[RADAR_UNIT_ID] ?? radarUnit.maxHealth)
+      : 0;
+    return !radarUnit || radarHealth > 0;
+  });
 }

@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import { ArenaProvider } from "@/context/arena-context";
-import { CameraModeProvider } from "@/context/camera-mode-context";
 import { CameraLookProvider } from "@/feature/camera/camera-look.context";
 import { DroneRoamProvider } from "@/feature/camera/drone-roam.context";
 import {
@@ -10,8 +9,8 @@ import {
   useCombatStore,
 } from "@/store/combat-store-provider";
 import { useMission } from "@/context/missions.context";
+import { CameraModeStoreProvider } from "@/store/camera-mode-store-provider";
 import { PlayerStoreProvider } from "@/store/player-store-provider";
-import { RadarProvider } from "@/context/radar-context";
 import { TargetsStoreProvider } from "@/store/targets-store-provider";
 import type { GameMode } from "@/feature/game/game.types";
 import {
@@ -39,22 +38,20 @@ export function GameProviders({
     <ArenaProvider>
       <CombatStoreProvider>
         <MissionSessionProvider>
-          <RadarProvider>
-            <CameraModeProvider>
-              <DroneRoamProvider>
-                <MissionFlowProvider>
-                  <GameRuntime
-                    mode={mode}
-                    loadout={loadout}
-                    graphicsReady={graphicsReady}
-                    uiBlocked={uiBlocked}
-                  >
-                    {children}
-                  </GameRuntime>
-                </MissionFlowProvider>
-              </DroneRoamProvider>
-            </CameraModeProvider>
-          </RadarProvider>
+          <CameraModeStoreProvider>
+            <DroneRoamProvider>
+              <MissionFlowProvider>
+                <GameRuntime
+                  mode={mode}
+                  loadout={loadout}
+                  graphicsReady={graphicsReady}
+                  uiBlocked={uiBlocked}
+                >
+                  {children}
+                </GameRuntime>
+              </MissionFlowProvider>
+            </DroneRoamProvider>
+          </CameraModeStoreProvider>
         </MissionSessionProvider>
       </CombatStoreProvider>
     </ArenaProvider>

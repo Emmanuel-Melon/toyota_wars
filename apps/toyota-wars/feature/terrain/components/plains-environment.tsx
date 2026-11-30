@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Environment } from "@toyota/models";
 import { TIME_OF_DAY } from "@toyota/missions";
 import { useArena } from "@/context/arena-context";
-import { useCameraMode } from "@/context/camera-mode-context";
+import { useCameraModeValue } from "@/store/camera-mode-selectors";
 import { useMission } from "@/context/missions.context";
 import { usePlayerBody } from "@/store/player-selectors";
 import { PerfScope } from "@/feature/debug/components/perf-scope";
@@ -37,7 +37,7 @@ function samePoint(a: WorldPoint, b: WorldPoint): boolean {
 
 export function PlainsEnvironment() {
   const playerBody = usePlayerBody();
-  const { mode } = useCameraMode();
+  const mode = useCameraModeValue();
   const { streamingFocus } = useDroneRoam();
   const arena = useArena();
   const { mission } = useMission();

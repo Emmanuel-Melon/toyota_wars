@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect } from "react";
 import { COMBAT_CONFIG } from "@toyota/combat";
-import { useCameraMode } from "@/context/camera-mode-context";
+import { useRoamActive } from "@/store/camera-mode-selectors";
 import {
   usePlayerActions,
   usePlayerAim,
@@ -19,7 +19,6 @@ import { useGameScreen } from "@/feature/game/hooks/use-game-screen";
 import { useGameShortcuts } from "@/feature/game/hooks/use-game-shortcuts";
 import { useTutorialGates } from "@/feature/game/tutorial/tutorial-gates";
 import { TouchControls } from "@/feature/controls/components/touch-controls";
-import { isRoamMode } from "@/feature/camera/camera.types";
 import { useCameraModeToggle } from "@/feature/camera/hooks/use-camera-mode-toggle";
 import { useCameraTouchLook } from "@/feature/camera/hooks/use-camera-touch-look";
 import {
@@ -61,8 +60,7 @@ export function GameView({
   const { paused, destroyed } = usePlayerGates();
   const { capabilities, reportCommand, reportFormation } = useTutorialGates();
   const { isMobile, isPortrait, isTouch } = useViewport();
-  const { mode } = useCameraMode();
-  const roamActive = isRoamMode(mode);
+  const roamActive = useRoamActive();
   const flow = useMissionFlow();
 
   const handleAttack = useCallback(() => {

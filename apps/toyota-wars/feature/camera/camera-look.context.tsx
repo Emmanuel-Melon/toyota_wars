@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { useArena } from "@/context/arena-context";
-import { useCameraMode } from "@/context/camera-mode-context";
+import { useCameraModeValue } from "@/store/camera-mode-selectors";
 import type { GameMode } from "@/feature/game/game.types";
 import { wrapAngle } from "@/lib/movement/movement.math";
 import { MOBILE_CAMERA_LOOK_CONFIG } from "./camera.config";
@@ -47,7 +47,7 @@ export function CameraLookProvider({
   screenMode: GameMode;
 }) {
   const arena = useArena();
-  const { mode: cameraMode } = useCameraMode();
+  const cameraMode = useCameraModeValue();
   const targetRef = useRef<CameraLookTarget>({ yaw: 0, pitch: 0 });
   const draggingRef = useRef(false);
   const revisionRef = useRef(0);
