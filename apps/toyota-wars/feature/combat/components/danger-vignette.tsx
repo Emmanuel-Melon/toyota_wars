@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { usePlayerVitals } from "@/store/player-selectors";
+import { usePlayerVitals } from "@/store/player/player-selectors";
 import { COMBAT_CONFIG } from "@toyota/combat";
 import styles from "./danger-vignette.module.css";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useShallow } from "zustand/react/shallow";
-import { useArenaStore } from "../arena-store-provider";
+import { useArenaStore } from "./arena-store-provider";
 
 export function useArenaRuntime() {
   return useArenaStore((state) => state.arena);

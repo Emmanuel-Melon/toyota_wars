@@ -2,7 +2,7 @@
 
 import { getFormationKey } from "@/feature/game/shortcut-bindings";
 import { useSquadOrders } from "@/store/combat/combat-selectors";
-import { useTutorialReportFormation } from "@/store/tutorial-gates-selectors";
+import { useTutorialReportFormation } from "@/store/tutorial/tutorial-gates-selectors";
 import { CommandButton } from "./command-button";
 
 export function FormationControls({

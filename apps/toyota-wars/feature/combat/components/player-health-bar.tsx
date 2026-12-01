@@ -1,6 +1,6 @@
 "use client";
 
-import { usePlayerVitals } from "@/store/player-selectors";
+import { usePlayerVitals } from "@/store/player/player-selectors";
 import layout from "@/feature/hud/components/hud-layout.module.css";
 import { HudPanel } from "@/feature/hud/components/hud-parts";
 import { cn } from "@/lib/utils";

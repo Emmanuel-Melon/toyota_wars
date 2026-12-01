@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { useViewport } from "@/context/viewport-context";
 import type { GameState } from "@/feature/game/game.types";
-import { useTutorialShotsFired } from "@/store/tutorial-gates-selectors";
+import { useTutorialShotsFired } from "@/store/tutorial/tutorial-gates-selectors";
 import {
   TUTORIAL_ADVANCE_DELAY_MS,
   TUTORIAL_SHOTS_REQUIRED,

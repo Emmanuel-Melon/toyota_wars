@@ -32,7 +32,6 @@ import {
 } from "@/store/battle/battle-selectors";
 import { AIVehicle } from "../../vehciles/ai-vehicle";
 import { useSquadOrchestration } from "../../vehciles/hooks/use-squad-orchestration";
-import { useSquadContext } from "@/store/squad/squad-selectors";
 import { SquadStoreProvider } from "@/store/squad/squad-store-provider";
 import { useCombatStore } from "@/store/combat/combat-store-provider";
 
@@ -153,13 +152,13 @@ export function SquadVehicles({
       retreatOnDamage: shared?.retreatOnDamage ?? true,
       attackMode: shared?.directive === SQUAD_DIRECTIVE.ADVANCE,
     }),
-    [team, shared],
+    [team, shared, targetPositionsRef, squadOrdersRef],
   );
 
   const leaderUnit = leaderId !== null ? registry.get(leaderId) : undefined;
 
   return (
-    <SquadStoreProvider value={useSquadContext()}>
+    <SquadStoreProvider value={squadContext}>
       <group name={`${GROUP_NAMES[team]}-${squad.id}`}>
         {units.map((unit, i) => {
           const spawn = unit.spawn;
@@ -233,6 +232,6 @@ export function SquadVehicles({
           );
         })}
       </group>
-    </SquadProvider>
+    </SquadStoreProvider>
   );
 }

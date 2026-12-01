@@ -10,9 +10,9 @@ import {
   usePlayerAim,
   usePlayerFrameRefs,
   usePlayerGates,
-} from "@/store/player-selectors";
+} from "@/store/player/player-selectors";
 import type { GameState } from "@/feature/game/game.types";
-import { useTutorialDriveGate } from "@/store/tutorial-gates-selectors";
+import { useTutorialDriveGate } from "@/store/tutorial/tutorial-gates-selectors";
 import { TUTORIAL_STEP_COUNT } from "@/feature/game/tutorial/tutorial-steps";
 import { clampAim } from "@toyota/combat";
 import styles from "./touch-controls.module.css";

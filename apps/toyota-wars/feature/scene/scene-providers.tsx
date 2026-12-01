@@ -33,7 +33,7 @@ export function SceneProviders({ children, runner, paused, onReady }: Props) {
         <MissionClock paused={paused} />
         <Physics>
           <PlainsEnvironment />
-          <QuarksProvider paused={paused}>
+          <QuarksStoreProvider paused={paused}>
               <FxStoreProvider>
               <BattleStoreProvider>
                 <VehicleTrackDecals />
@@ -41,8 +41,8 @@ export function SceneProviders({ children, runner, paused, onReady }: Props) {
                 <SceneReadyProbe onReady={onReady} />
                 {children}
               </BattleStoreProvider>
-            </FxProvider>
-          </QuarksProvider>
+            </FxStoreProvider>
+          </QuarksStoreProvider>
         </Physics>
       </FrameLoopProvider>
     </MissionStoreProvider>
