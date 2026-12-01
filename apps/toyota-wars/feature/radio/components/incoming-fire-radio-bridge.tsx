@@ -1,6 +1,6 @@
 "use client";
 
-import { useFxEvent } from "@/context/fx-context";
+import { useFxEvent } from "@/store/fx/fx-selectors";
 import { useCombatEvents } from "@/store/combat/combat-selectors";
 
 export function IncomingFireRadioBridge() {

@@ -5,7 +5,7 @@ import { useImperativeHandle, useRef, type RefObject } from "react";
 import { useGameFrame } from "@/render-loop";
 import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import * as THREE from "three";
-import { useFx } from "@/context/fx-context";
+import { useFx } from "@/store/fx/fx-selectors";
 import { EffectsHost } from "@/feature/effects/components/effects-host";
 import {
   createProjectilePool,

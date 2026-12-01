@@ -15,7 +15,7 @@ import {
 import { useQuarksSystemPool } from "@/context/quarks-provider";
 import { fadeOverLife, placeSystem, setStartColor } from "../fx-utils";
 import { useAdditiveFxMaterial } from "../fx-materials";
-import { useFxEvent } from "@/context/fx-context";
+import { useFxEvent } from "@/store/fx/fx-selectors";
 import { useGameFrame } from "@/render-loop";
 import { getWeaponFx } from "@/lib/fx/fx.config";
 import type { EffectProps } from "../effects.types";

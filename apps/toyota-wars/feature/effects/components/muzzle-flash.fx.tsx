@@ -13,7 +13,7 @@ import {
 import { useQuarksSystemPool } from "../../../context/quarks-provider";
 import { fadeOverLife, placeSystem, setStartColor } from "../fx-utils";
 import { useAdditiveFxMaterial } from "../fx-materials";
-import { useFxEvent } from "@/context/fx-context";
+import { useFxEvent } from "@/store/fx/fx-selectors";
 import { getWeaponFx } from "@/lib/fx/fx.config";
 
 const POOL_SIZE = 24;

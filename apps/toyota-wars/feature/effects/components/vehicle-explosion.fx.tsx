@@ -12,7 +12,7 @@ import {
   setExplosionScale,
   useExplosionMaterials,
 } from "../explosion-recipe";
-import { useFxEvent } from "@/context/fx-context";
+import { useFxEvent } from "@/store/fx/fx-selectors";
 
 const POOL_SIZE = 12;
 const POSITION = new THREE.Vector3();

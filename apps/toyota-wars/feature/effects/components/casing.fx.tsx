@@ -22,7 +22,7 @@ import { useQuarksSystemPool } from "../../../context/quarks-provider";
 import { placeSystem, setStartColor } from "../fx-utils";
 import { useCasingFxResources } from "../fx-materials";
 import { useArenaRuntime } from "@/store/arena/arena-selectors";
-import { useFx, useFxEvent } from "@/context/fx-context";
+import { useFx, useFxEvent } from "@/store/fx/fx-selectors";
 import { useGameFrame } from "@/render-loop";
 import { getWeaponFx } from "@/lib/fx/fx.config";
 import { WEAPONS, type WeaponId } from "@toyota/combat";

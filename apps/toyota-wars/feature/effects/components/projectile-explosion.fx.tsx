@@ -12,7 +12,7 @@ import {
   setExplosionScale,
   useExplosionMaterials,
 } from "../explosion-recipe";
-import { useFxEvent } from "@/context/fx-context";
+import { useFxEvent } from "@/store/fx/fx-selectors";
 import { useGameFrame } from "@/render-loop";
 import {
   addSmokeCloud,

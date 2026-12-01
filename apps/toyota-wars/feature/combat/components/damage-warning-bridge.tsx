@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useGameFrame } from "@/render-loop";
-import { useFx } from "@/context/fx-context";
+import { useFx } from "@/store/fx/fx-selectors";
 import { usePlayerBody } from "@/store/player/player-selectors";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { playerHeadingRef, report } from "@toyota/combat";

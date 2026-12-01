@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Physics } from "@react-three/rapier";
-import { FxProvider } from "@/context/fx-context";
+import { FxStoreProvider } from "@/store/fx/fx-store-provider";
 import {
   MissionClock,
   MissionStoreProvider,
@@ -34,7 +34,7 @@ export function SceneProviders({ children, runner, paused, onReady }: Props) {
         <Physics>
           <PlainsEnvironment />
           <QuarksProvider paused={paused}>
-            <FxProvider>
+              <FxStoreProvider>
               <BattleStoreProvider>
                 <VehicleTrackDecals />
                 <Mission2OpeningDirector />

@@ -7,7 +7,7 @@ import {
   useVehicleDamage,
   useVehicleIdentity,
 } from "@/store/vehicle/vehicle-selectors";
-import { useFxEvent } from "@/context/fx-context";
+import { useFxEvent } from "@/store/fx/fx-selectors";
 import { COMBAT_CONFIG } from "@toyota/combat";
 import { useGameFrame } from "@/render-loop";
 import {

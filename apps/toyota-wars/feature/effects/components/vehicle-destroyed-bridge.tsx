@@ -4,7 +4,7 @@
 import { useEffect } from "react";
 import { useBattle } from "@/store/battle/battle-selectors";
 import { useCombatStore } from "@/store/combat/combat-store-provider";
-import { useFx } from "@/context/fx-context";
+import { useFx } from "@/store/fx/fx-selectors";
 
 export function VehicleDestroyedFxBridge() {
   const events = useCombatStore((s) => s.events);

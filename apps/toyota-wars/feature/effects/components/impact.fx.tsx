@@ -11,7 +11,7 @@ import {
   Vector4,
 } from "three.quarks";
 
-import { useFxEvent } from "@/context/fx-context";
+import { useFxEvent } from "@/store/fx/fx-selectors";
 import { useAdditiveFxMaterial } from "../fx-materials";
 import { fadeOverLife, placeSystem, setStartColor } from "../fx-utils";
 import { useQuarksSystemPool } from "@/context/quarks-provider";

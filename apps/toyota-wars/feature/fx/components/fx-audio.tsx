@@ -6,7 +6,7 @@ import { useFrame } from "@react-three/fiber";
 import { ProceduralGunshot } from "@/lib/audio/audio.gunshot";
 import { ProceduralAudio } from "@/lib/audio/audio.procedural";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
-import { useFxEvent } from "@/context/fx-context";
+import { useFxEvent } from "@/store/fx/fx-selectors";
 
 export function FxAudio() {
   const playerStoreApi = usePlayerStoreApi();
