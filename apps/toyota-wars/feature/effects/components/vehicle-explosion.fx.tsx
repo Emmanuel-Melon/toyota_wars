@@ -3,7 +3,7 @@
 
 import { useCallback, useRef } from "react";
 import * as THREE from "three";
-import { useQuarksSystemPool } from "../../../context/quarks-provider";
+import { useQuarksSystemPool } from "@/store/quarks/quarks-selectors";
 import { placeSystem } from "../fx-utils";
 import {
   createExplosionSmoke,

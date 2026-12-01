@@ -18,7 +18,7 @@ import {
   Vector3Function,
   Vector4,
 } from "three.quarks";
-import { useQuarksSystemPool } from "../../../context/quarks-provider";
+import { useQuarksSystemPool } from "@/store/quarks/quarks-selectors";
 import { placeSystem, setStartColor } from "../fx-utils";
 import { useCasingFxResources } from "../fx-materials";
 import { useArenaRuntime } from "@/store/arena/arena-selectors";

@@ -15,7 +15,7 @@ import {
   useDamageSmokeMaterial,
 } from "../damage-smoke-recipe";
 import { placeSystem } from "../fx-utils";
-import { useQuarksSystem } from "../../../context/quarks-provider";
+import { useQuarksSystem } from "@/store/quarks/quarks-selectors";
 import { useCombatStore } from "@/store/combat/combat-store-provider";
 
 const HOOD_SMOKE_POSITION: [number, number, number] = [0, 0.95, 1.9];

@@ -14,7 +14,7 @@ import {
 import { useFxEvent } from "@/store/fx/fx-selectors";
 import { useAdditiveFxMaterial } from "../fx-materials";
 import { fadeOverLife, placeSystem, setStartColor } from "../fx-utils";
-import { useQuarksSystemPool } from "@/context/quarks-provider";
+import { useQuarksSystemPool } from "@/store/quarks/quarks-selectors";
 
 const POOL_SIZE = 24;
 

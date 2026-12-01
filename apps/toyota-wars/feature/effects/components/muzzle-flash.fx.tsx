@@ -10,7 +10,7 @@ import {
   ParticleSystem,
   Vector4,
 } from "three.quarks";
-import { useQuarksSystemPool } from "../../../context/quarks-provider";
+import { useQuarksSystemPool } from "@/store/quarks/quarks-selectors";
 import { fadeOverLife, placeSystem, setStartColor } from "../fx-utils";
 import { useAdditiveFxMaterial } from "../fx-materials";
 import { useFxEvent } from "@/store/fx/fx-selectors";
