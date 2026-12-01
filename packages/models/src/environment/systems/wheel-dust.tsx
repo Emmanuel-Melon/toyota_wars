@@ -150,9 +150,19 @@ export function WheelDust({
     }
 
     geometry.setDrawRange(0, state.alive);
-    geometry.attributes.position.needsUpdate = true;
-    geometry.attributes.aSize.needsUpdate = true;
-    geometry.attributes.aAlpha.needsUpdate = true;
+    const range = state.alive * 3;
+    const position = geometry.attributes.position as THREE.BufferAttribute;
+    const size = geometry.attributes.aSize as THREE.BufferAttribute;
+    const alpha = geometry.attributes.aAlpha as THREE.BufferAttribute;
+    position.clearUpdateRanges();
+    size.clearUpdateRanges();
+    alpha.clearUpdateRanges();
+    position.addUpdateRange(0, range);
+    size.addUpdateRange(0, state.alive);
+    alpha.addUpdateRange(0, state.alive);
+    position.needsUpdate = true;
+    size.needsUpdate = true;
+    alpha.needsUpdate = true;
   });
 
   useEffect(

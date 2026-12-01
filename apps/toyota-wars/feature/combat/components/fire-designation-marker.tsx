@@ -2,11 +2,15 @@
 
 import { useRef } from "react";
 import { useGameFrame } from "@/render-loop";
+import { CylinderGeometry, RingGeometry } from "three";
 import type * as THREE from "three";
 import { useArena } from "@/context/arena-context";
 import { useBattle } from "@/context/battle-context";
 import { useCombatTargeting } from "@/store/combat-selectors";
 import { ALLY_ATTACK_MODE } from "@/lib/squad/squad.types";
+
+const RING_GEOMETRY = new RingGeometry(2.2, 2.8, 40);
+const BEAM_GEOMETRY = new CylinderGeometry(0.06, 0.06, 10, 8);
 
 export function FireDesignationMarker() {
   const { fireDesignation, attackOrder } = useCombatTargeting();
@@ -35,8 +39,12 @@ export function FireDesignationMarker() {
 
   return (
     <group ref={markerRef}>
-      <mesh position={[0, 0.08, 0]} rotation-x={-Math.PI / 2} renderOrder={12}>
-        <ringGeometry args={[2.2, 2.8, 40]} />
+      <mesh
+        position={[0, 0.08, 0]}
+        rotation-x={-Math.PI / 2}
+        renderOrder={12}
+        geometry={RING_GEOMETRY}
+      >
         <meshBasicMaterial
           color="#ff7a3d"
           transparent
@@ -47,8 +55,7 @@ export function FireDesignationMarker() {
           fog={false}
         />
       </mesh>
-      <mesh position={[0, 5, 0]} renderOrder={12}>
-        <cylinderGeometry args={[0.06, 0.06, 10, 8]} />
+      <mesh position={[0, 5, 0]} renderOrder={12} geometry={BEAM_GEOMETRY}>
         <meshBasicMaterial
           color="#ff7a3d"
           transparent

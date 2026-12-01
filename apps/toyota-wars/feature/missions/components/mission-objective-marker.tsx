@@ -3,6 +3,7 @@
 import { Billboard } from "@react-three/drei";
 import { useRef } from "react";
 import { useGameFrame } from "@/render-loop";
+import { BoxGeometry, CircleGeometry, CylinderGeometry } from "three";
 import type * as THREE from "three";
 import { useArena } from "@/context/arena-context";
 import { useMission } from "@/context/missions.context";
@@ -10,6 +11,10 @@ import { useMission } from "@/context/missions.context";
 const ZONE_COLOR = "#d27a38";
 const ZONE_HIGHLIGHT = "#ffd27a";
 const ICON_BACKDROP = "#171611";
+const CIRCLE_GEOMETRY = new CircleGeometry(1, 96);
+const BEAM_GEOMETRY = new CylinderGeometry(1, 1, 1, 8);
+const ICON_CIRCLE_GEOMETRY = new CircleGeometry(0.82, 28);
+const ICON_BOX_GEOMETRY = new BoxGeometry(1, 1, 1);
 
 export function MissionObjectiveMarker() {
   const { activeObjective } = useMission();
@@ -27,10 +32,18 @@ export function MissionObjectiveMarker() {
 
   if (!point || !activeObjective || activeObjective.radius <= 0) return null;
 
+  const radius = activeObjective.radius;
+  const innerRadius = Math.max(0.1, radius - 0.45);
+
   return (
     <group position={[point.x, groundY, point.z]}>
-      <mesh position={[0, 0.06, 0]} rotation-x={-Math.PI / 2} renderOrder={10}>
-        <circleGeometry args={[activeObjective.radius, 96]} />
+      <mesh
+        position={[0, 0.06, 0]}
+        rotation-x={-Math.PI / 2}
+        scale={[radius, radius, 1]}
+        renderOrder={10}
+        geometry={CIRCLE_GEOMETRY}
+      >
         <meshBasicMaterial
           color={ZONE_COLOR}
           transparent
@@ -42,13 +55,7 @@ export function MissionObjectiveMarker() {
         />
       </mesh>
       <mesh position={[0, 0.08, 0]} rotation-x={-Math.PI / 2} renderOrder={11}>
-        <ringGeometry
-          args={[
-            Math.max(0.1, activeObjective.radius - 0.45),
-            activeObjective.radius,
-            96,
-          ]}
-        />
+        <ringGeometry args={[innerRadius, radius, 96]} />
         <meshBasicMaterial
           color={ZONE_HIGHLIGHT}
           transparent
@@ -60,8 +67,12 @@ export function MissionObjectiveMarker() {
         />
       </mesh>
       <group ref={beaconRef}>
-        <mesh position={[0, 5.5, 0]} renderOrder={12}>
-          <cylinderGeometry args={[0.09, 0.09, 11, 8]} />
+        <mesh
+          position={[0, 5.5, 0]}
+          scale={[0.09, 11, 0.09]}
+          renderOrder={12}
+          geometry={BEAM_GEOMETRY}
+        >
           <meshBasicMaterial
             color={ZONE_COLOR}
             transparent
@@ -73,8 +84,7 @@ export function MissionObjectiveMarker() {
           />
         </mesh>
         <Billboard position={[0, 11.5, 0]}>
-          <mesh renderOrder={13}>
-            <circleGeometry args={[0.82, 28]} />
+          <mesh renderOrder={13} geometry={ICON_CIRCLE_GEOMETRY}>
             <meshBasicMaterial
               color={ICON_BACKDROP}
               transparent
@@ -86,8 +96,12 @@ export function MissionObjectiveMarker() {
             />
           </mesh>
           <group position={[0, 0, 0.02]}>
-            <mesh position={[-0.2, 0, 0]} renderOrder={14}>
-              <boxGeometry args={[0.08, 0.72, 0.06]} />
+            <mesh
+              position={[-0.2, 0, 0]}
+              scale={[0.08, 0.72, 0.06]}
+              renderOrder={14}
+              geometry={ICON_BOX_GEOMETRY}
+            >
               <meshBasicMaterial
                 color="#f3e9d2"
                 toneMapped={false}
@@ -96,8 +110,12 @@ export function MissionObjectiveMarker() {
                 fog={false}
               />
             </mesh>
-            <mesh position={[0.12, 0.17, 0]} renderOrder={14}>
-              <boxGeometry args={[0.52, 0.3, 0.06]} />
+            <mesh
+              position={[0.12, 0.17, 0]}
+              scale={[0.52, 0.3, 0.06]}
+              renderOrder={14}
+              geometry={ICON_BOX_GEOMETRY}
+            >
               <meshBasicMaterial
                 color={ZONE_COLOR}
                 toneMapped={false}

@@ -190,6 +190,8 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
         );
       }
 
+      const fieldRadius = cellRadius * cellSize * Math.SQRT2 + 20;
+      const centerY = terrain.getHeight(centerX, centerZ) + 10;
       for (const id of TREE_SPECIES_IDS) {
         const { trunk, canopy } = meshes.current[id];
         for (const mesh of [trunk, canopy]) {
@@ -197,7 +199,11 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
           mesh.count = counts[id];
           mesh.instanceMatrix.needsUpdate = true;
           if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-          mesh.computeBoundingSphere();
+          mesh.boundingSphere = new THREE.Sphere(
+            new THREE.Vector3(centerX, centerY, centerZ),
+            fieldRadius,
+          );
+          mesh.frustumCulled = mesh.count > 0;
         }
       }
     };
@@ -243,7 +249,6 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
               ref={bind(id, "canopy")}
               args={[assets[id].canopy, canopyMaterial, capacity]}
               frustumCulled={false}
-              castShadow
               receiveShadow
             />
           </group>

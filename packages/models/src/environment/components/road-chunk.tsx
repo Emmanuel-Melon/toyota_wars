@@ -1,27 +1,17 @@
 // packages/models/src/environment/components/road-chunk.tsx
-import { memo, useEffect, useMemo } from "react";
-import * as THREE from "three";
-import { buildRoadChunkGeometry } from "../geometry/road-chunk.geometry";
-import type { RoadChunkRefVisual, TerrainSampler } from "../types";
+import { memo } from "react";
+import type { BufferGeometry, Material } from "three";
+
 
 type RoadChunkProps = {
-  chunk: RoadChunkRefVisual;
-  terrain: TerrainSampler;
-  material: THREE.Material;
+  geometry: BufferGeometry;
+  material: Material;
 };
 
 export const RoadChunk = memo(function RoadChunk({
-  chunk,
-  terrain,
+  geometry,
   material,
 }: RoadChunkProps) {
-  const geometry = useMemo(
-    () => buildRoadChunkGeometry(chunk, terrain),
-    [chunk, terrain],
-  );
-
-  useEffect(() => () => geometry.dispose(), [geometry]);
-
   return (
     <mesh
       geometry={geometry}

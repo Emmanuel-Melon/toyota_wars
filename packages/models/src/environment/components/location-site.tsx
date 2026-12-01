@@ -1,9 +1,11 @@
 // packages/models/src/environment/components/location-site.tsx
-import { useEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
   BoxGeometry,
   CylinderGeometry,
+  InstancedMesh,
   MeshStandardMaterial,
+  Object3D,
 } from "three";
 import type { LocationSiteVisual } from "../types";
 
@@ -12,7 +14,6 @@ const PLANK_COLOR = "#c9b58a";
 const HARDWARE_COLOR = "#3d342a";
 
 type SignBoardSpec = {
-  key: string;
   y: number;
   yaw: number;
   length: number;
@@ -22,7 +23,6 @@ type SignBoardSpec = {
 
 const SIGN_BOARDS: readonly SignBoardSpec[] = [
   {
-    key: "north-route",
     y: 2.82,
     yaw: 0.4 * Math.PI,
     length: 1.45,
@@ -30,7 +30,6 @@ const SIGN_BOARDS: readonly SignBoardSpec[] = [
     thickness: 0.05,
   },
   {
-    key: "west-route",
     y: 2.38,
     yaw: -0.5 * Math.PI,
     length: 1.25,
@@ -39,7 +38,32 @@ const SIGN_BOARDS: readonly SignBoardSpec[] = [
   },
 ];
 
-function Signpost() {
+const DUMMY = new Object3D();
+
+function setInstance(
+  mesh: InstancedMesh | null,
+  index: number,
+  x: number,
+  y: number,
+  z: number,
+  scaleX = 1,
+  scaleY = 1,
+  scaleZ = 1,
+  rotationY = 0,
+) {
+  if (!mesh) return;
+  DUMMY.position.set(x, y, z);
+  DUMMY.rotation.set(0, rotationY, 0);
+  DUMMY.scale.set(scaleX, scaleY, scaleZ);
+  DUMMY.updateMatrix();
+  mesh.setMatrixAt(index, DUMMY.matrix);
+}
+
+export function LocationSite({ location }: { location: LocationSiteVisual }) {
+  const [offsetX, offsetZ] = location.siteOffset ?? [0, 0];
+  const x = location.x + offsetX;
+  const z = location.z + offsetZ;
+
   const geometries = useMemo(
     () => ({
       post: new CylinderGeometry(0.068, 0.095, 3.2, 10),
@@ -82,72 +106,90 @@ function Signpost() {
     [],
   );
 
-  useEffect(() => {
-    return () => {
+  const baseRef = useRef<InstancedMesh | null>(null);
+  const postRef = useRef<InstancedMesh | null>(null);
+  const capRef = useRef<InstancedMesh | null>(null);
+  const plankRef = useRef<InstancedMesh | null>(null);
+  const bracketRef = useRef<InstancedMesh | null>(null);
+
+  useLayoutEffect(() => {
+    if (location.kind !== "crossroads") return;
+    setInstance(baseRef.current, 0, x, location.y + 0.07, z);
+    setInstance(postRef.current, 0, x, location.y + 1.6, z);
+    setInstance(capRef.current, 0, x, location.y + 3.23, z);
+    SIGN_BOARDS.forEach((board, index) => {
+      const reachOffset = board.length * 0.42;
+      const cos = Math.cos(board.yaw);
+      const sin = Math.sin(board.yaw);
+      setInstance(
+        bracketRef.current,
+        index,
+        x + cos * 0.03,
+        location.y + board.y,
+        z + sin * 0.03,
+        1,
+        1,
+        1,
+        board.yaw,
+      );
+      setInstance(
+        plankRef.current,
+        index,
+        x + cos * reachOffset,
+        location.y + board.y,
+        z + sin * reachOffset,
+        board.length,
+        board.height,
+        board.thickness,
+        board.yaw,
+      );
+    });
+    [baseRef, postRef, capRef, plankRef, bracketRef].forEach((ref) => {
+      const mesh = ref.current;
+      if (mesh) mesh.instanceMatrix.needsUpdate = true;
+    });
+  }, [location.kind, location.y, x, z]);
+
+  useEffect(
+    () => () => {
       Object.values(geometries).forEach((g) => g.dispose());
       Object.values(materials).forEach((m) => m.dispose());
-    };
-  }, [geometries, materials]);
+    },
+    [geometries, materials],
+  );
+
+  if (location.kind !== "crossroads") return null;
 
   return (
     <group>
-      {/* Grounded base collar */}
-      <mesh
-        position={[0, 0.07, 0]}
-        geometry={geometries.baseCollar}
-        material={materials.baseCollar}
+      <instancedMesh
+        ref={baseRef}
+        args={[geometries.baseCollar, materials.baseCollar, 1]}
         castShadow
         receiveShadow
       />
-
-      {/* Main tapered timber post */}
-      <mesh
-        position={[0, 1.6, 0]}
-        geometry={geometries.post}
-        material={materials.post}
+      <instancedMesh
+        ref={postRef}
+        args={[geometries.post, materials.post, 1]}
         castShadow
         receiveShadow
       />
-
-      {/* Top cap */}
-      <mesh
-        position={[0, 3.23, 0]}
-        geometry={geometries.cap}
-        material={materials.cap}
+      <instancedMesh
+        ref={capRef}
+        args={[geometries.cap, materials.cap, 1]}
         castShadow
       />
-
-      {/* Directional signboards + mounting brackets */}
-      {SIGN_BOARDS.map((board) => {
-        const reachOffset = board.length * 0.42;
-        return (
-          <group key={board.key} position={[0, board.y, 0]} rotation={[0, board.yaw, 0]}>
-            <mesh
-              position={[0.03, 0, 0]}
-              geometry={geometries.bracket}
-              material={materials.bracket}
-              castShadow
-            />
-            <mesh
-              position={[reachOffset, 0, 0]}
-              scale={[board.length, board.height, board.thickness]}
-              geometry={geometries.plank}
-              material={materials.plank}
-              castShadow
-              receiveShadow
-            />
-          </group>
-        );
-      })}
-    </group>
-  );
-}
-
-export function LocationSite({ location }: { location: LocationSiteVisual }) {
-  const [offsetX, offsetZ] = location.siteOffset ?? [0, 0];
-  return (
-    <group position={[location.x + offsetX, location.y, location.z + offsetZ]}>
-      {location.kind === "crossroads" && <Signpost />}
+      <instancedMesh
+        ref={bracketRef}
+        args={[geometries.bracket, materials.bracket, SIGN_BOARDS.length]}
+        castShadow
+      />
+      <instancedMesh
+        ref={plankRef}
+        args={[geometries.plank, materials.plank, SIGN_BOARDS.length]}
+        castShadow
+        receiveShadow
+      />
     </group>
   );
 }

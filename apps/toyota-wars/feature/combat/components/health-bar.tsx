@@ -2,9 +2,11 @@
 "use client";
 
 import { Billboard } from "@react-three/drei";
+import { PlaneGeometry } from "three";
 
 const WIDTH = 2.2;
 const HEIGHT = 0.26;
+const BAR_GEOMETRY = new PlaneGeometry(1, 1);
 
 export function HealthBar({
   value,
@@ -21,8 +23,7 @@ export function HealthBar({
 
   return (
     <Billboard position={position}>
-      <mesh renderOrder={1}>
-        <planeGeometry args={[WIDTH, HEIGHT]} />
+      <mesh renderOrder={1} scale={[WIDTH, HEIGHT, 1]} geometry={BAR_GEOMETRY}>
         <meshBasicMaterial
           color="#1b1a16"
           transparent
@@ -33,8 +34,12 @@ export function HealthBar({
         />
       </mesh>
       {ratio > 0 && (
-        <mesh position={[-(1 - ratio) * (WIDTH / 2), 0, 0.01]} renderOrder={2}>
-          <planeGeometry args={[WIDTH * ratio, HEIGHT * 0.72]} />
+        <mesh
+          position={[-(1 - ratio) * (WIDTH / 2), 0, 0.01]}
+          scale={[WIDTH * ratio, HEIGHT * 0.72, 1]}
+          renderOrder={2}
+          geometry={BAR_GEOMETRY}
+        >
           <meshBasicMaterial
             color={color}
             transparent

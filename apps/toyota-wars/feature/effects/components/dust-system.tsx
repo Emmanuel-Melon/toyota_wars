@@ -98,8 +98,10 @@ class DustPool {
   }
 
   update(dt: number) {
+    let maxIndex = -1;
     for (let i = 0; i < MAX; i++) {
       if (this.life[i] <= 0) continue;
+      maxIndex = i;
       this.age[i] += dt;
       const t = this.age[i] / this.life[i];
       if (t >= 1) {
@@ -119,10 +121,21 @@ class DustPool {
       this.size[i] = this.size0[i] * (1 + t * 2.2); // expands as it thins out
       this.alpha[i] = 0.5 * (1 - t) ** 1.6 * Math.min(1, this.age[i] / 0.05);
     }
+    const count = maxIndex + 1;
+    this.geometry.setDrawRange(0, count);
     const g = this.geometry.attributes;
-    g.position.needsUpdate = true;
-    g.aSize.needsUpdate = true;
-    g.aAlpha.needsUpdate = true;
+    const position = g.position as THREE.BufferAttribute;
+    const size = g.aSize as THREE.BufferAttribute;
+    const alpha = g.aAlpha as THREE.BufferAttribute;
+    position.clearUpdateRanges();
+    size.clearUpdateRanges();
+    alpha.clearUpdateRanges();
+    position.addUpdateRange(0, count * 3);
+    size.addUpdateRange(0, count);
+    alpha.addUpdateRange(0, count);
+    position.needsUpdate = true;
+    size.needsUpdate = true;
+    alpha.needsUpdate = true;
   }
 }
 

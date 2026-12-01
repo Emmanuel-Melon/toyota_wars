@@ -8,6 +8,7 @@ import * as THREE from "three";
 import type { RoadNetwork } from "@/lib/map/map.network";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
 
+
 interface Props {
   focus: { readonly x: number; readonly z: number };
   bound: number;
@@ -57,6 +58,20 @@ export const RoadNetworkManager = memo(function RoadNetworkManager({
     };
   }, [bound, focus.x, focus.z, network, visibleRadius]);
 
+  const chunkGeometries = useMemo(
+    () =>
+      view.chunks.map((chunk) =>
+        Environment.buildRoadChunkGeometry(chunk, terrain),
+      ),
+    [terrain, view.chunks],
+  );
+  useEffect(
+    () => () => {
+      chunkGeometries.forEach((geometry) => geometry.dispose());
+    },
+    [chunkGeometries],
+  );
+
   const previousChunkKeys = useRef<Set<string>>(new Set());
   const previousSiteIds = useRef<Set<string>>(new Set());
   useEffect(() => {
@@ -90,11 +105,10 @@ export const RoadNetworkManager = memo(function RoadNetworkManager({
 
   return (
     <group>
-      {view.chunks.map((c) => (
+      {view.chunks.map((chunk, index) => (
         <Environment.RoadChunk
-          key={c.key}
-          chunk={c}
-          terrain={terrain}
+          key={chunk.key}
+          geometry={chunkGeometries[index]}
           material={material}
         />
       ))}
