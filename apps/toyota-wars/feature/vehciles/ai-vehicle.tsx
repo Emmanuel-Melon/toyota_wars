@@ -47,7 +47,7 @@ import {
   type VehicleMotion,
 } from "@/lib/vehicles/vehicle.motion";
 import { useArenaRuntime } from "@/store/arena/arena-selectors";
-import { useSquadContext } from "@/context/squad-context";
+import { useSquadContext } from "@/store/squad/squad-selectors";
 import {
   SQUAD_DIRECTIVE,
   type SquadOrderContext,

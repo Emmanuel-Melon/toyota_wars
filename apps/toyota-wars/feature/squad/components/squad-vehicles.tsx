@@ -32,7 +32,8 @@ import {
 } from "@/store/battle/battle-selectors";
 import { AIVehicle } from "../../vehciles/ai-vehicle";
 import { useSquadOrchestration } from "../../vehciles/hooks/use-squad-orchestration";
-import { SquadProvider } from "../../../context/squad-context";
+import { useSquadContext } from "@/store/squad/squad-selectors";
+import { SquadStoreProvider } from "@/store/squad/squad-store-provider";
 import { useCombatStore } from "@/store/combat/combat-store-provider";
 
 export type SquadShared = {
@@ -158,7 +159,7 @@ export function SquadVehicles({
   const leaderUnit = leaderId !== null ? registry.get(leaderId) : undefined;
 
   return (
-    <SquadProvider value={squadContext}>
+    <SquadStoreProvider value={useSquadContext()}>
       <group name={`${GROUP_NAMES[team]}-${squad.id}`}>
         {units.map((unit, i) => {
           const spawn = unit.spawn;
