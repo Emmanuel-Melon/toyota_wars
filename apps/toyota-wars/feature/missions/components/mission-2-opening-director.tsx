@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { useArena } from "@/context/arena-context";
-import { useBattle, useProjectileSystem } from "@/context/battle-context";
+import { useBattle, useProjectileSystem } from "@/store/battle/battle-selectors";
 import { useCombatStoreApi } from "@/store/combat/combat-store-provider";
 import { useMission } from "@/store/missions/mission-selectors";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";

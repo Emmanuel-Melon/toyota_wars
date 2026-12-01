@@ -5,7 +5,7 @@ import { useGameFrame } from "@/render-loop";
 import { ProceduralAudio } from "@/lib/audio/audio.procedural";
 import type { Unit } from "@/lib/squad/squad.registry";
 import { COMBAT_CONFIG, VEHICLE_COLLISION_CONFIG } from "@toyota/combat";
-import { useBattle } from "@/context/battle-context";
+import { useBattle } from "@/store/battle/battle-selectors";
 import { useCombatStoreApi } from "@/store/combat/combat-store-provider";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 

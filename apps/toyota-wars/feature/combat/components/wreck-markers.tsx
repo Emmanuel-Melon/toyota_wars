@@ -8,7 +8,7 @@ import {
   type Wreck,
   type WreckLootType,
 } from "@toyota/combat";
-import { useBattle } from "@/context/battle-context";
+import { useWrecks } from "@/store/battle/battle-selectors";
 import { cn } from "@/lib/utils";
 import styles from "./wreck-markers.module.css";
 
@@ -70,7 +70,7 @@ function WreckMarker({ wreck }: { wreck: Wreck }) {
 }
 
 export function WreckMarkers() {
-  const { wrecks } = useBattle();
+  const wrecks = useWrecks();
   const snapshot = useSyncExternalStore(
     wrecks.subscribe,
     wrecks.getSnapshot,

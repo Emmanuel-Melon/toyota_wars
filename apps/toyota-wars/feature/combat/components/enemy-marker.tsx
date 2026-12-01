@@ -3,10 +3,10 @@
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGameFrame } from "@/render-loop";
-import { useBattle } from "@/context/battle-context";
-import { usePlayerStoreApi } from "@/store/player-store-provider";
+import { useBattle } from "@/store/battle/battle-selectors";
+import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { useCombatRadarOnline } from "@/store/combat/combat-selectors";
-import { useEnemies } from "@/store/targets-selectors";
+import { useEnemies } from "@/store/targets/targets-selectors";
 import { projectWorldToScreen, type ScreenPosition } from "@toyota/combat";
 import styles from "./enemy-marker.module.css";
 

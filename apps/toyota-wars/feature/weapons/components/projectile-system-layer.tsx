@@ -12,7 +12,7 @@ import { useProjectileTargets } from "@/store/targets/targets-selectors";
 import { ProjectileSystem } from "./projectile-system";
 import { FxAudio } from "../../fx/components/fx-audio";
 import { IncomingFireRadioBridge } from "@/feature/radio/components/incoming-fire-radio-bridge";
-import { useProjectileSystem } from "../../../context/battle-context";
+import { useProjectileSystem } from "@/store/battle/battle-selectors";
 
 export function ProjectileSystemLayer() {
   const { health } = useCombatHealth();

@@ -26,7 +26,7 @@ Toyota Wars uses React context at three levels: the **DOM shell** (game state sh
                             ├── PlainsEnvironment
                             └── QuarksProvider   feature/effects/quarks-provider.tsx
                                 └── FxProvider   context/fx-context.tsx
-                                    └── BattleProvider   feature/scene/battle-context.tsx
+                                    └── BattleStoreProvider   store/battle/battle-store-provider.tsx
                                         └── …scene objects…
                                              ├── VehicleStoreProvider (per vehicle, in scene.tsx / vehicle-visuals)
                                             └── SquadProvider     (per squad, in squad-vehicles.tsx)
@@ -61,7 +61,7 @@ Mounted inside `<Canvas>` by `SceneProviders`. Required because **r3f renders in
 | `PlainsEnvironment`    | `feature/scene/plains-environment.tsx` | Terrain/sky/lighting scene graph                                                        | visual only                                                                                                           |
 | `QuarksProvider`       | `feature/effects/quarks-provider.tsx`  | One shared `BatchedRenderer` for all `three.quarks` particle systems, updated per frame | `VehicleExplosion`, future particle FX                                                                                |
 | `FxProvider`           | `context/fx-context.tsx`               | `FxBus` — typed event bus (`shot`, `explosion`, `whizz`, `casingLand`, `clear`)         | `ProjectileSystem`, `CasingSystem`, `ProjectileRenderer`, `FxAudio`, `DamageWarningBridge` (via `useFxEvent`/`useFx`) |
-| `BattleProvider`       | `feature/scene/battle-context.tsx`     | `UnitRegistry` (live unit positions/bodies), `WreckRegistry`, `projectiles` ref handle  | `PositionTracker`, `ProjectileSystemLayer`, `SquadVehicles`, `BattleResetEffects`, devtools `window.__battle`         |
+| `BattleStoreProvider` | `store/battle/battle-store-provider.tsx` | Scoped Zustand store: `UnitRegistry`, `WreckRegistry`, `projectiles` ref handle, mirrored `units` snapshot | `PositionTracker`, `ProjectileSystemLayer`, `SquadVehicles`, `BattleResetEffects`, devtools `window.__battle` |
 
 ## Per-entity providers
 
@@ -75,6 +75,6 @@ Mounted inside `<Canvas>` by `SceneProviders`. Required because **r3f renders in
 - **Hooks throw outside their provider** (`useArena`, `useCombat`, `usePlayer`, `useFx`, `useVehicleContext`, `useSquadContext`, `useBattle`) — a missing provider fails loudly at mount.
 - **Vehicle state is scoped per entity**: `useVehicleContext` is the full snapshot; `useVehicleIdentity`, `useVehicleDamage`, and `useVehicleRefs` avoid unnecessary visual re-renders.
 - **Mission state lives in a scoped Zustand store**: `useMissionRunner()` for the imperative runner, `useMission()` and narrow selectors for mirrored reactive snapshots.
-- **Reset flow**: `CombatProvider.resetEpoch` bumps → `BattleResetEffects` (inside `BattleProvider`) clears wrecks, projectiles, mission unit positions, and damage warnings.
+- **Reset flow**: `CombatProvider.resetEpoch` bumps → `BattleResetEffects` (inside `BattleStoreProvider`) calls `resetSceneArtifacts()`, which clears wrecks, projectiles, mission unit positions, and damage warnings.
 - **Non-React stores** bridge the Canvas/DOM boundary where context can't: `lib/combat/damage-warnings.ts` (module-level store + `useSyncExternalStore`) and `lib/fx/fx.bus.ts` (event bus).
 - **Canvas frame work** registers with `useGameFrame(..., phase)` from `render-loop.tsx`; remaining per-entity `useFrame` hooks are local visual effects.

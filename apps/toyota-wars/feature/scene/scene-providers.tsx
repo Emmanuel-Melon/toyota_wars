@@ -7,11 +7,11 @@ import {
   MissionClock,
   MissionStoreProvider,
 } from "@/store/missions/mission-store-provider";
+import { BattleStoreProvider } from "@/store/battle/battle-store-provider";
 import { QuarksProvider } from "@/context/quarks-provider";
 import { MissionFlowClock } from "@/feature/mission-flow/mission-flow-clock";
 import type { MissionRunner } from "@toyota/missions";
 import { FrameLoopProvider, GameLoopDriver } from "@/render-loop";
-import { BattleProvider } from "../../context/battle-context";
 import { Mission2OpeningDirector } from "../missions/components/mission-2-opening-director";
 import { PlainsEnvironment } from "../terrain/components/plains-environment";
 import { VehicleTrackDecals } from "../terrain/components/vehicle-track-decals";
@@ -35,12 +35,12 @@ export function SceneProviders({ children, runner, paused, onReady }: Props) {
           <PlainsEnvironment />
           <QuarksProvider paused={paused}>
             <FxProvider>
-              <BattleProvider>
+              <BattleStoreProvider>
                 <VehicleTrackDecals />
                 <Mission2OpeningDirector />
                 <SceneReadyProbe onReady={onReady} />
                 {children}
-              </BattleProvider>
+              </BattleStoreProvider>
             </FxProvider>
           </QuarksProvider>
         </Physics>

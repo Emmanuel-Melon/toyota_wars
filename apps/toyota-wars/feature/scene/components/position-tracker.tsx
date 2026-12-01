@@ -11,7 +11,7 @@ import {
 } from "@/store/targets/targets-selectors";
 import { useArena } from "@/context/arena-context";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
-import { useBattle } from "../../../context/battle-context";
+import { useBattle } from "@/store/battle/battle-selectors";
 
 function updateTargetPositions(
   targets: EnemyTarget[],

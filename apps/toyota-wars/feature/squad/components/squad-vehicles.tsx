@@ -29,7 +29,7 @@ import {
   useBattle,
   useProjectileSystem,
   useUnits,
-} from "@/context/battle-context";
+} from "@/store/battle/battle-selectors";
 import { AIVehicle } from "../../vehciles/ai-vehicle";
 import { useSquadOrchestration } from "../../vehciles/hooks/use-squad-orchestration";
 import { SquadProvider } from "../../../context/squad-context";

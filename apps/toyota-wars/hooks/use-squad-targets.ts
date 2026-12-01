@@ -8,7 +8,7 @@ import {
   type HealthMap,
   type Team,
 } from "@toyota/combat";
-import { useBattle } from "@/context/battle-context";
+import { useBattle } from "@/store/battle/battle-selectors";
 
 export function useSquadTargets(
   team: Team,

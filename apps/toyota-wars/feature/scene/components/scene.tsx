@@ -13,7 +13,6 @@ import { PLAYER_PALETTE } from "@/lib/palettes";
 
 // contexts
 import { useArena } from "@/context/arena-context";
-import { BattleResetEffects } from "@/context/battle-context";
 import {
   usePlayerFrameRefs,
   usePlayerIdentity,
@@ -45,6 +44,7 @@ import { PlayerWeapon } from "@/feature/weapons/components/player-weapon";
 import { ProjectileSystemLayer } from "@/feature/weapons/components/projectile-system-layer";
 
 // stores
+import { BattleResetEffects } from "@/store/battle/battle-store-provider";
 import { useCombatStore } from "@/store/combat/combat-store-provider";
 
 // hooks

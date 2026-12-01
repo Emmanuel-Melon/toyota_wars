@@ -8,12 +8,12 @@ import {
   VEHICLE_PARTS,
   WRECK_LOOT,
 } from "@toyota/combat";
-import { useBattle } from "@/context/battle-context";
+import { useWrecks } from "@/store/battle/battle-selectors";
 import { useCombatStoreApi } from "@/store/combat/combat-store-provider";
-import { usePlayerStoreApi } from "@/store/player-store-provider";
+import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 
 export function WreckPickupSystem() {
-  const { wrecks } = useBattle();
+  const wrecks = useWrecks();
   const combatApi = useCombatStoreApi();
   const playerApi = usePlayerStoreApi();
 

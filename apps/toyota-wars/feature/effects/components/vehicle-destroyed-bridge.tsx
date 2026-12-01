@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useBattle } from "@/context/battle-context";
+import { useBattle } from "@/store/battle/battle-selectors";
 import { useCombatStore } from "@/store/combat/combat-store-provider";
 import { useFx } from "@/context/fx-context";
 

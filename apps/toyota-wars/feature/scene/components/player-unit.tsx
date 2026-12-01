@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useCallback, useRef, type RefObject } from "react";
 import type * as THREE from "three";
-import { useRegisterUnit } from "../../../context/battle-context";
+import { useRegisterUnit } from "@/store/battle/battle-store-provider";
 import { useArena } from "@/context/arena-context";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import {

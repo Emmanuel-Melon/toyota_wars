@@ -5,7 +5,7 @@ import { useGameFrame } from "@/render-loop";
 import { CylinderGeometry, RingGeometry } from "three";
 import type * as THREE from "three";
 import { useArena } from "@/context/arena-context";
-import { useBattle } from "@/context/battle-context";
+import { useBattle } from "@/store/battle/battle-selectors";
 import { useCombatTargeting } from "@/store/combat/combat-selectors";
 import { ALLY_ATTACK_MODE } from "@/lib/squad/squad.types";
 

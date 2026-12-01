@@ -28,9 +28,10 @@ import {
 } from "@/lib/movement/movement.types";
 import { nearestThreatDistance } from "@/lib/movement/movement.resolver";
 import { mapAgentDecision } from "@/lib/agents/agent-decision";
-import { useBattle, useRegisterUnit } from "@/context/battle-context";
+import { useBattle } from "@/store/battle/battle-selectors";
+import { useRegisterUnit } from "@/store/battle/battle-store-provider";
 import { useCombatStoreApi } from "@/store/combat/combat-store-provider";
-import { usePlayerBody } from "@/store/player-selectors";
+import { usePlayerBody } from "@/store/player/player-selectors";
 import { useAITankRuntime } from "@/hooks/use-ai-tank-runtime";
 import {
   resolveVehicleLoadout,

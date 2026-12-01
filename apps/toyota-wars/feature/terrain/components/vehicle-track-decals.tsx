@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import { COMBAT_CONFIG } from "@toyota/combat";
 import { Environment } from "@toyota/models";
 import { useArena } from "@/context/arena-context";
-import { useBattle } from "@/context/battle-context";
+import { useBattle } from "@/store/battle/battle-selectors";
 import { PerfScope } from "@/feature/debug/components/perf-scope";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
 import { useGameFrame } from "@/render-loop";

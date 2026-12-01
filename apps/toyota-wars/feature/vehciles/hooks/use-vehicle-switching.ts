@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { COMBAT_CONFIG } from "@toyota/combat";
-import { useBattle } from "@/context/battle-context";
+import { useBattle } from "@/store/battle/battle-selectors";
 import {
   useCombatControl,
   useCombatRoster,
@@ -13,7 +13,7 @@ import {
   usePlayerBody,
   usePlayerIdentity,
   usePlayerVitals,
-} from "@/store/player-selectors";
+} from "@/store/player/player-selectors";
 import { PLAYER_PALETTE } from "@/lib/palettes";
 import { resolveVehicleLoadout } from "@/lib/vehicles/vehicle.config";
 import {

@@ -36,7 +36,7 @@ export function ProjectileSystem({
   paused,
   systemRef,
 }: {
-  targets: RefObject<readonly EnemyTarget[]>; // live list, owned by BattleProvider/PositionTracker
+  targets: RefObject<readonly EnemyTarget[]>; // live list, owned by BattleStoreProvider/PositionTracker
   health: HealthMap;
   getHealth: (id: string) => number;
   onHit: (
