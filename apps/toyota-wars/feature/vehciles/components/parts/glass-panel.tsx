@@ -2,7 +2,7 @@
 
 import { Vehicle } from "@toyota/models";
 import { partHealthRatio } from "@toyota/combat";
-import { useVehicleContext } from "../../../../context/vehicle-context";
+import { useVehicleDamage } from "@/store/vehicle/vehicle-selectors";
 import { FallenPart } from "./fallen-part";
 import { dropToGround } from "./helpers";
 import type { GlassPanelProps } from "./types";
@@ -18,7 +18,7 @@ export function GlassPanel({
   glassMat,
   crackMat,
 }: GlassPanelProps) {
-  const { partHealth, maxHealth } = useVehicleContext();
+  const { partHealth, maxHealth } = useVehicleDamage();
   const ratio = partHealthRatio(partHealth?.[part], part, maxHealth);
   const cracked = ratio < 0.999 && ratio > 0;
 

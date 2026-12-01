@@ -9,8 +9,8 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { useArenaRuntime } from "@/store/arena-selectors";
-import { useCameraModeValue } from "@/store/camera-mode-selectors";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
+import { useCameraModeValue } from "@/store/camera-mode/camera-mode-selectors";
 import type { GameMode } from "@/feature/game/game.types";
 import { wrapAngle } from "@/lib/movement/movement.math";
 import { MOBILE_CAMERA_LOOK_CONFIG } from "./camera.config";

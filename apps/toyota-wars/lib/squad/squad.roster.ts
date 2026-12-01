@@ -306,11 +306,7 @@ export class BattleRoster {
     };
   }
 
-  setUnitVitals(
-    id: string,
-    health: number,
-    partHealth?: PartHealthMap,
-  ): void {
+  setUnitVitals(id: string, health: number, partHealth?: PartHealthMap): void {
     const unit = this.units.get(id);
     if (!unit) return;
 
@@ -322,10 +318,7 @@ export class BattleRoster {
     for (const part of VEHICLE_PARTS) {
       const key = partId(id, part);
       const max = partMaxHealth(part, unit.maxHealth);
-      nextParts[key] = Math.max(
-        0,
-        Math.min(partHealth?.[key] ?? max, max),
-      );
+      nextParts[key] = Math.max(0, Math.min(partHealth?.[key] ?? max, max));
     }
     this.partHealth = nextParts;
     this.publish();

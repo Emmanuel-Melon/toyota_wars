@@ -1,7 +1,7 @@
 "use client";
 
 import type { RefObject } from "react";
-import { useCameraModeValue } from "@/store/camera-mode-selectors";
+import { useCameraModeValue } from "@/store/camera-mode/camera-mode-selectors";
 import { useViewport } from "@/context/viewport-context";
 import { DroneRoamOverlay } from "@/feature/camera/components/drone-roam-overlay";
 import { isRoamMode } from "@/feature/camera/camera.types";

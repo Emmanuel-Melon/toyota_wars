@@ -1,4 +1,4 @@
-import type { PlayerStoreState } from "@/store/player-store";
+import type { PlayerStoreState } from "@/store/player/player-store";
 import type { useArena } from "@/context/arena-context";
 import type { EnemyTarget, HealthMap } from "@toyota/combat";
 import type { MissionObjective } from "@toyota/missions";

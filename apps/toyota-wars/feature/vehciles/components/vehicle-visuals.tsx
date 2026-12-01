@@ -21,7 +21,7 @@ import type {
   VehiclePlatformId,
 } from "@/lib/vehicles/vehicle.types";
 import { VEHICLE_MODELS } from "@/lib/vehicles/vehicle.config";
-import { VehicleProvider } from "@/context/vehicle-context";
+import { VehicleStoreProvider } from "@/store/vehicle/vehicle-store-provider";
 import type { RecoilRef } from "@/feature/vehciles/hooks/use-wreck-visual";
 import { useWreckVisual } from "@/feature/vehciles/hooks/use-wreck-visual";
 
@@ -88,7 +88,7 @@ export function VehicleVisuals({
 
     return (
       <>
-        <VehicleProvider
+        <VehicleStoreProvider
           value={{
             unitId,
             team,
@@ -113,7 +113,7 @@ export function VehicleVisuals({
             position={position}
             rotationY={wreckRotationY ?? initialRotationY}
           />
-        </VehicleProvider>
+        </VehicleStoreProvider>
       </>
     );
   }
@@ -127,7 +127,7 @@ export function VehicleVisuals({
       lockRotations
     >
       <CuboidCollider args={collider} />
-      <VehicleProvider
+      <VehicleStoreProvider
         value={{
           unitId,
           team,
@@ -148,7 +148,7 @@ export function VehicleVisuals({
         }}
       >
         <Vehicle>{children}</Vehicle>
-      </VehicleProvider>
+      </VehicleStoreProvider>
     </RigidBody>
   );
 }

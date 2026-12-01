@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { useGameFrame } from "@/render-loop";
 import { useBattle } from "@/context/battle-context";
-import { useMissionRunner } from "@/store/mission-store-provider";
+import { useMissionRunner } from "@/store/missions/mission-store-provider";
 import { setMissionUnitPositions } from "@toyota/missions";
 import type { Vec2 } from "@toyota/missions";
 

@@ -6,12 +6,12 @@ import { DroneRoamProvider } from "@/feature/camera/drone-roam.context";
 import {
   CombatStoreProvider,
   useCombatStore,
-} from "@/store/combat-store-provider";
-import { useMission } from "@/store/mission-selectors";
-import { ArenaStoreProvider } from "@/store/arena-store-provider";
-import { CameraModeStoreProvider } from "@/store/camera-mode-store-provider";
-import { PlayerStoreProvider } from "@/store/player-store-provider";
-import { TargetsStoreProvider } from "@/store/targets-store-provider";
+} from "@/store/combat/combat-store-provider";
+import { useMission } from "@/store/missions/mission-selectors";
+import { ArenaStoreProvider } from "@/store/arena/arena-store-provider";
+import { CameraModeStoreProvider } from "@/store/camera-mode/camera-mode-store-provider";
+import { PlayerStoreProvider } from "@/store/player/player-store-provider";
+import { TargetsStoreProvider } from "@/store/targets/targets-store-provider";
 import type { GameMode } from "@/feature/game/game.types";
 import {
   MissionFlowProvider,

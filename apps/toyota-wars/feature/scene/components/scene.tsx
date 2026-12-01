@@ -18,9 +18,9 @@ import {
   usePlayerFrameRefs,
   usePlayerIdentity,
   usePlayerVitals,
-} from "@/store/player-selectors";
+} from "@/store/player/player-selectors";
 import { useViewport } from "@/context/viewport-context";
-import { VehicleProvider } from "@/context/vehicle-context";
+import { VehicleStoreProvider } from "@/store/vehicle/vehicle-store-provider";
 
 // features
 import { PlayerCamera } from "@/feature/camera";
@@ -45,7 +45,7 @@ import { PlayerWeapon } from "@/feature/weapons/components/player-weapon";
 import { ProjectileSystemLayer } from "@/feature/weapons/components/projectile-system-layer";
 
 // stores
-import { useCombatStore } from "@/store/combat-store-provider";
+import { useCombatStore } from "@/store/combat/combat-store-provider";
 
 // hooks
 import { useVehicleSwitching } from "@/feature/vehciles/hooks/use-vehicle-switching";
@@ -97,7 +97,7 @@ export function SceneContent() {
         <AllyVehicles />
       </PerfScope>
       <PlayerPresenter vehicleRef={vehicleRef} />
-      <VehicleProvider
+      <VehicleStoreProvider
         key={playerUnitId}
         value={{
           unitId: playerUnitId,
@@ -134,7 +134,7 @@ export function SceneContent() {
             showHealthBar={false}
           />
         </PerfScope>
-      </VehicleProvider>
+      </VehicleStoreProvider>
       <PlayerCamera />
       <DroneRoamController />
       <CutsceneSoldiers />

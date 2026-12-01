@@ -3,13 +3,17 @@
 import { useMemo } from "react";
 import type * as THREE from "three";
 import { Vehicle } from "@toyota/models";
-import { useVehicleContext } from "@/context/vehicle-context";
+import {
+  useVehicleDamage,
+  useVehicleIdentity,
+} from "@/store/vehicle/vehicle-selectors";
 import { COMBAT_CONFIG, partHealthRatio } from "@toyota/combat";
 import { vehicleNumberForUnitId } from "@/lib/vehicle-identity";
 import { FallenPart } from "./fallen-part";
 
 export function HoodPanel({ paintMat }: { paintMat: THREE.Material }) {
-  const { health, maxHealth, partHealth, team, unitId } = useVehicleContext();
+  const { team, unitId } = useVehicleIdentity();
+  const { health, maxHealth, partHealth } = useVehicleDamage();
   const vehicleNumber = vehicleNumberForUnitId(unitId);
   const numberTexture = useMemo(
     () => Vehicle.getVehicleNumberTexture(vehicleNumber),

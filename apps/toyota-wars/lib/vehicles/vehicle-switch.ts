@@ -8,11 +8,11 @@ import {
 } from "@toyota/combat";
 import { INITIAL_ORDER, type FormationType } from "@toyota/missions";
 import type { VehicleSpawn } from "@/lib/map/map.types";
-import { UNIT_TEMPLATES, type UnitTemplateId } from "@/lib/missions/data/templates";
-import type {
-  RosterSquadSpawn,
-  RosterUnit,
-} from "@/lib/squad/squad.roster";
+import {
+  UNIT_TEMPLATES,
+  type UnitTemplateId,
+} from "@/lib/missions/data/templates";
+import type { RosterSquadSpawn, RosterUnit } from "@/lib/squad/squad.roster";
 import type { VehicleLoadout } from "@/lib/vehicles/vehicle.types";
 
 export const PLAYER_AI_SQUAD_ID = "player-ai";
@@ -45,10 +45,7 @@ export function remapPartHealth(
   const next: PartHealthMap = {};
   for (const part of VEHICLE_PARTS) {
     const max = partMaxHealth(part, maxHealth);
-    next[partId(id, part)] = Math.max(
-      0,
-      Math.min(projected[part] ?? max, max),
-    );
+    next[partId(id, part)] = Math.max(0, Math.min(projected[part] ?? max, max));
   }
   return next;
 }
@@ -78,8 +75,9 @@ export function nextSwitchTargetId(
 
   const currentIndex = candidates.findIndex((unit) => unit.id === currentId);
   if (currentIndex >= 0 && candidates.length === 1) return null;
-  return candidates[currentIndex < 0 ? 0 : (currentIndex + 1) % candidates.length]
-    .id;
+  return candidates[
+    currentIndex < 0 ? 0 : (currentIndex + 1) % candidates.length
+  ].id;
 }
 
 export function createPlayerAiSquad(

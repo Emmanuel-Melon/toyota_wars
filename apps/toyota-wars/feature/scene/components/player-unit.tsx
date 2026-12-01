@@ -5,14 +5,14 @@ import { useCallback, useRef, type RefObject } from "react";
 import type * as THREE from "three";
 import { useRegisterUnit } from "../../../context/battle-context";
 import { useArena } from "@/context/arena-context";
-import { usePlayerStoreApi } from "@/store/player-store-provider";
+import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import {
   usePlayerBody,
   usePlayerIdentity,
   usePlayerVitals,
-} from "@/store/player-selectors";
+} from "@/store/player/player-selectors";
 import { COMBAT_CONFIG } from "@toyota/combat";
-import { useCombatStore } from "@/store/combat-store-provider";
+import { useCombatStore } from "@/store/combat/combat-store-provider";
 import { MOVEMENT_CONFIG } from "@/lib/movement/movement.config";
 import {
   groundVehicle,

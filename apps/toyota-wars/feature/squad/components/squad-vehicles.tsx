@@ -19,7 +19,7 @@ import {
   type SquadDirective,
 } from "@/lib/squad/squad.types";
 import type { InitialOrder, SquadFireMode } from "@toyota/missions";
-import { useMission } from "@/store/mission-selectors";
+import { useMission } from "@/store/missions/mission-selectors";
 import type { RosterSquad, RosterUnit } from "@/lib/squad/squad.roster";
 import {
   type FormationType,
@@ -33,7 +33,7 @@ import {
 import { AIVehicle } from "../../vehciles/ai-vehicle";
 import { useSquadOrchestration } from "../../vehciles/hooks/use-squad-orchestration";
 import { SquadProvider } from "../../../context/squad-context";
-import { useCombatStore } from "@/store/combat-store-provider";
+import { useCombatStore } from "@/store/combat/combat-store-provider";
 
 export type SquadShared = {
   leader?: TankLeader | null;

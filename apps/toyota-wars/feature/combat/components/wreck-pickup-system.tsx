@@ -9,7 +9,7 @@ import {
   WRECK_LOOT,
 } from "@toyota/combat";
 import { useBattle } from "@/context/battle-context";
-import { useCombatStoreApi } from "@/store/combat-store-provider";
+import { useCombatStoreApi } from "@/store/combat/combat-store-provider";
 import { usePlayerStoreApi } from "@/store/player-store-provider";
 
 export function WreckPickupSystem() {
@@ -39,11 +39,7 @@ export function WreckPickupSystem() {
       playerHealth < playerMaxHealth ||
       VEHICLE_PARTS.some(
         (part) =>
-          partHealthRatio(
-            projectedParts[part],
-            part,
-            playerMaxHealth,
-          ) < 1,
+          partHealthRatio(projectedParts[part], part, playerMaxHealth) < 1,
       );
 
     const wreck = wrecks.findNear(

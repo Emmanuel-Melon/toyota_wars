@@ -29,7 +29,7 @@ import {
 import { nearestThreatDistance } from "@/lib/movement/movement.resolver";
 import { mapAgentDecision } from "@/lib/agents/agent-decision";
 import { useBattle, useRegisterUnit } from "@/context/battle-context";
-import { useCombatStoreApi } from "@/store/combat-store-provider";
+import { useCombatStoreApi } from "@/store/combat/combat-store-provider";
 import { usePlayerBody } from "@/store/player-selectors";
 import { useAITankRuntime } from "@/hooks/use-ai-tank-runtime";
 import {
@@ -323,7 +323,6 @@ export function AIVehicle({
     },
     !destroyed && !controlled,
   );
-
 
   useFrame((_, delta) => {
     if (controlled) {

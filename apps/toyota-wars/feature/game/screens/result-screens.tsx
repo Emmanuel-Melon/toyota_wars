@@ -1,4 +1,4 @@
-import { useMission } from "@/store/mission-selectors";
+import { useMission } from "@/store/missions/mission-selectors";
 import { GameOverMenu } from "@/feature/menu/components/game-menu";
 import { useMissionSession } from "@/feature/missions/components/mission-session";
 import type { Team } from "@toyota/combat";
@@ -18,11 +18,7 @@ export function MissionResultScreen({ game }: { game: GameState }) {
   return (
     <MissionResultMenu
       onRetry={() => game.restartRound(mission?.id ?? null)}
-      onNext={
-        nextMission
-          ? () => game.restartRound(nextMission.id)
-          : undefined
-      }
+      onNext={nextMission ? () => game.restartRound(nextMission.id) : undefined}
       onExit={() => {
         returnToSkirmish();
         game.clearPendingMission();

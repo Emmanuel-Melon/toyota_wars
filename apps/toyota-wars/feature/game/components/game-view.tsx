@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect } from "react";
 import { COMBAT_CONFIG } from "@toyota/combat";
-import { useRoamActive } from "@/store/camera-mode-selectors";
+import { useRoamActive } from "@/store/camera-mode/camera-mode-selectors";
 import {
   usePlayerActions,
   usePlayerAim,
   usePlayerGates,
-} from "@/store/player-selectors";
+} from "@/store/player/player-selectors";
 import { useViewport } from "@/context/viewport-context";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
@@ -17,7 +17,7 @@ import { MissionLaunchBridge } from "@/feature/game/components/mission-launch-br
 import { MissionStartToast } from "@/feature/missions/components/mission-overlay";
 import { useGameScreen } from "@/feature/game/hooks/use-game-screen";
 import { useGameShortcuts } from "@/feature/game/hooks/use-game-shortcuts";
-import { useTutorialSquadGates } from "@/store/tutorial-gates-selectors";
+import { useTutorialSquadGates } from "@/store/tutorial/tutorial-gates-selectors";
 import { TouchControls } from "@/feature/controls/components/touch-controls";
 import { useCameraModeToggle } from "@/feature/camera/hooks/use-camera-mode-toggle";
 import { useCameraTouchLook } from "@/feature/camera/hooks/use-camera-touch-look";
@@ -26,7 +26,7 @@ import {
   useCombatHealth,
   useCombatRoster,
   useSquadOrders,
-} from "@/store/combat-selectors";
+} from "@/store/combat/combat-selectors";
 import { RadioBridge } from "@/feature/radio/components/radio-bridge";
 import { RadioFeed } from "@/feature/radio/components/radio-feed";
 import { Render } from "@/render";

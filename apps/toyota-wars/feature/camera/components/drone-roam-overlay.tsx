@@ -1,6 +1,6 @@
 "use client";
 
-import { useCameraModeActions } from "@/store/camera-mode-selectors";
+import { useCameraModeActions } from "@/store/camera-mode/camera-mode-selectors";
 import { useViewport } from "@/context/viewport-context";
 import { HudButton } from "@/feature/hud/components/hud-parts";
 import { DroneRoamTouchControls } from "./drone-roam-touch-controls";

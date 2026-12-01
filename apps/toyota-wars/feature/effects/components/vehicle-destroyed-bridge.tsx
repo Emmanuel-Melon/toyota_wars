@@ -3,7 +3,7 @@
 
 import { useEffect } from "react";
 import { useBattle } from "@/context/battle-context";
-import { useCombatStore } from "@/store/combat-store-provider";
+import { useCombatStore } from "@/store/combat/combat-store-provider";
 import { useFx } from "@/context/fx-context";
 
 export function VehicleDestroyedFxBridge() {

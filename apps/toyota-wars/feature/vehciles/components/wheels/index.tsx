@@ -4,7 +4,10 @@
 import type { VehiclePart } from "@toyota/combat";
 import type { WheelsProps } from "./types";
 import { Wheel } from "./wheel";
-import { useVehicleContext } from "@/context/vehicle-context";
+import {
+  useVehicleDamage,
+  useVehicleIdentity,
+} from "@/store/vehicle/vehicle-selectors";
 import { FallenPart } from "../parts/vehicle-parts";
 import { VEHICLE_MODELS } from "@/lib/vehicles/vehicle.config";
 
@@ -13,7 +16,8 @@ function partNameFor(steers: boolean, side: number): VehiclePart {
 }
 
 export function Wheels({ motionRef }: WheelsProps) {
-  const { wrecked, model } = useVehicleContext();
+  const { model } = useVehicleIdentity();
+  const { wrecked } = useVehicleDamage();
   const frame = VEHICLE_MODELS[model].frame;
   const TRACK_INWARD_FACTOR = 0.86; // Pulls wheels inward slightly
 

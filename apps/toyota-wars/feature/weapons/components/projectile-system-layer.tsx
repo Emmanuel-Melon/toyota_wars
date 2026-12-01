@@ -6,9 +6,9 @@ import type { VehiclePart } from "@toyota/combat";
 import {
   useCombatEvents,
   useCombatHealth,
-} from "@/store/combat-selectors";
-import { usePlayerBody, usePlayerGates } from "@/store/player-selectors";
-import { useProjectileTargets } from "@/store/targets-selectors";
+} from "@/store/combat/combat-selectors";
+import { usePlayerBody, usePlayerGates } from "@/store/player/player-selectors";
+import { useProjectileTargets } from "@/store/targets/targets-selectors";
 import { ProjectileSystem } from "./projectile-system";
 import { FxAudio } from "../../fx/components/fx-audio";
 import { IncomingFireRadioBridge } from "@/feature/radio/components/incoming-fire-radio-bridge";

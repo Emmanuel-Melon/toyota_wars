@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
-import { useCameraModeActions } from "@/store/camera-mode-selectors";
+import { useCameraModeActions } from "@/store/camera-mode/camera-mode-selectors";
 
 /**
  * Binds a key to cycle camera modes.

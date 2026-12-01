@@ -8,7 +8,7 @@ import {
   createTurretAimLimits,
   DEFAULT_MUZZLES,
 } from "@toyota/combat";
-import { useVehicleContext } from "@/context/vehicle-context";
+import { useVehicleIdentity } from "@/store/vehicle/vehicle-selectors";
 import { VEHICLE_MODELS } from "@/lib/vehicles/vehicle.config";
 import type { BedWeaponProps } from "./types";
 import { useTurretAim } from "../../hooks/use-turret-aim";
@@ -29,7 +29,7 @@ export function BedWeapon({
   const pitchRef = useRef<THREE.Group>(null);
   const slideRef = useRef<THREE.Group>(null);
 
-  const { weapon, model } = useVehicleContext();
+  const { weapon, model } = useVehicleIdentity();
   const mount = weapon?.visual.mount ?? "autocannon";
   const muzzleZ = Vehicle.MOUNT_MUZZLE_Z[mount];
   const muzzleOffsets = weapon?.muzzles ?? DEFAULT_MUZZLES;

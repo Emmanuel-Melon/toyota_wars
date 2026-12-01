@@ -6,7 +6,7 @@ import { FxProvider } from "@/context/fx-context";
 import {
   MissionClock,
   MissionStoreProvider,
-} from "@/store/mission-store-provider";
+} from "@/store/missions/mission-store-provider";
 import { QuarksProvider } from "@/context/quarks-provider";
 import { MissionFlowClock } from "@/feature/mission-flow/mission-flow-clock";
 import type { MissionRunner } from "@toyota/missions";

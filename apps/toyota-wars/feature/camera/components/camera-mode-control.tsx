@@ -3,8 +3,8 @@
 import {
   useCameraModeActions,
   useCameraModeValue,
-} from "@/store/camera-mode-selectors";
-import { useCombatRadarOnline } from "@/store/combat-selectors";
+} from "@/store/camera-mode/camera-mode-selectors";
+import { useCombatRadarOnline } from "@/store/combat/combat-selectors";
 import { useViewport } from "@/context/viewport-context";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { HudButton, HudStatRow } from "@/feature/hud/components/hud-parts";

@@ -21,7 +21,7 @@ import {
   clearDamageWarnings,
   type ProjectileSystemHandle,
 } from "@toyota/combat";
-import { useCombatStore } from "@/store/combat-store-provider";
+import { useCombatStore } from "@/store/combat/combat-store-provider";
 import { clearMissionUnitPositions } from "@toyota/missions";
 
 interface Battle {

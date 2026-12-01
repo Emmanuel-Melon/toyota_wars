@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useRef } from "react";
 import * as THREE from "three";
 import { ConstantValue } from "three.quarks";
-import { useVehicleContext } from "@/context/vehicle-context";
+import {
+  useVehicleDamage,
+  useVehicleIdentity,
+} from "@/store/vehicle/vehicle-selectors";
 import { useFxEvent } from "@/context/fx-context";
 import { COMBAT_CONFIG } from "@toyota/combat";
 import { useGameFrame } from "@/render-loop";
@@ -13,14 +16,14 @@ import {
 } from "../damage-smoke-recipe";
 import { placeSystem } from "../fx-utils";
 import { useQuarksSystem } from "../../../context/quarks-provider";
-import { useCombatStore } from "@/store/combat-store-provider";
+import { useCombatStore } from "@/store/combat/combat-store-provider";
 
 const HOOD_SMOKE_POSITION: [number, number, number] = [0, 0.95, 1.9];
 const POSITION = new THREE.Vector3();
 
 export function VehicleDamageSmokeFx() {
-  const { unitId, health, maxHealth, wrecked, destructionActive } =
-    useVehicleContext();
+  const { unitId } = useVehicleIdentity();
+  const { health, maxHealth, wrecked, destructionActive } = useVehicleDamage();
   const controlledUnitId = useCombatStore((state) => state.controlledUnitId);
   const markerRef = useRef<THREE.Group>(null);
   const material = useDamageSmokeMaterial();
@@ -68,7 +71,7 @@ export function VehicleDamageSmokeFx() {
 }
 
 export function PlayerDamageSmokeFx() {
-  const { unitId } = useVehicleContext();
+  const { unitId } = useVehicleIdentity();
   const controlledUnitId = useCombatStore((state) => state.controlledUnitId);
   return unitId === controlledUnitId ? <VehicleDamageSmokeFx /> : null;
 }

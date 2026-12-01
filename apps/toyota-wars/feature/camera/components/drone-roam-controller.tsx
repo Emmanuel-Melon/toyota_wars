@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useArena } from "@/context/arena-context";
-import { useCameraModeValue } from "@/store/camera-mode-selectors";
+import { useCameraModeValue } from "@/store/camera-mode/camera-mode-selectors";
 import { usePlayerFrameRefs, usePlayerGates } from "@/store/player-selectors";
 import { useViewport } from "@/context/viewport-context";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";

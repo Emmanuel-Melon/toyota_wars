@@ -2,13 +2,13 @@
 
 import { useRef } from "react";
 import { useArena } from "@/context/arena-context";
-import { usePlayerBody } from "@/store/player-selectors";
+import { usePlayerBody } from "@/store/player/player-selectors";
 import {
   useCombatHealth,
   useCombatRadarOnline,
-} from "@/store/combat-selectors";
-import { useAllyTargets, useEnemies } from "@/store/targets-selectors";
-import { useMission } from "@/store/mission-selectors";
+} from "@/store/combat/combat-selectors";
+import { useAllyTargets, useEnemies } from "@/store/targets/targets-selectors";
+import { useMission } from "@/store/missions/mission-selectors";
 import type { MinimapState } from "./types";
 
 /**

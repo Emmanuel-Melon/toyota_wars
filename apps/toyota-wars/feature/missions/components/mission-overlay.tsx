@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePlayerStoreApi } from "@/store/player-store-provider";
+import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import layout from "@/feature/hud/components/hud-layout.module.css";
 import styles from "@/feature/hud/components/hud-parts.module.css";
 import { HudPanel } from "@/feature/hud/components/hud-parts";
 import { cardinalBearing, distance2D, formatDistance } from "@toyota/missions";
-import { useMission } from "@/store/mission-selectors";
+import { useMission } from "@/store/missions/mission-selectors";
 import type { MissionObjective } from "@toyota/missions";
 import { tutorialMissionId } from "@/lib/missions/missions.registry";
 import { cn } from "@/lib/utils";
@@ -79,12 +79,14 @@ export function MissionStartToast({ hidden = false }: { hidden?: boolean }) {
 
   const active = Boolean(
     mission &&
-      mission.id !== tutorialMissionId() &&
-      status !== "idle" &&
-      status !== "success" &&
-      status !== "failed",
+    mission.id !== tutorialMissionId() &&
+    status !== "idle" &&
+    status !== "success" &&
+    status !== "failed",
   );
-  const objectiveTitle = objectives.find((objective) => !objective.hidden)?.title;
+  const objectiveTitle = objectives.find(
+    (objective) => !objective.hidden,
+  )?.title;
 
   useEffect(() => {
     if (hidden || !active || shownRef.current || !objectiveTitle) return;

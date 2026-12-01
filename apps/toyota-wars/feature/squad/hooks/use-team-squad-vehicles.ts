@@ -1,6 +1,9 @@
 import { useMemo } from "react";
 import { useArena } from "@/context/arena-context";
-import { useCombatHealth, useCombatRoster } from "@/store/combat-selectors";
+import {
+  useCombatHealth,
+  useCombatRoster,
+} from "@/store/combat/combat-selectors";
 import type { HealthMap, PartHealthMap, Team } from "@toyota/combat";
 import type { RosterSquad, RosterUnit } from "@/lib/squad/squad.roster";
 import type { Obstacle } from "@/lib/movement/movement.types";

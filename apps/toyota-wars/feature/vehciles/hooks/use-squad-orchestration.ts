@@ -2,11 +2,7 @@
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useGameFrame } from "@/render-loop";
-import {
-  opposingTeam,
-  type HealthMap,
-  type Team,
-} from "@toyota/combat";
+import { opposingTeam, type HealthMap, type Team } from "@toyota/combat";
 import type { Obstacle } from "@/lib/movement/movement.types";
 import type { SquadDirectiveView } from "@toyota/missions";
 import { SQUAD_CONFIG } from "@/lib/squad/squad.config";

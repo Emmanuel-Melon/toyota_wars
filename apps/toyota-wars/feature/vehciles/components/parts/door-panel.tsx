@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { Vehicle } from "@toyota/models";
 import { vehicleNumberForUnitId } from "@/lib/vehicle-identity";
-import { useVehicleContext } from "../../../../context/vehicle-context";
+import { useVehicleIdentity } from "@/store/vehicle/vehicle-selectors";
 import { FallenPart } from "./fallen-part";
 import { dropToGround } from "./helpers";
 import type { DoorPanelProps } from "./types";
@@ -16,7 +16,7 @@ export function DoorPanel({
   chromeMat,
   darkMat,
 }: DoorPanelProps) {
-  const { palette, team, unitId } = useVehicleContext();
+  const { palette, team, unitId } = useVehicleIdentity();
   const x = side * (Vehicle.PICKUP.width / 2 + Vehicle.PICKUP_DOOR.xOffset);
   const showNumber = part === "doorFL" || part === "doorFR";
   const vehicleNumber = vehicleNumberForUnitId(unitId);

@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useArena } from "@/context/arena-context";
-import { usePlayerStoreApi } from "@/store/player-store-provider";
+import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { useGameFrame } from "@/render-loop";
 import { useMissionFlowRunner } from "../mission-flow.context";
 

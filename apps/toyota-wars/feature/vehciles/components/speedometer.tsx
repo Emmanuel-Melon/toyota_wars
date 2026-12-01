@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { usePlayerStoreApi } from "@/store/player-store-provider";
+import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import layout from "@/feature/hud/components/hud-layout.module.css";
 import { HudPanel } from "@/feature/hud/components/hud-parts";
 const MAX_KMH = 80; // TODO: take from vehicle config

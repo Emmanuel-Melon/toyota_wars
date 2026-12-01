@@ -57,14 +57,7 @@ export function VehicleTrackDecals() {
 
       const emitters = createWheelEmitters(unit.body, isOffRoad, unit.id);
       for (const emitter of emitters) {
-        pushSegment(
-          emitter,
-          now,
-          history,
-          seen,
-          segments,
-          arena.terrain,
-        );
+        pushSegment(emitter, now, history, seen, segments, arena.terrain);
       }
     }
 

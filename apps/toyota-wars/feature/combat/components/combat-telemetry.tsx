@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { useCombatHud } from "@/store/combat-selectors";
+import { useCombatHud } from "@/store/combat/combat-selectors";
 
 export function CombatTelemetry({ compact = false }: { compact?: boolean }) {
   const { stats, livingAllies, livingEnemies } = useCombatHud();

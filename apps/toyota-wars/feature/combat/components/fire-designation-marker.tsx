@@ -6,7 +6,7 @@ import { CylinderGeometry, RingGeometry } from "three";
 import type * as THREE from "three";
 import { useArena } from "@/context/arena-context";
 import { useBattle } from "@/context/battle-context";
-import { useCombatTargeting } from "@/store/combat-selectors";
+import { useCombatTargeting } from "@/store/combat/combat-selectors";
 import { ALLY_ATTACK_MODE } from "@/lib/squad/squad.types";
 
 const RING_GEOMETRY = new RingGeometry(2.2, 2.8, 40);

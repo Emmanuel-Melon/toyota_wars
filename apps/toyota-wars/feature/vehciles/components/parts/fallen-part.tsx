@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { isPartDestroyed } from "@toyota/combat";
-import { useVehicleContext } from "../../../../context/vehicle-context";
+import { useVehicleDamage } from "@/store/vehicle/vehicle-selectors";
 import { hashUnitId } from "@/feature/vehciles/hooks/use-wreck-visual";
 import { easeOutCubic } from "./helpers";
 import { PartDebris } from "./part-debris";
@@ -30,7 +30,7 @@ export function FallenPart({
   scatter = 0,
   children,
 }: FallenPartProps) {
-  const { partHealth, maxHealth } = useVehicleContext();
+  const { partHealth, maxHealth } = useVehicleDamage();
   const groupRef = useRef<THREE.Group>(null);
   const progress = useRef(0);
   const [landed, setLanded] = useState(false);

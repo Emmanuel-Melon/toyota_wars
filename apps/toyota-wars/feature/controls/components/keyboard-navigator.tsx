@@ -3,9 +3,9 @@
 
 import { useEffect, useRef } from "react";
 import { useGameFrame } from "@/render-loop";
-import { usePlayerGates } from "@/store/player-selectors";
-import { usePlayerStoreApi } from "@/store/player-store-provider";
-import { useTutorialDriveGate } from "@/store/tutorial-gates-selectors";
+import { usePlayerGates } from "@/store/player/player-selectors";
+import { usePlayerStoreApi } from "@/store/player/player-store-provider";
+import { useTutorialDriveGate } from "@/store/tutorial/tutorial-gates-selectors";
 import {
   BACKWARD_KEYS,
   DRIVE_KEYS,

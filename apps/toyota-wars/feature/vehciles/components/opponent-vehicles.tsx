@@ -3,7 +3,7 @@
 
 import { useCallback } from "react";
 import type { RosterSquad } from "@/lib/squad/squad.roster";
-import { useCombatHealth } from "@/store/combat-selectors";
+import { useCombatHealth } from "@/store/combat/combat-selectors";
 import { useTeamSquadVehicles } from "../../squad/hooks/use-team-squad-vehicles";
 import { SquadVehiclesList } from "../../squad/components/squad-vehicles-list";
 import {

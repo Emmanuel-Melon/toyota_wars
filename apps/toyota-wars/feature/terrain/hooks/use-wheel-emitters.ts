@@ -31,7 +31,11 @@ export function createWheelEmitters(
 ): VehicleWheelEmitter[] {
   const speed = body.speed;
   const strength =
-    Math.abs(speed) < 1.5 ? 0 : isOffRoad(body.position.x, body.position.z) ? 1 : 0.12;
+    Math.abs(speed) < 1.5
+      ? 0
+      : isOffRoad(body.position.x, body.position.z)
+        ? 1
+        : 0.12;
   if (strength === 0) return [];
 
   const dir = Math.sign(speed) || 1;

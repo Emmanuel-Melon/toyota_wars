@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { perfMetrics, type PerfEventStat, type PerfStat } from "../perf-metrics";
+import {
+  perfMetrics,
+  type PerfEventStat,
+  type PerfStat,
+} from "../perf-metrics";
 
 function formatMs(value: number) {
   return `${value.toFixed(value < 10 ? 1 : 0)}ms`;
@@ -102,8 +106,8 @@ export function PerfOverlay() {
         </span>
       </div>
       <div className="mb-2 text-white/40">
-        {report.raf.width}x{report.raf.height} · DPR {report.raf.dpr.toFixed(2)} ·{" "}
-        {report.raf.focused ? "focused" : "unfocused"} ·{" "}
+        {report.raf.width}x{report.raf.height} · DPR {report.raf.dpr.toFixed(2)}{" "}
+        · {report.raf.focused ? "focused" : "unfocused"} ·{" "}
         {report.raf.visible ? "visible" : "hidden"}
       </div>
       <div className="space-y-0.5">

@@ -8,7 +8,6 @@ import * as THREE from "three";
 import type { RoadNetwork } from "@/lib/map/map.network";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
 
-
 interface Props {
   focus: { readonly x: number; readonly z: number };
   bound: number;
@@ -95,7 +94,8 @@ export const RoadNetworkManager = memo(function RoadNetworkManager({
     }
     previousChunkKeys.current = nextChunkKeys;
     previousSiteIds.current = nextSiteIds;
-    if (chunksAdded > 0) perfMetrics.recordEvent("map.roadChunkAdd", chunksAdded);
+    if (chunksAdded > 0)
+      perfMetrics.recordEvent("map.roadChunkAdd", chunksAdded);
     if (chunksRemoved > 0)
       perfMetrics.recordEvent("map.roadChunkRemove", chunksRemoved);
     if (sitesAdded > 0) perfMetrics.recordEvent("map.roadSiteAdd", sitesAdded);

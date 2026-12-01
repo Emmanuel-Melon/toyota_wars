@@ -9,7 +9,7 @@ import { GameView } from "@/feature/game/components/game-view";
 import { RotateDeviceOverlay } from "@/feature/game/components/rotate-device-overlay";
 import { useGameState } from "@/feature/game/hooks/use-game-state";
 import { GameProviders } from "@/game/game-providers";
-import { TutorialGatesStoreProvider } from "@/store/tutorial-gates-store-provider";
+import { TutorialGatesStoreProvider } from "./store/tutorial/tutorial-gates-store-provider";
 
 export function Game() {
   return (

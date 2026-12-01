@@ -1,6 +1,6 @@
 "use client";
 
-import { usePlayerAim } from "@/store/player-selectors";
+import { usePlayerAim } from "@/store/player/player-selectors";
 import { CameraModeControl } from "@/feature/camera/components/camera-mode-control";
 import {
   HudButton,

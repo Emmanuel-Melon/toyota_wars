@@ -1,7 +1,7 @@
 "use client";
 
-import { useMission } from "@/store/mission-selectors";
-import { useCombatOutcome } from "@/store/combat-selectors";
+import { useMission } from "@/store/missions/mission-selectors";
+import { useCombatOutcome } from "@/store/combat/combat-selectors";
 import type { GameMode, GameScreen } from "../game.types";
 
 /**

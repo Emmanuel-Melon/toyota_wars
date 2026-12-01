@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  Profiler,
-  type ProfilerOnRenderCallback,
-  type ReactNode,
-} from "react";
+import { Profiler, type ProfilerOnRenderCallback, type ReactNode } from "react";
 import { perfMetrics } from "../perf-metrics";
 
 const handleRender: ProfilerOnRenderCallback = (id, _phase, actualDuration) => {
@@ -12,7 +8,13 @@ const handleRender: ProfilerOnRenderCallback = (id, _phase, actualDuration) => {
   perfMetrics.recordRender(id, actualDuration);
 };
 
-export function PerfScope({ id, children }: { id: string; children: ReactNode }) {
+export function PerfScope({
+  id,
+  children,
+}: {
+  id: string;
+  children: ReactNode;
+}) {
   return (
     <Profiler id={id} onRender={handleRender}>
       {children}

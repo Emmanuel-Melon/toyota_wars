@@ -4,10 +4,10 @@ import { useEffect, useRef } from "react";
 import { useGameFrame } from "@/render-loop";
 import * as THREE from "three";
 import { useArena } from "@/context/arena-context";
-import { usePlayerStoreApi } from "@/store/player-store-provider";
+import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { useViewport } from "@/context/viewport-context";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
-import { useCameraModeValue } from "@/store/camera-mode-selectors";
+import { useCameraModeValue } from "@/store/camera-mode/camera-mode-selectors";
 import { dampAngle } from "@toyota/combat";
 import {
   MOBILE_CAMERA_LOOK_CONFIG,

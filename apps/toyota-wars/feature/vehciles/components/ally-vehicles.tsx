@@ -2,8 +2,14 @@
 "use client";
 
 import { useCallback } from "react";
-import { usePlayerBody, usePlayerVitals } from "@/store/player-selectors";
-import { useCombatHealth, useSquadOrders } from "@/store/combat-selectors";
+import {
+  usePlayerBody,
+  usePlayerVitals,
+} from "@/store/player/player-selectors";
+import {
+  useCombatHealth,
+  useSquadOrders,
+} from "@/store/combat/combat-selectors";
 import type { Obstacle } from "@/lib/movement/movement.types";
 import type { RosterSquad } from "@/lib/squad/squad.roster";
 import { useTeamSquadVehicles } from "../../squad/hooks/use-team-squad-vehicles";

@@ -12,17 +12,13 @@ import {
   markUnexpectedContextLoss,
   wasUnexpectedContextLoss,
 } from "@/feature/debug/webgl-context-loss";
-import { usePlayerGates } from "@/store/player-selectors";
+import { usePlayerGates } from "./store/player/player-selectors";
 import { useViewport } from "@/context/viewport-context";
 import { useMissionSession } from "@/feature/missions/components/mission-session";
 import { SceneContent } from "@/feature/scene/components/scene";
 import { SceneProviders } from "@/feature/scene/scene-providers";
 
-export function Render({
-  onSceneReady,
-}: {
-  onSceneReady: () => void;
-}) {
+export function Render({ onSceneReady }: { onSceneReady: () => void }) {
   const { runner } = useMissionSession();
   const { paused } = usePlayerGates();
   const { isMobile } = useViewport();
@@ -45,7 +41,10 @@ export function Render({
         shadows="percentage"
         dpr={isMobile ? [1, 1.25] : [1, 1.5]}
         frameloop="always"
-        gl={{ logarithmicDepthBuffer: true, powerPreference: "high-performance" }}
+        gl={{
+          logarithmicDepthBuffer: true,
+          powerPreference: "high-performance",
+        }}
         onCreated={({ gl }) => {
           const canvas = gl.domElement;
           canvasRef.current = canvas;
@@ -77,7 +76,11 @@ export function Render({
       >
         <PerfScope id="CanvasTree">
           <RendererStatsProbe />
-          <SceneProviders runner={runner} paused={paused} onReady={onSceneReady}>
+          <SceneProviders
+            runner={runner}
+            paused={paused}
+            onReady={onSceneReady}
+          >
             <SceneContent />
           </SceneProviders>
         </PerfScope>

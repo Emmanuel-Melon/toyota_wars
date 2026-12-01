@@ -1,7 +1,7 @@
 "use client";
 
-import { usePlayerIdentity } from "@/store/player-selectors";
-import { useCombatHud } from "@/store/combat-selectors";
+import { usePlayerIdentity } from "@/store/player/player-selectors";
+import { useCombatHud } from "@/store/combat/combat-selectors";
 import { AmmoCounter } from "@/feature/combat/components/ammo-counter";
 import layout from "@/feature/hud/components/hud-layout.module.css";
 import { HudPanel } from "@/feature/hud/components/hud-parts";

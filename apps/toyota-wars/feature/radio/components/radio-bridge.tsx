@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import { useMission } from "@/store/mission-selectors";
-import { useCombatEvents, useSquadOrders } from "@/store/combat-selectors";
-import { usePlayerVitals } from "@/store/player-selectors";
+import { useMission } from "@/store/missions/mission-selectors";
+import {
+  useCombatEvents,
+  useSquadOrders,
+} from "@/store/combat/combat-selectors";
+import { usePlayerVitals } from "@/store/player/player-selectors";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { COMBAT_CONFIG } from "@toyota/combat";
 import type { RadioTransmission } from "@/lib/radio/radio.types";
@@ -216,13 +219,7 @@ export function RadioBridge({
     } else if (ratio >= HEALTH_RESET_FRACTION) {
       lowHealthRef.current = false;
     }
-  }, [
-    active,
-    playerHealth,
-    playerMaxHealth,
-    round,
-    sendAllyChatter,
-  ]);
+  }, [active, playerHealth, playerMaxHealth, round, sendAllyChatter]);
 
   return null;
 }

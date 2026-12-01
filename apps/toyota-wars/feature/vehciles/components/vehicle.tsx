@@ -6,15 +6,13 @@ import type * as THREE from "three";
 import { VehicleBody } from "./vehicle-body";
 import { BedWeapon } from "./bed-weapon";
 import { Wheels } from "./wheels/wheels";
-import {
-  useVehicleContext,
-  type VehiclePartHealth,
-} from "../../../context/vehicle-context";
+import { useVehicleContext } from "@/store/vehicle/vehicle-selectors";
+import type { VehiclePartHealth } from "@/store/vehicle/vehicle-store";
 import { hashUnitId } from "@/feature/vehciles/hooks/use-wreck-visual";
 import { useVehicleEffects } from "@/feature/vehciles/hooks/use-vehicle-effects";
 
 export type { VehiclePalette } from "@/lib/palettes";
-export type { VehiclePartHealth } from "../../../context/vehicle-context";
+export type { VehiclePartHealth } from "@/store/vehicle/vehicle-store";
 
 type VehicleProps = {
   position?: [number, number, number];

@@ -3,12 +3,12 @@
 import { useGameFrame } from "@/render-loop";
 import type { EnemyTarget } from "@toyota/combat";
 import type { Unit } from "@/lib/squad/squad.registry";
-import { useCombatStoreApi } from "@/store/combat-store-provider";
+import { useCombatStoreApi } from "@/store/combat/combat-store-provider";
 import {
   useAllyTargets,
   useEnemies,
   usePlayerTargetRef,
-} from "@/store/targets-selectors";
+} from "@/store/targets/targets-selectors";
 import { useArena } from "@/context/arena-context";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
 import { useBattle } from "../../../context/battle-context";

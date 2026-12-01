@@ -1,6 +1,6 @@
 "use client";
 
-import { usePlayerStoreApi } from "@/store/player-store-provider";
+import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { useGameFrame } from "@/render-loop";
 
 /** Steps the canonical player body after input has been captured. */

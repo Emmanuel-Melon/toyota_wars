@@ -5,7 +5,7 @@ import {
   DESTRUCTION_DURATION,
   type RecoilRef,
 } from "@/feature/vehciles/hooks/use-wreck-visual";
-import type { VehiclePartHealth } from "@/context/vehicle-context";
+import type { VehiclePartHealth } from "@/store/vehicle/vehicle-store";
 import { isPartDestroyed, type VehiclePart } from "@toyota/combat";
 import { VEHICLE_MODELS } from "@/lib/vehicles/vehicle.config";
 import type { VehicleModelId } from "@/lib/vehicles/vehicle.types";

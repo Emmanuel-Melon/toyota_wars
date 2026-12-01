@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { useGameFrame } from "@/render-loop";
 import { useBattle } from "@/context/battle-context";
 import { usePlayerStoreApi } from "@/store/player-store-provider";
-import { useCombatRadarOnline } from "@/store/combat-selectors";
+import { useCombatRadarOnline } from "@/store/combat/combat-selectors";
 import { useEnemies } from "@/store/targets-selectors";
 import { projectWorldToScreen, type ScreenPosition } from "@toyota/combat";
 import styles from "./enemy-marker.module.css";

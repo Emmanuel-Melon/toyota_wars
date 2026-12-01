@@ -9,13 +9,13 @@ export {
   CameraModeStoreProvider,
   useCameraModeStore,
   useCameraModeStoreApi,
-} from "@/store/camera-mode-store-provider";
+} from "@/store/camera-mode/camera-mode-store-provider";
 export {
   useCameraModeValue,
   useCameraModeActions,
   useRoamActive,
   useDroneCameraActive,
-} from "@/store/camera-mode-selectors";
+} from "@/store/camera-mode/camera-mode-selectors";
 export { DroneRoamProvider, useDroneRoam } from "./drone-roam.context";
 export type { CameraMode, DroneRoamState } from "./camera.types";
 export { PlayerCamera } from "./components/player-camera";

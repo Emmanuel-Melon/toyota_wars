@@ -4,7 +4,7 @@
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type * as THREE from "three";
-import { useVehicleContext } from "@/context/vehicle-context";
+import { useVehicleRefs } from "@/store/vehicle/vehicle-selectors";
 
 export function WeaponEffects({
   barrelIndex = 0,
@@ -14,7 +14,7 @@ export function WeaponEffects({
   light?: boolean;
 }) {
   const flashRef = useRef<THREE.PointLight>(null);
-  const { recoilRef } = useVehicleContext();
+  const { recoilRef } = useVehicleRefs();
 
   useFrame(() => {
     if (!flashRef.current) return;
@@ -54,7 +54,7 @@ export function WeaponEffects({
 
 function MuzzleFlashMesh({ barrelIndex }: { barrelIndex: number }) {
   const meshRef = useRef<THREE.Mesh>(null);
-  const { recoilRef } = useVehicleContext();
+  const { recoilRef } = useVehicleRefs();
 
   useFrame(() => {
     if (!meshRef.current) return;

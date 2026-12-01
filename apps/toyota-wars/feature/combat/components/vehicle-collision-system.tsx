@@ -6,8 +6,8 @@ import { ProceduralAudio } from "@/lib/audio/audio.procedural";
 import type { Unit } from "@/lib/squad/squad.registry";
 import { COMBAT_CONFIG, VEHICLE_COLLISION_CONFIG } from "@toyota/combat";
 import { useBattle } from "@/context/battle-context";
-import { useCombatStoreApi } from "@/store/combat-store-provider";
-import { usePlayerStoreApi } from "@/store/player-store-provider";
+import { useCombatStoreApi } from "@/store/combat/combat-store-provider";
+import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 
 type CapsuleOverlap = {
   /** Unit vector pointing from A toward B. */

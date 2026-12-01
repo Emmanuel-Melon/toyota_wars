@@ -28,9 +28,9 @@ import type { RosterSquadSpawn } from "@/lib/squad/squad.roster";
 import type { VehicleModelId } from "@/lib/vehicles/vehicle.types";
 import { SKIRMISH_SQUADS } from "@/feature/vehciles/spawns";
 import { useArenaControls } from "@/context/arena-context";
-import { useCombatRoster } from "@/store/combat-selectors";
-import { useCombatStore } from "@/store/combat-store-provider";
-import { MissionStoreProvider } from "@/store/mission-store-provider";
+import { useCombatRoster } from "@/store/combat/combat-selectors";
+import { useCombatStore } from "@/store/combat/combat-store-provider";
+import { MissionStoreProvider } from "@/store/missions/mission-store-provider";
 
 type MissionSessionValue = {
   runner: MissionRunner;
@@ -127,8 +127,7 @@ export function MissionSessionProvider({ children }: { children: ReactNode }) {
         const unitId = controlledUnitIdRef.current;
         roster.healUnit(
           unitId,
-          roster.getUnit(unitId)?.maxHealth ??
-            COMBAT_CONFIG.PLAYER_MAX_HEALTH,
+          roster.getUnit(unitId)?.maxHealth ?? COMBAT_CONFIG.PLAYER_MAX_HEALTH,
         );
       },
       cleanup() {

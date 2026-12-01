@@ -41,7 +41,7 @@ import {
 } from "@/lib/movement/movement.types";
 import { agentPorts } from "@/lib/agents/agent-ports";
 import { LeaderTracker } from "@/lib/movement/movement.leader";
-import type { VehiclePartHealth } from "@/context/vehicle-context";
+import type { VehiclePartHealth } from "@/store/vehicle/vehicle-store";
 import { useArena } from "@/context/arena-context";
 
 type UseAITankRuntimeParams = {

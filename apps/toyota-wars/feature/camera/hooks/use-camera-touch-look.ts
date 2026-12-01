@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
-import { useCameraModeValue } from "@/store/camera-mode-selectors";
+import { useCameraModeValue } from "@/store/camera-mode/camera-mode-selectors";
 import { MOBILE_CAMERA_LOOK_CONFIG } from "@/feature/camera/camera.config";
 import { useCameraLook } from "@/feature/camera/camera-look.context";
 

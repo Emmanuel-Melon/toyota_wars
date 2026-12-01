@@ -6,7 +6,7 @@ import { useGameFrame } from "@/render-loop";
 import { BoxGeometry, CircleGeometry, CylinderGeometry } from "three";
 import type * as THREE from "three";
 import { useArena } from "@/context/arena-context";
-import { useMission } from "@/store/mission-selectors";
+import { useMission } from "@/store/missions/mission-selectors";
 
 const ZONE_COLOR = "#d27a38";
 const ZONE_HIGHLIGHT = "#ffd27a";

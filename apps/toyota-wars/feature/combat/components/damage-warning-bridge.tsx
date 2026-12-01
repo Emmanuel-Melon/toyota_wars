@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import { useGameFrame } from "@/render-loop";
 import { useFx } from "@/context/fx-context";
-import { usePlayerBody } from "@/store/player-selectors";
-import { usePlayerStoreApi } from "@/store/player-store-provider";
+import { usePlayerBody } from "@/store/player/player-selectors";
+import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { playerHeadingRef, report } from "@toyota/combat";
 
 const MAX_RANGE = 150; // metres

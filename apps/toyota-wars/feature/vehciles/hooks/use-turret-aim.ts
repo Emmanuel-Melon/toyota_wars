@@ -9,7 +9,7 @@ import {
   type WeaponMountKind,
 } from "@toyota/combat";
 import { Vehicle } from "@toyota/models";
-import { useVehicleContext } from "../../../context/vehicle-context";
+import { useVehicleRefs } from "@/store/vehicle/vehicle-selectors";
 
 type Params = {
   yawRef: RefObject<THREE.Group | null>;
@@ -35,7 +35,7 @@ export function useTurretAim({
 }: Params) {
   const wasCelebrating = useRef(false);
   const { vehicleRef, recoilRef, celebrationRef, aimAlignedRef } =
-    useVehicleContext();
+    useVehicleRefs();
 
   useFrame((_, delta) => {
     const yaw = yawRef.current;

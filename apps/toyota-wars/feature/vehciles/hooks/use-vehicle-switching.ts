@@ -7,7 +7,7 @@ import {
   useCombatControl,
   useCombatRoster,
   useCombatVitals,
-} from "@/store/combat-selectors";
+} from "@/store/combat/combat-selectors";
 import {
   usePlayerActions,
   usePlayerBody,
@@ -26,11 +26,8 @@ import {
 export function useVehicleSwitching(): void {
   const { units, roster } = useCombatRoster();
   const { health, controlledUnitId } = useCombatVitals();
-  const {
-    vehicleSwitchRequest,
-    playerCompanionId,
-    setPlayerCompanionId,
-  } = useCombatControl();
+  const { vehicleSwitchRequest, playerCompanionId, setPlayerCompanionId } =
+    useCombatControl();
   const { registry } = useBattle();
   const playerBody = usePlayerBody();
   const { playerLoadout, playerMaxHealth } = usePlayerIdentity();

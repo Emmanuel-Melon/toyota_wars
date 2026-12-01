@@ -1,15 +1,15 @@
 "use client";
 
 import { Crosshair, Footprints, Radar, Undo2, X } from "lucide-react";
-import { usePlayerActions } from "@/store/player-selectors";
-import { useSquadOrders } from "@/store/combat-selectors";
+import { usePlayerActions } from "@/store/player/player-selectors";
+import { useSquadOrders } from "@/store/combat/combat-selectors";
 import {
   ATTACK_KEY,
   CLEAR_DESIGNATION_KEY,
   getDesignationKey,
   getDirectiveKey,
 } from "@/feature/game/shortcut-bindings";
-import { useTutorialReportCommand } from "@/store/tutorial-gates-selectors";
+import { useTutorialReportCommand } from "@/store/tutorial/tutorial-gates-selectors";
 import {
   ALLY_ATTACK_MODE,
   FIRE_DESIGNATION_GROUP,

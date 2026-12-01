@@ -18,14 +18,14 @@ import {
   WeaponBloomSystem,
 } from "@toyota/combat";
 import { AGENT_CONFIG } from "@/lib/agents/agent-runtime.config";
-import { useArenaRuntime } from "@/store/arena-selectors";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
 
 import {
   useCombatStore,
   useCombatStoreApi,
-} from "@/store/combat-store-provider";
+} from "@/store/combat/combat-store-provider";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
-import { usePlayerStoreApi } from "@/store/player-store-provider";
+import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import {
   usePlayerActions,
   usePlayerAim,
@@ -33,12 +33,12 @@ import {
   usePlayerFrameRefs,
   usePlayerGates,
   usePlayerIdentity,
-} from "@/store/player-selectors";
-import { useEnemies } from "@/store/targets-selectors";
+} from "@/store/player/player-selectors";
+import { useEnemies } from "@/store/targets/targets-selectors";
 import { useBattle, useProjectileSystem } from "@/context/battle-context";
 import { kickRecoil } from "@/feature/vehciles/hooks/use-wreck-visual";
 import { FIRE_KEY_CODE } from "@/feature/controls/keyboard-bindings";
-import { useTutorialFireGate } from "@/store/tutorial-gates-selectors";
+import { useTutorialFireGate } from "@/store/tutorial/tutorial-gates-selectors";
 
 export function PlayerWeapon() {
   const { playerWeapon } = usePlayerIdentity();
@@ -192,9 +192,7 @@ export function PlayerWeapon() {
     weapon.current.tick(delta);
     const { playerBody: body } = playerApi.getState();
     const canAct =
-      canFire &&
-      !playerControlsLocked &&
-      !playerDamageEffects.weaponDisabled;
+      canFire && !playerControlsLocked && !playerDamageEffects.weaponDisabled;
     const celebrating = canAct && celebrationRef.current.active;
 
     if (!canAct) {
@@ -305,8 +303,7 @@ export function PlayerWeapon() {
       );
       const direction = solution?.launchDir ?? muzzleDirection.current;
       const pitch =
-        solution?.pitch ??
-        Math.asin(THREE.MathUtils.clamp(direction.y, -1, 1));
+        solution?.pitch ?? Math.asin(THREE.MathUtils.clamp(direction.y, -1, 1));
       const spread = spreadFor(origin, speed, spreadScale);
       projectiles.current.fire(
         createFireRequest(

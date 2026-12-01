@@ -3,7 +3,7 @@
 
 import { useImperativeHandle, useRef, type RefObject } from "react";
 import { useGameFrame } from "@/render-loop";
-import { useArenaRuntime } from "@/store/arena-selectors";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import * as THREE from "three";
 import { useFx } from "@/context/fx-context";
 import { EffectsHost } from "@/feature/effects/components/effects-host";
@@ -53,8 +53,24 @@ export function ProjectileSystem({
   const projectiles = useRef(createProjectilePool());
   const arena = useArenaRuntime();
   const fx = useFx();
-  const propsRef = useRef({ targets, health, getHealth, onHit, onKill, listener, paused });
-  propsRef.current = { targets, health, getHealth, onHit, onKill, listener, paused };
+  const propsRef = useRef({
+    targets,
+    health,
+    getHealth,
+    onHit,
+    onKill,
+    listener,
+    paused,
+  });
+  propsRef.current = {
+    targets,
+    health,
+    getHealth,
+    onHit,
+    onKill,
+    listener,
+    paused,
+  };
   const arenaRef = useRef(arena);
   arenaRef.current = arena;
   const stepContext = useRef<ProjectileStepContext>({

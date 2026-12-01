@@ -3,7 +3,7 @@
 import { Canvas, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { Weapons } from "@toyota/models";
-import { VehicleProvider } from "@/context/vehicle-context";
+import { VehicleStoreProvider } from "@/store/vehicle/vehicle-store-provider";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
 import {
   clearUnexpectedContextLoss,
@@ -61,7 +61,10 @@ export function VehiclePreview({ model }: { model: VehicleModel }) {
           }
           markUnexpectedContextLoss(canvas);
           perfMetrics.recordEvent("preview.gl.contextLost.unexpected");
-          console.error("[toyota-wars] Unexpected preview WebGL context lost", event);
+          console.error(
+            "[toyota-wars] Unexpected preview WebGL context lost",
+            event,
+          );
         };
         const onRestored = () => {
           perfMetrics.recordEvent("preview.gl.contextRestored");
@@ -83,7 +86,7 @@ export function VehiclePreview({ model }: { model: VehicleModel }) {
         intensity={0.7}
         color="#9db5c8"
       />
-      <VehicleProvider
+      <VehicleStoreProvider
         value={{
           unitId: model.id,
           team: "ally",
@@ -118,7 +121,7 @@ export function VehiclePreview({ model }: { model: VehicleModel }) {
             </group>
           </group>
         </group>
-      </VehicleProvider>
+      </VehicleStoreProvider>
     </Canvas>
   );
 }
