@@ -17,12 +17,14 @@ import {
   type EnemyTarget,
   type FireRequest,
   type HealthMap,
+  type ProjectileStepContext,
   type ProjectileSystemHandle,
   type Team,
   type VehiclePart,
 } from "@toyota/combat";
 const MUZZLE_UP = new THREE.Vector3(0, 1, 0);
 const muzzleRight = new THREE.Vector3();
+const EMPTY_TARGETS: readonly EnemyTarget[] = [];
 
 export function ProjectileSystem({
   targets,
@@ -51,6 +53,29 @@ export function ProjectileSystem({
   const projectiles = useRef(createProjectilePool());
   const arena = useArenaRuntime();
   const fx = useFx();
+  const propsRef = useRef({ targets, health, getHealth, onHit, onKill, listener, paused });
+  propsRef.current = { targets, health, getHealth, onHit, onKill, listener, paused };
+  const arenaRef = useRef(arena);
+  arenaRef.current = arena;
+  const stepContext = useRef<ProjectileStepContext>({
+    targets: EMPTY_TARGETS,
+    health,
+    getHealth,
+    getGroundHeight: (x, z) => arenaRef.current.terrain.getHeight(x, z),
+    obstacles: arena.obstacles,
+    onHit: (id, part, damage, source) =>
+      propsRef.current.onHit(id, part, damage, source),
+    onKill: (team, id) => propsRef.current.onKill(team, id),
+    onExplode: (event) => {
+      fx.emit("explosion", event);
+    },
+    listener,
+    onWhizz: (point) => fx.emit("whizz", { point }),
+    onObstacleHit: (point) => fx.emit("obstacleHit", { point }),
+    onImpact: (event) => {
+      fx.emit("impact", event);
+    },
+  });
 
   useImperativeHandle(systemRef, () => ({
     fire(request) {
@@ -97,31 +122,17 @@ export function ProjectileSystem({
   }));
 
   useGameFrame((_, delta) => {
-    if (paused) return;
+    const props = propsRef.current;
+    if (props.paused) return;
+    const currentArena = arenaRef.current;
+    const context = stepContext.current;
+    context.targets = props.targets.current ?? EMPTY_TARGETS;
+    context.health = props.health;
+    context.getHealth = props.getHealth;
+    context.obstacles = currentArena.obstacles;
+    context.listener = props.listener;
 
-    stepProjectiles(
-      projectiles.current,
-      delta,
-      {
-        targets: targets.current ?? [],
-        health,
-        getHealth,
-        getGroundHeight: (x, z) => arena.terrain.getHeight(x, z),
-        obstacles: arena.obstacles,
-        onHit,
-        onKill,
-        onExplode: (event) => {
-          fx.emit("explosion", event);
-        },
-        listener,
-        onWhizz: (point) => fx.emit("whizz", { point }),
-        onObstacleHit: (point) => fx.emit("obstacleHit", { point }),
-        onImpact: (event) => {
-          fx.emit("impact", event);
-        },
-      },
-      arena.bound,
-    );
+    stepProjectiles(projectiles.current, delta, context, currentArena.bound);
   }, "projectiles");
 
   return (

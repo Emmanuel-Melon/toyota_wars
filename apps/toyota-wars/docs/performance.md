@@ -12,6 +12,7 @@ Use `?perf=1` to unlock the debug overlay. The overlay reports frame time, JS ph
 - Health bars and mission/fire designation markers share unit geometries and use mesh scale instead of per-instance geometry args.
 - Wheel and impact dust update only active buffer ranges instead of dirtying full 800-slot attributes.
 - Road chunk geometries are rebuilt per snapped view in the manager and disposed on change; crossroads signposts use instanced parts.
+- Render-loop phase callbacks use cached per-phase snapshot arrays; projectile stepping reuses a stable context and hoisted proximity offset.
 - `render.tsx` keeps `shadows="percentage"`; do not switch to boolean or `"soft"`.
 
 ## Measured

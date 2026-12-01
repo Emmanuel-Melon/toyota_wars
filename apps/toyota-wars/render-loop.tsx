@@ -57,6 +57,7 @@ const FrameLoopContext = createContext<FrameLoopContextValue | null>(null);
 
 export function FrameLoopProvider({ children }: { children: ReactNode }) {
   const callbacks = useRef(new Map<FramePhase, Set<GameFrameCallback>>());
+  const snapshots = useRef(new Map<FramePhase, GameFrameCallback[]>());
 
   const register = useCallback(
     (phase: FramePhase, callback: GameFrameCallback) => {
@@ -71,6 +72,7 @@ export function FrameLoopProvider({ children }: { children: ReactNode }) {
         phaseCallbacks?.delete(callback);
         if (phaseCallbacks?.size === 0) {
           callbacks.current.delete(phase);
+          snapshots.current.delete(phase);
         }
       };
     },
@@ -84,10 +86,19 @@ export function FrameLoopProvider({ children }: { children: ReactNode }) {
 
     for (const phase of FRAME_PHASES) {
       const phaseCallbacks = callbacks.current.get(phase);
-      if (!phaseCallbacks) continue;
+      if (!phaseCallbacks || phaseCallbacks.size === 0) continue;
+
+      let snapshot = snapshots.current.get(phase);
+      if (!snapshot) {
+        snapshot = [];
+        snapshots.current.set(phase, snapshot);
+      }
+      snapshot.length = 0;
+      for (const callback of phaseCallbacks) snapshot.push(callback);
 
       const frameDelta = CLAMPED_PHASES.has(phase) ? clampedDelta : delta;
-      for (const callback of Array.from(phaseCallbacks)) {
+      for (let i = 0; i < snapshot.length; i += 1) {
+        const callback = snapshot[i];
         if (!instrumented) {
           callback(state, frameDelta);
           continue;

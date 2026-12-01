@@ -71,6 +71,7 @@ const whizzDelta = new THREE.Vector3();
 const whizzToListener = new THREE.Vector3();
 const whizzClosest = new THREE.Vector3();
 const impactDirection = new THREE.Vector3();
+const PROXIMITY_CENTER_OFFSET: readonly [number, number, number] = [0, 0.65, 0];
 
 function healthOf(context: ProjectileStepContext, id: string): number {
   return context.getHealth(id);
@@ -460,7 +461,7 @@ export function stepProjectiles(
           }
         }
 
-        worldPartCenter(targetCenter, target, [0, 0.65, 0]);
+        worldPartCenter(targetCenter, target, PROXIMITY_CENTER_OFFSET);
         const proximityT = intersectSegmentSphere(
           previousPosition,
           projectile.position,
