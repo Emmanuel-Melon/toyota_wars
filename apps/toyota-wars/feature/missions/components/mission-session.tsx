@@ -27,7 +27,7 @@ import {
 import type { RosterSquadSpawn } from "@/lib/squad/squad.roster";
 import type { VehicleModelId } from "@/lib/vehicles/vehicle.types";
 import { SKIRMISH_SQUADS } from "@/feature/vehciles/spawns";
-import { useArenaControls } from "@/context/arena-context";
+import { useArenaActions } from "@/store/arena/arena-selectors";
 import { useCombatRoster } from "@/store/combat/combat-selectors";
 import { useCombatStore } from "@/store/combat/combat-store-provider";
 import { MissionStoreProvider } from "@/store/missions/mission-store-provider";
@@ -92,7 +92,7 @@ export function MissionSessionProvider({ children }: { children: ReactNode }) {
   const controlledUnitId = useCombatStore((s) => s.controlledUnitId);
   const controlledUnitIdRef = useRef(controlledUnitId);
   controlledUnitIdRef.current = controlledUnitId;
-  const { setArenaSource } = useArenaControls();
+  const { setArenaSource } = useArenaActions();
   const playerSpawn = useRef<Vec2>(DEFAULT_ARENA.arena.playerSpawn);
 
   const host = useMemo<MissionHost>(

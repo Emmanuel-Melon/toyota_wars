@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import type { Group } from "three";
 import { Soldier } from "@toyota/models";
-import { useArena } from "@/context/arena-context";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import type {
   FlowActorAnchor,
   FlowActorPalette,
@@ -112,7 +112,7 @@ function RunningSoldier({
 export function CutsceneSoldiers() {
   const flow = useMissionFlow();
   const runner = useMissionFlowRunner();
-  const arena = useArena();
+  const arena = useArenaRuntime();
   const step = runner.getCurrentStep();
   const actors =
     flow.phase === "cutscene" && step?.type === "cutscene"

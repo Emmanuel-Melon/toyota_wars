@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Environment } from "@toyota/models";
 import { DirectionalLight, Object3D } from "three";
 import { TIME_OF_DAY } from "@toyota/missions";
-import { useArena } from "@/context/arena-context";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { useCameraModeValue } from "@/store/camera-mode/camera-mode-selectors";
 import { useMission } from "@/store/missions/mission-selectors";
 import { usePlayerBody } from "@/store/player/player-selectors";
@@ -48,7 +48,7 @@ export function PlainsEnvironment() {
   const playerBody = usePlayerBody();
   const mode = useCameraModeValue();
   const { streamingFocus } = useDroneRoam();
-  const arena = useArena();
+  const arena = useArenaRuntime();
   const { mission } = useMission();
   const preset = ENVIRONMENT_PRESETS[mission?.timeOfDay ?? TIME_OF_DAY.DAY];
   const focus = isRoamMode(mode) ? streamingFocus : playerBody;

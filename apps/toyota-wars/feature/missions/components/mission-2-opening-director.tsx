@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { useArena } from "@/context/arena-context";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { useBattle, useProjectileSystem } from "@/store/battle/battle-selectors";
 import { useCombatStoreApi } from "@/store/combat/combat-store-provider";
 import { useMission } from "@/store/missions/mission-selectors";
@@ -35,7 +35,7 @@ export function Mission2OpeningDirector() {
   const { registry } = useBattle();
   const combatApi = useCombatStoreApi();
   const projectiles = useProjectileSystem();
-  const arena = useArena();
+  const arena = useArenaRuntime();
   const elapsedRef = useRef(0);
   const firedRef = useRef(new Set<number>());
   const previousPhaseRef = useRef(phase);

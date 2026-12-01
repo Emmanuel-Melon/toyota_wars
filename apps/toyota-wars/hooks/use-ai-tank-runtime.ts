@@ -42,7 +42,7 @@ import {
 import { agentPorts } from "@/lib/agents/agent-ports";
 import { LeaderTracker } from "@/lib/movement/movement.leader";
 import type { VehiclePartHealth } from "@/store/vehicle/vehicle-store";
-import { useArena } from "@/context/arena-context";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
 
 type UseAITankRuntimeParams = {
   unitId: string;
@@ -82,7 +82,7 @@ export function useAITankRuntime({
   onShoot,
 }: UseAITankRuntimeParams) {
   const groupRef = useRef<THREE.Group>(null);
-  const arena = useArena();
+  const arena = useArenaRuntime();
 
   const world = useRef<WorldMovement & { terrain: typeof arena.terrain }>({
     terrain: arena.terrain,

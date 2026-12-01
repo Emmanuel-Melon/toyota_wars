@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useArena } from "@/context/arena-context";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import {
   useCombatHealth,
   useCombatRoster,
@@ -28,7 +28,7 @@ export type TeamSquadVehicleData = {
 export function useTeamSquadVehicles(team: Team): TeamSquadVehicleData {
   const { health, partHealth } = useCombatHealth();
   const { squads, units } = useCombatRoster();
-  const arena = useArena();
+  const arena = useArenaRuntime();
 
   const teamSquads = useMemo(
     () => filterSquadsByTeam(squads, team),

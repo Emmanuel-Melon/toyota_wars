@@ -21,7 +21,7 @@ import {
 import { useQuarksSystemPool } from "../../../context/quarks-provider";
 import { placeSystem, setStartColor } from "../fx-utils";
 import { useCasingFxResources } from "../fx-materials";
-import { useArena } from "@/context/arena-context";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { useFx, useFxEvent } from "@/context/fx-context";
 import { useGameFrame } from "@/render-loop";
 import { getWeaponFx } from "@/lib/fx/fx.config";
@@ -43,7 +43,7 @@ type Landing = {
 
 export function CasingFx({ paused }: EffectProps) {
   const fx = useFx();
-  const arena = useArena();
+  const arena = useArenaRuntime();
   const camera = useThree((state) => state.camera);
   const cursor = useRef(0);
   const landings = useRef<Landing[]>([]);

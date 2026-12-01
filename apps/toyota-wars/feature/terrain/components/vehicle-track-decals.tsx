@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { COMBAT_CONFIG } from "@toyota/combat";
 import { Environment } from "@toyota/models";
-import { useArena } from "@/context/arena-context";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { useBattle } from "@/store/battle/battle-selectors";
 import { PerfScope } from "@/feature/debug/components/perf-scope";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
@@ -25,7 +25,7 @@ type HistoryEntry = {
 };
 
 export function VehicleTrackDecals() {
-  const arena = useArena();
+  const arena = useArenaRuntime();
   const { registry } = useBattle();
 
   const decals = useMemo(() => new Environment.VehicleTrackDecalBuffer(), []);

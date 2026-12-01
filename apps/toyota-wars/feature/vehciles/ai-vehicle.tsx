@@ -46,7 +46,7 @@ import {
   updateVehicleMotion,
   type VehicleMotion,
 } from "@/lib/vehicles/vehicle.motion";
-import { useArena } from "@/context/arena-context";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { useSquadContext } from "@/context/squad-context";
 import {
   SQUAD_DIRECTIVE,
@@ -260,7 +260,7 @@ export function AIVehicle({
   const { registry, wrecks } = useBattle();
   const combatApi = useCombatStoreApi();
   const playerBody = usePlayerBody();
-  const arena = useArena();
+  const arena = useArenaRuntime();
 
   const runtime = useAITankRuntime({
     unitId,

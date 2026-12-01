@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { useGameFrame } from "@/render-loop";
 import { CylinderGeometry, RingGeometry } from "three";
 import type * as THREE from "three";
-import { useArena } from "@/context/arena-context";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { useBattle } from "@/store/battle/battle-selectors";
 import { useCombatTargeting } from "@/store/combat/combat-selectors";
 import { ALLY_ATTACK_MODE } from "@/lib/squad/squad.types";
@@ -19,7 +19,7 @@ export function FireDesignationMarker() {
       ? attackOrder.targetId
       : undefined;
   const { registry } = useBattle();
-  const arena = useArena();
+  const arena = useArenaRuntime();
   const markerRef = useRef<THREE.Group>(null);
 
   useGameFrame(({ clock }) => {

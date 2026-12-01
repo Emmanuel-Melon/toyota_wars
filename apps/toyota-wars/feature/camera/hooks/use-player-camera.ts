@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useGameFrame } from "@/render-loop";
 import * as THREE from "three";
-import { useArena } from "@/context/arena-context";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { useViewport } from "@/context/viewport-context";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
@@ -30,7 +30,7 @@ import { useDroneRoam } from "../drone-roam.context";
 
 export function usePlayerCamera() {
   const playerApi = usePlayerStoreApi();
-  const arena = useArena();
+  const arena = useArenaRuntime();
   const mode = useCameraModeValue();
   const { isPortrait, isMobile, isTouch } = useViewport();
   const cameraLook = useCameraLook();

@@ -9,7 +9,7 @@ import {
   useEnemies,
   usePlayerTargetRef,
 } from "@/store/targets/targets-selectors";
-import { useArena } from "@/context/arena-context";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
 import { useBattle } from "@/store/battle/battle-selectors";
 
@@ -41,7 +41,7 @@ export function PositionTracker() {
   const allyTargets = useAllyTargets();
   const { registry } = useBattle();
   const combatApi = useCombatStoreApi();
-  const arena = useArena();
+  const arena = useArenaRuntime();
 
   useGameFrame(() => {
     const { controlledUnitId } = combatApi.getState();

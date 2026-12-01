@@ -23,7 +23,7 @@
 - Entry flow: `app/page.tsx` -> `game.tsx` -> `game/game-providers.tsx` -> `feature/game/game-view.tsx` -> `render.tsx` -> `feature/scene/scene.tsx` -> `feature/scene/scene-providers.tsx`.
 - `game.tsx` owns shell state via `useGameState`; `game/game-providers.tsx` is the single central provider root; `feature/game/game-view.tsx` wires shortcuts and screen resolution; `render.tsx` owns the Canvas and Canvas-local composition; `feature/scene/scene.tsx` composes scene content; `feature/game/` holds hooks, bindings, screens, and the playing HUD.
 - `render-loop.tsx` defines `FRAME_PHASES`, `FrameLoopProvider`, `GameLoopDriver`, and `useGameFrame`; Canvas frame work should register with a named phase. Per-entity visual `useFrame` hooks remain local.
-- Provider order is `Arena -> Combat -> MissionSession -> CameraMode -> GameRuntime -> Targets -> Player`. `GameRuntime` derives `paused` from combat winner + mission status + mode.
+- Provider order is `ArenaStoreProvider -> Combat -> MissionSession -> CameraMode -> GameRuntime -> Targets -> Player`. `GameRuntime` derives `paused` from combat winner + mission status + mode.
 - `feature/scene/scene-providers.tsx` owns the Canvas-local stack: `MissionStoreProvider -> FrameLoopProvider -> GameLoopDriver -> MissionFlowClock -> MissionClock -> Physics -> PlainsEnvironment -> Quarks -> Fx -> BattleStoreProvider`. Keep `MissionStoreProvider` and `MissionClock` inside `<Canvas>`; keep `SquadProvider`/`VehicleStoreProvider` local to their entities.
 - `lib/` is pure game logic (no React); `feature/` is the React/R3F layer; `context/` holds React providers bridging state.
 - Contexts currently live in root `context/`. `docs/context.md` and parts of `ARCHITECTURE.md` still reference `feature/context/` and are stale.

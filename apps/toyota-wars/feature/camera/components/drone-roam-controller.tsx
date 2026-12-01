@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useArena } from "@/context/arena-context";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { useCameraModeValue } from "@/store/camera-mode/camera-mode-selectors";
-import { usePlayerFrameRefs, usePlayerGates } from "@/store/player-selectors";
+import { usePlayerFrameRefs, usePlayerGates } from "@/store/player/player-selectors";
 import { useViewport } from "@/context/viewport-context";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { useGameFrame } from "@/render-loop";
@@ -31,7 +31,7 @@ export function DroneRoamController() {
   const { isTouch } = useViewport();
   const { playerBody: body, playerCommand: command } = usePlayerFrameRefs();
   const { paused, destroyed } = usePlayerGates();
-  const arena = useArena();
+  const arena = useArenaRuntime();
   const { state, input, reset } = useDroneRoam();
   const { phase } = useMissionFlow();
   const controlsLocked = paused || destroyed || phase !== "gameplay";

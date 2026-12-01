@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { useGameFrame } from "@/render-loop";
 import { BoxGeometry, CircleGeometry, CylinderGeometry } from "three";
 import type * as THREE from "three";
-import { useArena } from "@/context/arena-context";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { useMission } from "@/store/missions/mission-selectors";
 
 const ZONE_COLOR = "#d27a38";
@@ -18,7 +18,7 @@ const ICON_BOX_GEOMETRY = new BoxGeometry(1, 1, 1);
 
 export function MissionObjectiveMarker() {
   const { activeObjective } = useMission();
-  const arena = useArena();
+  const arena = useArenaRuntime();
   const beaconRef = useRef<THREE.Group>(null);
   const point = activeObjective?.targetPoint ?? null;
   const groundY = point ? arena.terrain.getHeight(point.x, point.z) : 0;

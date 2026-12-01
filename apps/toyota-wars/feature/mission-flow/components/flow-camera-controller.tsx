@@ -4,7 +4,7 @@
 import { useRef } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { useArena } from "@/context/arena-context";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { useGameFrame } from "@/render-loop";
 import { useMissionFlowRunner } from "../mission-flow.context";
@@ -15,7 +15,7 @@ function easeInOut(value: number) {
 
 export function FlowCameraController() {
   const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
-  const arena = useArena();
+  const arena = useArenaRuntime();
   const playerApi = usePlayerStoreApi();
   const runner = useMissionFlowRunner();
   const fromPosition = useRef(new THREE.Vector3());

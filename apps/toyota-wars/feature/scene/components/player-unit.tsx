@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useCallback, useRef, type RefObject } from "react";
 import type * as THREE from "three";
 import { useRegisterUnit } from "@/store/battle/battle-store-provider";
-import { useArena } from "@/context/arena-context";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import {
   usePlayerBody,
@@ -65,7 +65,7 @@ export function PlayerPresenter({
   vehicleRef: RefObject<THREE.Group | null>;
 }) {
   const playerStoreApi = usePlayerStoreApi();
-  const arena = useArena();
+  const arena = useArenaRuntime();
   const pose = useRef<ChassisPose>({ pitch: 0, roll: 0 });
   const previousHeading = useRef(playerStoreApi.getState().playerBody.heading);
 

@@ -1,5 +1,5 @@
 import type { PlayerStoreState } from "@/store/player/player-store";
-import type { useArena } from "@/context/arena-context";
+import type { ArenaRuntime } from "@/lib/map/arena";
 import type { EnemyTarget, HealthMap } from "@toyota/combat";
 import type { MissionObjective } from "@toyota/missions";
 
@@ -11,7 +11,7 @@ export type MinimapState = {
   enemies: EnemyTarget[];
   enemiesVisible: boolean;
   health: HealthMap;
-  arena: ReturnType<typeof useArena>;
+  arena: ArenaRuntime;
 };
 
 /** World-space → canvas-space projection for the current frame. */

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { useArena } from "@/context/arena-context";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { usePlayerBody } from "@/store/player/player-selectors";
 import {
   useCombatHealth,
@@ -16,7 +16,7 @@ import type { MinimapState } from "./types";
  * snapshot in a ref so the draw loop never closes over stale values.
  */
 export function useMinimapState() {
-  const arena = useArena();
+  const arena = useArenaRuntime();
   const playerBody = usePlayerBody();
   const allyTargets = useAllyTargets();
   const enemies = useEnemies();

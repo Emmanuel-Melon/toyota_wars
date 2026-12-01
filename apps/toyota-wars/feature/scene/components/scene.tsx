@@ -12,7 +12,7 @@ import { ReticleUpdater } from "./scene-reticle";
 import { PLAYER_PALETTE } from "@/lib/palettes";
 
 // contexts
-import { useArena } from "@/context/arena-context";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import {
   usePlayerFrameRefs,
   usePlayerIdentity,
@@ -54,7 +54,7 @@ import { useWreckVisual } from "@/feature/vehciles/hooks/use-wreck-visual";
 export function SceneContent() {
   const vehicleRef = useRef<THREE.Group | null>(null);
   const { isMobile } = useViewport();
-  const arena = useArena();
+  const arena = useArenaRuntime();
   const health = useCombatStore((state) => state.health);
   const controlledUnitId = useCombatStore((state) => state.controlledUnitId);
   const {
