@@ -9,6 +9,7 @@ Toyota Wars uses React context at three levels: the **DOM shell** (game state sh
 ├── ArenaProvider                      context/arena-context.tsx
 ├── CombatProvider                     context/combat-context.tsx
 ├── MissionSessionProvider             feature/missions/mission-session.tsx
+│   └── MissionStoreProvider           store/mission-store-provider.tsx
 ├── RadarProvider                      context/radar-context.tsx
 ├── CameraModeProvider                 context/camera-mode-context.tsx
 └── DroneRoamProvider                  feature/camera/drone-roam.context.tsx
@@ -17,7 +18,7 @@ Toyota Wars uses React context at three levels: the **DOM shell** (game state sh
         └── PlayerProvider             context/player-context.tsx
             └── <Render /> → <Canvas>   render.tsx
                 └── SceneProviders     feature/scene/scene-providers.tsx
-                    ├── MissionContext.Provider
+                    ├── MissionStoreProvider
                     └── FrameLoopProvider  render-loop.tsx
                         ├── GameLoopDriver
                         ├── MissionClock
@@ -54,8 +55,8 @@ Mounted inside `<Canvas>` by `SceneProviders`. Required because **r3f renders in
 
 | Provider                  | File                                   | Holds                                                                                   | Key consumers                                                                                                         |
 | ------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `MissionContext.Provider` | `context/missions.context.tsx`         | `MissionRunner` instance (raw, via `useMissionRunner`)                                  | `MissionClock`, `useMissionSession` internals                                                                         |
-| `MissionClock`            | `context/missions.context.tsx`         | Not a provider — drives `runner.update(dt)` each frame (clamped to 0.1s)                | mounted once in `SceneProviders`                                                                                      |
+| `MissionStoreProvider`    | `store/mission-store-provider.tsx`     | Scoped Zustand store mirroring `MissionRunner` snapshots, plus runner/actions           | `MissionClock`, `useMission`, `useMissionRunner`                                                                     |
+| `MissionClock`            | `store/mission-store-provider.tsx`     | Not a provider — drives `updateMission(dt)` each frame (clamped to 0.1s)               | mounted once in `SceneProviders`                                                                                      |
 | `Physics`                 | `@react-three/rapier`                  | Rapier physics world                                                                    | vehicle collision, `WreckPickupSystem`                                                                                |
 | `PlainsEnvironment`       | `feature/scene/plains-environment.tsx` | Terrain/sky/lighting scene graph                                                        | visual only                                                                                                           |
 | `QuarksProvider`          | `feature/effects/quarks-provider.tsx`  | One shared `BatchedRenderer` for all `three.quarks` particle systems, updated per frame | `VehicleExplosion`, future particle FX                                                                                |
@@ -72,7 +73,7 @@ Mounted inside `<Canvas>` by `SceneProviders`. Required because **r3f renders in
 ## Conventions
 
 - **Hooks throw outside their provider** (`useArena`, `useCombat`, `usePlayer`, `useFx`, `useVehicleContext`, `useSquadContext`, `useBattle`) — a missing provider fails loudly at mount.
-- **Mission state has two faces**: `useMissionRunner()` for the imperative runner, `useMission()` (`useSyncExternalStore`) for reactive HUD snapshots.
+- **Mission state lives in a scoped Zustand store**: `useMissionRunner()` for the imperative runner, `useMission()` and narrow selectors for mirrored reactive snapshots.
 - **Reset flow**: `CombatProvider.resetEpoch` bumps → `BattleResetEffects` (inside `BattleProvider`) clears wrecks, projectiles, mission unit positions, and damage warnings.
 - **Non-React stores** bridge the Canvas/DOM boundary where context can't: `lib/combat/damage-warnings.ts` (module-level store + `useSyncExternalStore`) and `lib/fx/fx.bus.ts` (event bus).
 - **Canvas frame work** registers with `useGameFrame(..., phase)` from `render-loop.tsx`; remaining per-entity `useFrame` hooks are local visual effects.

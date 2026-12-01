@@ -24,7 +24,7 @@
 - `game.tsx` owns shell state via `useGameState`; `game/game-providers.tsx` is the single central provider root; `feature/game/game-view.tsx` wires shortcuts and screen resolution; `render.tsx` owns the Canvas and Canvas-local composition; `feature/scene/scene.tsx` composes scene content; `feature/game/` holds hooks, bindings, screens, and the playing HUD.
 - `render-loop.tsx` defines `FRAME_PHASES`, `FrameLoopProvider`, `GameLoopDriver`, and `useGameFrame`; Canvas frame work should register with a named phase. Per-entity visual `useFrame` hooks remain local.
 - Provider order is `Arena -> Combat -> MissionSession -> CameraMode -> GameRuntime -> Targets -> Player`. `GameRuntime` derives `paused` from combat winner + mission status + mode.
-- `feature/scene/scene-providers.tsx` owns the Canvas-local stack: `MissionContext -> MissionClock -> Physics -> PlainsEnvironment -> Quarks -> Fx -> Battle`. Keep `MissionClock` inside `<Canvas>`; keep `SquadProvider`/`VehicleProvider` local to their entities.
+- `feature/scene/scene-providers.tsx` owns the Canvas-local stack: `MissionStoreProvider -> FrameLoopProvider -> GameLoopDriver -> MissionFlowClock -> MissionClock -> Physics -> PlainsEnvironment -> Quarks -> Fx -> Battle`. Keep `MissionStoreProvider` and `MissionClock` inside `<Canvas>`; keep `SquadProvider`/`VehicleProvider` local to their entities.
 - `lib/` is pure game logic (no React); `feature/` is the React/R3F layer; `context/` holds React providers bridging state.
 - Contexts currently live in root `context/`. `docs/context.md` and parts of `ARCHITECTURE.md` still reference `feature/context/` and are stale.
 - The misspelling `feature/vehciles/` is intentional. `lib/vehicles/` is correctly spelled; do not create a parallel `feature/vehicles/`.
@@ -38,7 +38,7 @@
 - `lib/missions/missions.init.ts` validates the catalog, asserts templates, and registers every bundle through `lib/missions/missions.registry.ts`. `game.tsx` imports it for that side effect; do not remove that import.
 - `MissionsRegistry` comes from `@toyota/missions`; the app facade stores `{ mission, flow?, tutorial? }`. Consumers read missions and flow scripts from `lib/missions/missions.registry.ts`, not from a hand-maintained `MISSIONS` array.
 - Pure flow script types live in `lib/mission-flow/mission-flow.types.ts`; `feature/mission-flow/` owns only runtime/store/UI. Add `cutscenes.ts`/`qtes.ts` only when a mission has real camera/QTE steps; `hold-the-line` is the only current example.
-- Canonical mission schema/validation lives in `@toyota/missions`; spatial objectives reference `zones[].id`. `MissionRunner` is an external store in `@toyota/missions`; `MissionSessionProvider` maps missions to roster spawns and arena state. Keep `MissionClock` inside `<Canvas>`.
+- Canonical mission schema/validation lives in `@toyota/missions`; spatial objectives reference `zones[].id`. `MissionRunner` is an external store in `@toyota/missions`; the app mirrors its snapshots into a scoped Zustand store via `MissionStoreProvider`. `MissionSessionProvider` maps missions to roster spawns and arena state. Keep `MissionClock` inside `<Canvas>`.
 - Mission select hides the tutorial and shows every other mission; `requires` and `rewards.unlocks` are not enforced as progression.
 - `MissionSnapshot.activeObjective` is currently consumed by both HUD/navigation and AI. The planned boundary is: objectives are conditions, `MissionState` is the runtime truth, and a pure squad director derives neutral `SquadDirectiveView` data that the AI adapts into tactics.
 

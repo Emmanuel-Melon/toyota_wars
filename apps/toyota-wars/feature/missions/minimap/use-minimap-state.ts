@@ -8,7 +8,7 @@ import {
   useCombatRadarOnline,
 } from "@/store/combat-selectors";
 import { useAllyTargets, useEnemies } from "@/store/targets-selectors";
-import { useMission } from "@/context/missions.context";
+import { useMission } from "@/store/mission-selectors";
 import type { MinimapState } from "./types";
 
 /**

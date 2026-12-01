@@ -20,7 +20,6 @@ import {
   type Squad,
   type Vec2,
 } from "@toyota/missions";
-import { MissionContext } from "@/context/missions.context";
 import {
   UNIT_TEMPLATES,
   type UnitTemplateId,
@@ -31,6 +30,7 @@ import { SKIRMISH_SQUADS } from "@/feature/vehciles/spawns";
 import { useArenaControls } from "@/context/arena-context";
 import { useCombatRoster } from "@/store/combat-selectors";
 import { useCombatStore } from "@/store/combat-store-provider";
+import { MissionStoreProvider } from "@/store/mission-store-provider";
 
 type MissionSessionValue = {
   runner: MissionRunner;
@@ -173,11 +173,11 @@ export function MissionSessionProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <MissionContext.Provider value={runner}>
+    <MissionStoreProvider runner={runner}>
       <MissionSessionCtx.Provider value={value}>
         {children}
       </MissionSessionCtx.Provider>
-    </MissionContext.Provider>
+    </MissionStoreProvider>
   );
 }
 

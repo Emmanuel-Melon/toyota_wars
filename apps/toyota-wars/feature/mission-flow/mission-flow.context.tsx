@@ -9,7 +9,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { useMission } from "@/context/missions.context";
+import { useMission } from "@/store/mission-selectors";
 import type { FlowSnapshot } from "@/lib/mission-flow/mission-flow.types";
 import { getMissionFlow } from "@/lib/missions/missions.registry";
 import { MissionFlowRunner } from "./mission-flow.store";

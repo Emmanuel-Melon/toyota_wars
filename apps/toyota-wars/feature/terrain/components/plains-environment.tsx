@@ -7,7 +7,7 @@ import { DirectionalLight, Object3D } from "three";
 import { TIME_OF_DAY } from "@toyota/missions";
 import { useArena } from "@/context/arena-context";
 import { useCameraModeValue } from "@/store/camera-mode-selectors";
-import { useMission } from "@/context/missions.context";
+import { useMission } from "@/store/mission-selectors";
 import { usePlayerBody } from "@/store/player-selectors";
 import { PerfScope } from "@/feature/debug/components/perf-scope";
 import { perfMetrics } from "@/feature/debug/perf-metrics";

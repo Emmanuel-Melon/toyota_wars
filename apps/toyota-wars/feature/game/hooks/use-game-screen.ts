@@ -1,6 +1,6 @@
 "use client";
 
-import { useMission } from "@/context/missions.context";
+import { useMission } from "@/store/mission-selectors";
 import { useCombatOutcome } from "@/store/combat-selectors";
 import type { GameMode, GameScreen } from "../game.types";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import { useMission } from "@/context/missions.context";
+import { useMission } from "@/store/mission-selectors";
 import { useCombatEvents, useSquadOrders } from "@/store/combat-selectors";
 import { usePlayerVitals } from "@/store/player-selectors";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";

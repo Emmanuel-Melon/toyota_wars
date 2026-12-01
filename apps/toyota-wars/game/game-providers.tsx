@@ -7,7 +7,7 @@ import {
   CombatStoreProvider,
   useCombatStore,
 } from "@/store/combat-store-provider";
-import { useMission } from "@/context/missions.context";
+import { useMission } from "@/store/mission-selectors";
 import { ArenaStoreProvider } from "@/store/arena-store-provider";
 import { CameraModeStoreProvider } from "@/store/camera-mode-store-provider";
 import { PlayerStoreProvider } from "@/store/player-store-provider";

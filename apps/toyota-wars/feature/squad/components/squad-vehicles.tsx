@@ -19,7 +19,7 @@ import {
   type SquadDirective,
 } from "@/lib/squad/squad.types";
 import type { InitialOrder, SquadFireMode } from "@toyota/missions";
-import { useMission } from "@/context/missions.context";
+import { useMission } from "@/store/mission-selectors";
 import type { RosterSquad, RosterUnit } from "@/lib/squad/squad.roster";
 import {
   type FormationType,

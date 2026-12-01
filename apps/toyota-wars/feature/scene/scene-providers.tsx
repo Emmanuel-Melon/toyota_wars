@@ -3,7 +3,10 @@
 import type { ReactNode } from "react";
 import { Physics } from "@react-three/rapier";
 import { FxProvider } from "@/context/fx-context";
-import { MissionClock, MissionContext } from "@/context/missions.context";
+import {
+  MissionClock,
+  MissionStoreProvider,
+} from "@/store/mission-store-provider";
 import { QuarksProvider } from "@/context/quarks-provider";
 import { MissionFlowClock } from "@/feature/mission-flow/mission-flow-clock";
 import type { MissionRunner } from "@toyota/missions";
@@ -23,7 +26,7 @@ type Props = {
 
 export function SceneProviders({ children, runner, paused, onReady }: Props) {
   return (
-    <MissionContext.Provider value={runner}>
+    <MissionStoreProvider runner={runner}>
       <FrameLoopProvider>
         <GameLoopDriver />
         <MissionFlowClock />
@@ -42,6 +45,6 @@ export function SceneProviders({ children, runner, paused, onReady }: Props) {
           </QuarksProvider>
         </Physics>
       </FrameLoopProvider>
-    </MissionContext.Provider>
+    </MissionStoreProvider>
   );
 }

@@ -6,7 +6,7 @@ import layout from "@/feature/hud/components/hud-layout.module.css";
 import styles from "@/feature/hud/components/hud-parts.module.css";
 import { HudPanel } from "@/feature/hud/components/hud-parts";
 import { cardinalBearing, distance2D, formatDistance } from "@toyota/missions";
-import { useMission } from "@/context/missions.context";
+import { useMission } from "@/store/mission-selectors";
 import type { MissionObjective } from "@toyota/missions";
 import { tutorialMissionId } from "@/lib/missions/missions.registry";
 import { cn } from "@/lib/utils";

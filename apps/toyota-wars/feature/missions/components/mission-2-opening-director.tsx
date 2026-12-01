@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { useArena } from "@/context/arena-context";
 import { useBattle, useProjectileSystem } from "@/context/battle-context";
 import { useCombatStoreApi } from "@/store/combat-store-provider";
-import { useMission } from "@/context/missions.context";
+import { useMission } from "@/store/mission-selectors";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import {
   calculateBallisticPitch,
