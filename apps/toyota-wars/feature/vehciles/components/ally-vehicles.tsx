@@ -31,6 +31,7 @@ export function AllyVehicles({ obstacles }: AllyVehiclesProps) {
     allyFormation,
     fireDesignation,
     attackOrder,
+    allyMoveOrder,
   } = useSquadOrders();
   const leader = usePlayerBody();
   const { destroyed } = usePlayerVitals();
@@ -51,6 +52,7 @@ export function AllyVehicles({ obstacles }: AllyVehiclesProps) {
       isExplicitOrder: allyOrdersIssued,
       fireDesignation,
       attackOrder,
+      moveOrder: allyMoveOrder ?? null,
     }),
     [
       leader,

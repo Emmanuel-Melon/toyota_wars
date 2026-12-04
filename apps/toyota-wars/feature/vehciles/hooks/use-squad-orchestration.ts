@@ -170,6 +170,16 @@ export function useSquadOrchestration({
     if (holdingPosition) {
       strategic = { directive: null, objectiveTarget: null };
     }
+    const moveOrder = shared?.moveOrder ?? null;
+    if (moveOrder && !shared?.attackOrder) {
+      strategic = {
+        ...strategic,
+        objectiveTarget: moveOrder.point,
+        targetStopDistance: 4,
+        targetIsObjective: true,
+        directive: SQUAD_DIRECTIVE.ADVANCE,
+      };
+    }
     const hasMissionDirective = holdingPosition
       ? false
       : strategic.directive !== null;

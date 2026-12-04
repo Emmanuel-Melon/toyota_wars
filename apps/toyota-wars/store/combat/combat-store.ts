@@ -19,6 +19,7 @@ import type {
 } from "@/lib/squad/squad.roster";
 import type {
   AllyAttackOrder,
+  AllyMoveOrder,
   FireDesignation,
   FireDesignationGroup,
   SquadDirective,
@@ -86,6 +87,9 @@ export interface CombatStoreState {
   allyDirective: SquadDirective;
   allyOrdersIssued: boolean;
   attackOrder: AllyAttackOrder | null;
+  allyMoveOrder: AllyMoveOrder | null;
+  issueAllyMove: (point: { x: number; z: number }) => void;
+  clearAllyMoveOrder: () => void;
   allyFormation: FormationType;
   fireDesignation: FireDesignation | null;
   syncRosterSnapshot: () => void;
@@ -160,6 +164,7 @@ export function createCombatStore() {
     allyDirective: SQUAD_DIRECTIVE.HOLD,
     allyOrdersIssued: false,
     attackOrder: null,
+    allyMoveOrder: null,
     allyFormation: "wedge",
     fireDesignation: null,
 
@@ -224,18 +229,30 @@ export function createCombatStore() {
       }));
     },
 
-    issueAllyAttack: (targetId) =>
+    issueAllyAttack: (targetId?: string, point?: { x: number; z: number }) =>
       set({
         allyDirective: SQUAD_DIRECTIVE.ADVANCE,
         allyOrdersIssued: true,
         attackOrder: {
           mode: targetId ? ALLY_ATTACK_MODE.FOCUS : ALLY_ATTACK_MODE.SEEK,
           targetId,
+          point,
           issuedAt: performance.now(),
         },
       }),
 
     clearAllyAttackOrder: () => set({ attackOrder: null }),
+    issueAllyMove: (point: { x: number; z: number }) =>
+      set({
+        allyDirective: SQUAD_DIRECTIVE.ADVANCE,
+        allyOrdersIssued: true,
+        attackOrder: null,
+        allyMoveOrder: {
+          point,
+          issuedAt: performance.now(),
+        },
+      }),
+    clearAllyMoveOrder: () => set({ allyMoveOrder: null }),
 
     onAllyFormationChange: (formation) => set({ allyFormation: formation }),
 

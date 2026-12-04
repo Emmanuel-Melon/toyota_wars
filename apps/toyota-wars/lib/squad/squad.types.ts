@@ -61,6 +61,12 @@ export type AllyAttackMode =
 export type AllyAttackOrder = {
   mode: AllyAttackMode;
   targetId?: string;
+  point?: { x: number; z: number };
+  issuedAt: number;
+};
+
+export type AllyMoveOrder = {
+  point: { x: number; z: number };
   issuedAt: number;
 };
 

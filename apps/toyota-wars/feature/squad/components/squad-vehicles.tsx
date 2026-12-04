@@ -15,6 +15,7 @@ import { TANK_CONFIG } from "@/lib/agents/agent-runtime.config";
 import {
   SQUAD_DIRECTIVE,
   type AllyAttackOrder,
+  type AllyMoveOrder,
   type FireDesignation,
   type SquadDirective,
 } from "@/lib/squad/squad.types";
@@ -49,6 +50,7 @@ export type SquadShared = {
   isExplicitOrder?: boolean;
   fireDesignation?: FireDesignation | null;
   attackOrder?: AllyAttackOrder | null;
+  moveOrder?: AllyMoveOrder | null;
 };
 
 type SquadVehiclesProps = {

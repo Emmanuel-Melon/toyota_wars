@@ -19,6 +19,10 @@ import {
 import { DRONE_ROAM_CONFIG } from "../camera.config";
 import { isRoamMode } from "../camera.types";
 import { useDroneRoam } from "../drone-roam.context";
+import { useThree } from "@react-three/fiber";
+import * as THREE from "three";
+import { useBattle } from "@/store/battle/battle-selectors";
+import { projectWorldToScreen } from "@toyota/combat";
 
 const hasAny = (pressed: ReadonlySet<string>, keys: readonly string[]) =>
   keys.some((key) => pressed.has(key));
@@ -85,6 +89,17 @@ export function DroneRoamController() {
       pressed.current.clear();
     };
   }, [controlsLocked, desktopRoam]);
+
+  useEffect(() => {
+    if (!roamActive || controlsLocked) return;
+    const gl = useThree().gl;
+    const handlePointerDown = (event: PointerEvent) => {
+      event.preventDefault();
+      console.log("Drone roam pointerdown");
+    };
+    gl.domElement.addEventListener("pointerdown", handlePointerDown);
+    return () => gl.domElement.removeEventListener("pointerdown", handlePointerDown);
+  }, [roamActive, controlsLocked, useThree]);
 
   useGameFrame((_, delta) => {
     if (!roamActive || controlsLocked) {
