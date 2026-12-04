@@ -94,13 +94,16 @@ export function fireRangeForOrder(
   attackOrder?: AgentAttackOrder | null,
   fireDesignation?: AgentFireDesignation | null,
 ): number {
+  let range = weapon.engagementRange;
   if (attackOrder?.mode === AgentAttackMode.Seek) {
-    return Math.max(weapon.engagementRange, weapon.preferredRange);
+    range = Math.max(weapon.engagementRange, weapon.preferredRange);
+  } else if (
+    attackOrder?.mode === AgentAttackMode.Focus ||
+    fireDesignation
+  ) {
+    range = fireRangeForWeapon(weapon, config, true);
   }
-  if (attackOrder?.mode === AgentAttackMode.Focus || fireDesignation) {
-    return fireRangeForWeapon(weapon, config, true);
-  }
-  return weapon.engagementRange;
+  return Math.min(range, config.fireRange);
 }
 
 export function engagementRanges(ctx: AgentContext) {

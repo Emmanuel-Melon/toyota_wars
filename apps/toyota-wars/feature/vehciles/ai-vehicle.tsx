@@ -6,6 +6,8 @@ import { fireRangeForOrder, resetAgentDecision } from "@toyota/agents";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { AGENT_CONFIG, TANK_CONFIG } from "@/lib/agents/agent-runtime.config";
+import { canObserveTarget } from "@/lib/agents/vision.sense";
+import { visionProfileForWeapon } from "@/lib/agents/vision.config";
 import {
   COMBAT_CONFIG,
   calculatePredictedIntercept,
@@ -207,6 +209,8 @@ export function AIVehicle({
     team,
     obstacles,
     targetPositionsRef,
+    targetIdsRef,
+    contactsRef,
     squadOrdersRef,
     retreatOnDamage,
   } = useSquadContext();
@@ -222,6 +226,21 @@ export function AIVehicle({
   );
   const weapon = WEAPONS[loadout.weapon];
   const vehicle = VEHICLE_PLATFORMS[loadout.platform];
+  const visionProfile = useMemo(
+    () => visionProfileForWeapon(loadout.weapon),
+    [loadout.weapon],
+  );
+  const agentConfig = useMemo(
+    () => ({
+      ...AGENT_CONFIG,
+      fireRange: visionProfile.range,
+      fightingDistance: Math.min(
+        AGENT_CONFIG.fightingDistance,
+        visionProfile.range * 0.9,
+      ),
+    }),
+    [visionProfile],
+  );
   const visualRef = useRef<THREE.Group>(null);
   const pose = useRef<ChassisPose>({ pitch: 0, roll: 0 });
   const muzzleRef = useRef<THREE.Object3D>(null);
@@ -248,7 +267,9 @@ export function AIVehicle({
   );
   const lastKnownPositionRef = useRef(new THREE.Vector3());
   const hasLastKnownPositionRef = useRef(false);
+  const trackedTargetIdRef = useRef<string | null>(null);
   const lineOfSightClearRef = useRef(true);
+  const canObserveTargetRef = useRef(false);
   const blockingObstacleRef = useRef<Obstacle | null>(null);
   const muzzleReadyRef = useRef(false);
   const orderTarget = useRef(new THREE.Vector3());
@@ -269,6 +290,7 @@ export function AIVehicle({
     team,
     obstacles,
     weaponId: weapon.id,
+    agentConfig,
     health,
     maxHealth,
     partHealth,
@@ -342,6 +364,7 @@ export function AIVehicle({
     );
     let externalTarget: THREE.Vector3 | null = null;
     let usingObjectiveTarget = false;
+    let usingSquadTarget = false;
     if (designation && designationActive) {
       const tracked = designation.targetId
         ? registry.get(designation.targetId)
@@ -358,10 +381,13 @@ export function AIVehicle({
       externalTarget = designationTarget.current;
     }
     if (!externalTarget) {
-      externalTarget =
-        targetPositionsRef?.current?.get(unitId) ?? targetPosition ?? null;
-      if (
-        !externalTarget &&
+      const squadTarget = targetPositionsRef?.current?.get(unitId) ?? null;
+      if (squadTarget) {
+        externalTarget = squadTarget;
+        usingSquadTarget = true;
+      } else if (targetPosition) {
+        externalTarget = targetPosition;
+      } else if (
         squadOrder.directive === SQUAD_DIRECTIVE.ADVANCE &&
         squadOrder.targetPosition
       ) {
@@ -371,7 +397,39 @@ export function AIVehicle({
         usingObjectiveTarget = true;
       }
     }
+
+    let targetUnitId: string | null = null;
+    if (designationActive && designation?.targetId) {
+      targetUnitId = designation.targetId;
+    } else if (usingSquadTarget) {
+      targetUnitId = targetIdsRef?.current?.get(unitId) ?? null;
+    }
+    if (targetUnitId !== trackedTargetIdRef.current) {
+      hasLastKnownPositionRef.current = false;
+      trackedTargetIdRef.current = targetUnitId;
+    }
+    const targetUnit = targetUnitId ? registry.get(targetUnitId) : undefined;
+    const observationTarget =
+      targetUnit?.position ??
+      (designationActive
+        ? designationTarget.current
+        : usingObjectiveTarget
+          ? null
+          : externalTarget);
+    const canObserve =
+      observationTarget !== null &&
+      canObserveTarget({
+        origin: runtime.body.position,
+        heading: runtime.body.heading,
+        targetPosition: observationTarget,
+        profile: visionProfile,
+        obstacles,
+      });
+    canObserveTargetRef.current = canObserve;
+    if (canObserve && targetUnit) externalTarget = targetUnit.position;
+
     const trackedTarget = usingObjectiveTarget ? null : externalTarget;
+    if (!trackedTarget) hasLastKnownPositionRef.current = false;
     const weaponOrigin = muzzleReadyRef.current
       ? muzzleWorld.current
       : runtime.body.position;
@@ -388,8 +446,6 @@ export function AIVehicle({
       } else {
         externalTarget = lastKnownPositionRef.current;
       }
-    } else if (!externalTarget && hasLastKnownPositionRef.current) {
-      externalTarget = lastKnownPositionRef.current;
     }
     const effectiveSquadOrder: SquadOrderContext = usingObjectiveTarget
       ? squadOrder
@@ -402,23 +458,12 @@ export function AIVehicle({
     runtime.weaponExecutor.setRange(
       fireRangeForOrder(
         weapon,
-        AGENT_CONFIG,
+        agentConfig,
         effectiveSquadOrder.attackOrder,
         effectiveSquadOrder.fireDesignation,
       ),
     );
 
-    let targetUnitId: string | null = null;
-    if (designationActive && designation?.targetId) {
-      targetUnitId = designation.targetId;
-    } else if (trackedTarget && targetPositionsRef?.current) {
-      for (const [id, position] of targetPositionsRef.current) {
-        if (position === externalTarget) {
-          targetUnitId = id;
-          break;
-        }
-      }
-    }
     const { controlledUnitId } = combatApi.getState();
     updateEncounterAimState(
       encounterAimRef.current,
@@ -426,7 +471,6 @@ export function AIVehicle({
       team === "enemy" && targetUnitId === controlledUnitId,
       performance.now(),
     );
-    const targetUnit = targetUnitId ? registry.get(targetUnitId) : undefined;
     if (targetUnit) {
       targetVelocity.current.set(
         Math.sin(targetUnit.body.heading) * targetUnit.body.speed,
@@ -457,16 +501,12 @@ export function AIVehicle({
           runtime.body.position.z - externalTarget.z,
         )
       : Infinity;
-    const liveTarget =
-      !usingObjectiveTarget &&
-      trackedTarget !== null &&
-      lineOfSightClear &&
-      targetDistance <= runtime.weaponExecutor.getRange();
+    const hasCombatTarget = !usingObjectiveTarget && trackedTarget !== null;
     const scriptedMovement =
       usingObjectiveTarget || squadOrder.targetIsObjective === true;
     const combatActive =
       designationActive ||
-      liveTarget ||
+      hasCombatTarget ||
       isCombatActive(COMBAT_CONFIG.COMBAT_ACTIVITY_WINDOW_MS);
 
     if (leader) {
@@ -483,9 +523,12 @@ export function AIVehicle({
     runtime.world.current.obstacles = obstacles;
     runtime.weaponExecutor.tick(delta);
 
-    const threats: readonly TankThreat[] = registry.byTeam(
-      team === "ally" ? "enemy" : "ally",
-    );
+    const knownContacts = contactsRef?.current;
+    const threats: readonly TankThreat[] = knownContacts
+      ? Array.from(knownContacts.values(), (contact) => ({
+          position: contact.position,
+        }))
+      : [];
 
     if (runtime.retreatTimer.current > 0) {
       runtime.retreatTimer.current = Math.max(
@@ -550,7 +593,7 @@ export function AIVehicle({
       squadOrder: effectiveSquadOrder,
       damagedNeighborsCount: 0,
       retreatingNeighborsCount: 0,
-      config: AGENT_CONFIG,
+      config: agentConfig,
       ports: runtime.agentPorts,
     });
     runtime.decision.current = mapAgentDecision(runtime.agentDecision.current);
@@ -579,6 +622,7 @@ export function AIVehicle({
       externalTargetRef.current = null;
       ballisticTargetRef.current = null;
       hasLastKnownPositionRef.current = false;
+      canObserveTargetRef.current = false;
       if (!scriptedMovement) {
         runtime.decision.current.movement = { type: MovementOrders.Idle };
         runtime.decision.current.weapon = { type: "hold" };
@@ -657,6 +701,7 @@ export function AIVehicle({
 
     if (
       weaponOrder.type !== "fireAt" ||
+      !canObserveTargetRef.current ||
       targetBlocked ||
       runtime.damageEffects.weaponDisabled ||
       ammo.current < weapon.ammoCost ||

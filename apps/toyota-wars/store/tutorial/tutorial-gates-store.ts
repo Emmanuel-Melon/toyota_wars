@@ -1,3 +1,4 @@
+// apps/toyota-wars/store/tutorial/tutorial-gates-store.ts
 import { createStore, type StoreApi } from "zustand/vanilla";
 import {
   getTutorialCapabilities,

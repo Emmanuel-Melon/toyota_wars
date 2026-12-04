@@ -37,6 +37,8 @@ export function useSquadRefs() {
   return useSquadStore(
     useShallow((s) => ({
       targetPositionsRef: s.targetPositionsRef,
+      targetIdsRef: s.targetIdsRef,
+      contactsRef: s.contactsRef,
       squadOrdersRef: s.squadOrdersRef,
     })),
   );

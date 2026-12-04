@@ -82,9 +82,9 @@ export function computeSquadSituational(
     if (dx * dx + dz * dz <= rSq) localAllies += 1;
   }
   let localEnemies = 0;
-  for (const u of registry.byTeam(opposing)) {
-    const dx = u.position.x - squadCenter.x;
-    const dz = u.position.z - squadCenter.z;
+  for (const target of enemyTargets) {
+    const dx = target.position.x - squadCenter.x;
+    const dz = target.position.z - squadCenter.z;
     if (dx * dx + dz * dz <= rSq) localEnemies += 1;
   }
   const strengthRatio = localAllies / Math.max(1, localEnemies);
@@ -101,11 +101,11 @@ export function computeSquadSituational(
   }
 
   let localEnemyStrength = 0;
-  for (const u of registry.byTeam(opposing)) {
-    const rawHealth = health[u.id] ?? COMBAT_CONFIG.MAX_HEALTH;
+  for (const target of enemyTargets) {
+    const rawHealth = health[target.id] ?? COMBAT_CONFIG.MAX_HEALTH;
     if (rawHealth <= 0) continue;
-    const dx = u.position.x - squadCenter.x;
-    const dz = u.position.z - squadCenter.z;
+    const dx = target.position.x - squadCenter.x;
+    const dz = target.position.z - squadCenter.z;
     if (dx * dx + dz * dz <= rSq) {
       localEnemyStrength += Math.min(1, rawHealth / COMBAT_CONFIG.MAX_HEALTH);
     }

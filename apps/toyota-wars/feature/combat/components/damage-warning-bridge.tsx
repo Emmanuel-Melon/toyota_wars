@@ -12,7 +12,7 @@ const MIN_RANGE = 2; // ignore point-blank self-shots
 const AIM_THRESHOLD = 0.85; // ~31° cone
 
 /**
- * Feeds "incoming fire" events into the damage-warning store.
+ * Feeds enemy "incoming fire" events into the damage-warning store.
  * Must live inside <Canvas> (uses the frame loop + player context).
  */
 export function DamageWarningBridge() {
@@ -31,8 +31,8 @@ export function DamageWarningBridge() {
   useEffect(() => {
     // fx.subscribe is assumed to exist (FxAudio uses it too). Adapt the name
     // if your fx store uses `.on` / `.addEventListener`.
-    const offShot = fx.on("shot", ({ source, origin, direction }) => {
-      if (source === "player") return;
+    const offShot = fx.on("shot", ({ team, origin, direction }) => {
+      if (team !== "enemy") return;
 
       const dx = playerBody.position.x - origin.x;
       const dz = playerBody.position.z - origin.z;

@@ -129,7 +129,12 @@ export function SquadVehicles({
     units.length - livingCount >=
       Math.ceil(units.length * TANK_CONFIG.combat.squadRoutLossFraction);
 
-  const { targetPositionsRef, squadOrdersRef } = useSquadOrchestration({
+  const {
+    targetPositionsRef,
+    targetIdsRef,
+    contactsRef,
+    squadOrdersRef,
+  } = useSquadOrchestration({
     team,
     units,
     health,
@@ -148,11 +153,20 @@ export function SquadVehicles({
       team,
       obstacles: shared?.obstacles ?? [],
       targetPositionsRef,
+      targetIdsRef,
+      contactsRef,
       squadOrdersRef,
       retreatOnDamage: shared?.retreatOnDamage ?? true,
       attackMode: shared?.directive === SQUAD_DIRECTIVE.ADVANCE,
     }),
-    [team, shared, targetPositionsRef, squadOrdersRef],
+    [
+      team,
+      shared,
+      targetPositionsRef,
+      targetIdsRef,
+      contactsRef,
+      squadOrdersRef,
+    ],
   );
 
   const leaderUnit = leaderId !== null ? registry.get(leaderId) : undefined;

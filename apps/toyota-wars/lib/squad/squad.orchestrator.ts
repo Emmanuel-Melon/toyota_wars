@@ -68,12 +68,14 @@ export class SquadOrchestrator {
     healthMap: HealthMap,
     loadouts: Readonly<Record<string, VehicleLoadout>>,
     targetPositions: Map<string, THREE.Vector3>,
+    targetIds: Map<string, string>,
     squadOrders: Map<string, SquadOrderContext>,
     state: SquadTickState,
   ): void {
     const aiUnits = this.registry.aiByTeam(this.team);
     if (aiUnits.length === 0) {
       targetPositions.clear();
+      targetIds.clear();
       squadOrders.clear();
       return;
     }
@@ -84,6 +86,7 @@ export class SquadOrchestrator {
       healthMap,
       state,
       targetPositions,
+      targetIds,
     );
     const telemetry = this.buildTelemetry(aiUnits, healthMap, loadouts);
     const mesoResult = this.evaluateMeso(
@@ -126,6 +129,7 @@ export class SquadOrchestrator {
     healthMap: HealthMap,
     state: SquadTickState,
     targetPositions: Map<string, THREE.Vector3>,
+    targetIds: Map<string, string>,
   ): THREE.Vector3 | null {
     const members = aiUnits.map((u) => ({ id: u.id, position: u.position }));
     const allocations = this.allocateTargets(
@@ -139,6 +143,9 @@ export class SquadOrchestrator {
       },
     );
 
+    targetPositions.clear();
+    targetIds.clear();
+
     let primary: THREE.Vector3 | null = null;
     for (const unit of aiUnits) {
       const targetId = allocations[unit.id];
@@ -147,9 +154,8 @@ export class SquadOrchestrator {
         : undefined;
       if (target) {
         targetPositions.set(unit.id, target.position);
+        targetIds.set(unit.id, target.id);
         if (!primary) primary = target.position;
-      } else {
-        targetPositions.delete(unit.id);
       }
     }
     return primary;

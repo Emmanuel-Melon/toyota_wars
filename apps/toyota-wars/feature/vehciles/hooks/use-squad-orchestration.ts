@@ -17,6 +17,10 @@ import { applyForcedIntents } from "@/lib/squad/squad.forced-intents";
 import { SquadOrchestrator } from "@/lib/squad/squad.orchestrator";
 import type { Unit, UnitRegistry } from "@/lib/squad/squad.registry";
 import type { RosterUnit } from "@/lib/squad/squad.roster";
+import {
+  updateSquadContacts,
+  type SquadContact,
+} from "@/lib/squad/squad.perception";
 import { computeSquadSituational } from "@/lib/squad/squad.situational";
 import { createTargetAllocator } from "@/lib/squad/squad.targets";
 import {
@@ -58,6 +62,8 @@ export function useSquadOrchestration({
   controlledUnitId,
 }: UseSquadOrchestrationParams) {
   const targetPositionsRef = useRef<Map<string, THREE.Vector3>>(new Map());
+  const targetIdsRef = useRef<Map<string, string>>(new Map());
+  const contactsRef = useRef<Map<string, SquadContact>>(new Map());
   const squadOrdersRef = useRef<Map<string, SquadOrderContext>>(new Map());
   const tacticalElapsedMsRef = useRef(0);
 
@@ -69,15 +75,33 @@ export function useSquadOrchestration({
   );
 
   const opposing = opposingTeam(team);
-  const enemyTargets = useMemo(
+  const squadUnitIds = useMemo(
+    () => new Set(units.map((unit) => unit.id)),
+    [units],
+  );
+  const observerUnits = useMemo(
     () =>
-      registeredUnits
-        .filter((unit) => unit.team === opposing)
-        .map((unit) => ({ id: unit.id, position: unit.position })),
+      registeredUnits.filter(
+        (unit) => unit.team === team && unit.ai && squadUnitIds.has(unit.id),
+      ),
+    [registeredUnits, team, squadUnitIds],
+  );
+  const opposingUnits = useMemo(
+    () => registeredUnits.filter((unit) => unit.team === opposing),
     [registeredUnits, opposing],
   );
 
   useGameFrame((_state, delta) => {
+    const obstacles: readonly Obstacle[] = shared?.obstacles ?? [];
+    const perceivedTargets = updateSquadContacts({
+      observers: observerUnits,
+      targets: opposingUnits,
+      health,
+      contacts: contactsRef.current,
+      obstacles,
+      now: performance.now(),
+    });
+
     if (team === "enemy") {
       const elapsedMs =
         tacticalElapsedMsRef.current + Math.max(0, delta) * 1000;
@@ -96,7 +120,6 @@ export function useSquadOrchestration({
             health: currentHealth / Math.max(1, unit.maxHealth),
           });
         }
-        const obstacles: readonly Obstacle[] = shared?.obstacles ?? [];
         tactics.evaluate({
           members,
           targetPositions: targetPositionsRef.current,
@@ -124,7 +147,7 @@ export function useSquadOrchestration({
       units,
       health,
       registry,
-      enemyTargets,
+      enemyTargets: perceivedTargets,
       rallyPoint: RALLY_POINT,
       getPlayerAggro,
       playerUnitId: controlledUnitId,
@@ -182,10 +205,11 @@ export function useSquadOrchestration({
         : situational.priorityMemberIds;
 
     orchestrator.update(
-      enemyTargets,
+      perceivedTargets,
       health,
       loadouts,
       targetPositionsRef.current,
+      targetIdsRef.current,
       squadOrdersRef.current,
       {
         directive: effectiveDirective,
@@ -204,7 +228,7 @@ export function useSquadOrchestration({
         attackOrder: attackOrderActive ? attackOrder : null,
         priorityTargetId:
           team === "enemy"
-            ? enemyTargets.find((t) => t.id === controlledUnitId)?.id
+            ? perceivedTargets.find((t) => t.id === controlledUnitId)?.id
             : focusTargetId,
         priorityMemberIds: allyAttackPriorityIds,
         excludedTargetIdForNonPriority:
@@ -242,6 +266,8 @@ export function useSquadOrchestration({
 
   return {
     targetPositionsRef,
+    targetIdsRef,
+    contactsRef,
     squadOrdersRef,
   };
 }

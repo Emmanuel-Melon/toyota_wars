@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   buildUtilityAgentTree,
   createAgentDecision,
+  type AgentConfig,
   type AgentFormationState,
 } from "@toyota/agents";
 import * as THREE from "three";
@@ -19,7 +20,6 @@ import {
   type WeaponId,
 } from "@toyota/combat";
 import {
-  AGENT_CONFIG,
   AGENT_UTILITY_DEBUG,
   TANK_CONFIG,
 } from "@/lib/agents/agent-runtime.config";
@@ -51,6 +51,7 @@ type UseAITankRuntimeParams = {
   team: Team;
   obstacles: readonly Obstacle[];
   weaponId: WeaponId;
+  agentConfig: AgentConfig;
   health?: number;
   maxHealth: number;
   partHealth?: VehiclePartHealth;
@@ -74,6 +75,7 @@ export function useAITankRuntime({
   team,
   obstacles,
   weaponId,
+  agentConfig,
   health,
   maxHealth,
   partHealth,
@@ -125,11 +127,11 @@ export function useAITankRuntime({
         weapon,
         {
           range: weaponConfig.engagementRange,
-          alignmentToleranceRad: AGENT_CONFIG.defaultMaxAngleOffsetRad,
+          alignmentToleranceRad: agentConfig.defaultMaxAngleOffsetRad,
         },
         new AutoAimingStrategy(),
       ),
-    [weapon, weaponConfig],
+    [weapon, weaponConfig, agentConfig],
   );
 
   const previousHealth = useRef(health);
@@ -155,7 +157,7 @@ export function useAITankRuntime({
   const tree = useMemo(
     () =>
       buildUtilityAgentTree(
-        AGENT_CONFIG,
+        agentConfig,
         AGENT_UTILITY_DEBUG
           ? {
               now: () => performance.now(),
@@ -165,7 +167,7 @@ export function useAITankRuntime({
           : undefined,
         unitId,
       ),
-    [unitId],
+    [unitId, agentConfig],
   );
 
   useEffect(() => {
