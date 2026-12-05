@@ -4,33 +4,28 @@ import { useCameraModeActions } from "@/store/camera-mode/camera-mode-selectors"
 import { useViewport } from "@/context/viewport-context";
 import { useSquadOrders } from "@/store/combat/combat-selectors";
 import { useCombatStore } from "@/store/combat/combat-store-provider";
+import { useTutorialSquadGates } from "@/store/tutorial/tutorial-gates-selectors";
 import { SQUAD_DIRECTIVE } from "@/lib/squad/squad.types";
 import { ALLY_ATTACK_MODE } from "@/lib/squad/squad.types";
 import { HudButton } from "@/feature/hud/components/hud-parts";
+import { useDroneRoam } from "../drone-roam.context";
 import { DroneRoamTouchControls } from "./drone-roam-touch-controls";
 import styles from "./drone-roam-overlay.module.css";
 
 export function DroneRoamOverlay() {
   const { cycleMode } = useCameraModeActions();
   const { isTouch } = useViewport();
-  const {
-    allyMoveOrder,
-    issueAllyMove,
-    clearAllyMoveOrder,
-    attackOrder,
-    issueAllyAttack,
-    clearAllyAttackOrder,
-  } = useSquadOrders();
-  const { allyDirective, allyOrdersIssued } = useCombatStore((s) => ({
-    allyDirective: s.allyDirective,
-    allyOrdersIssued: s.allyOrdersIssued,
-  }));
+  const { requestCommand } = useDroneRoam();
+  const { canCommand } = useTutorialSquadGates();
+  const { allyMoveOrder, attackOrder } = useSquadOrders();
+  const allyDirective = useCombatStore((state) => state.allyDirective);
 
-  const moveStatus =
-    allyMoveOrder?.point
-      ? `MOVE → (${Math.round(allyMoveOrder.point.x)}, ${Math.round(allyMoveOrder.point.z)})`
-      : attackOrder?.mode === ALLY_ATTACK_MODE.FOCUS
-        ? `FOCUS ${attackOrder.targetId ? "enemy" : "seek"}`
+  const moveStatus = allyMoveOrder
+    ? `MOVE → (${Math.round(allyMoveOrder.point.x)}, ${Math.round(allyMoveOrder.point.z)})`
+    : attackOrder?.mode === ALLY_ATTACK_MODE.FOCUS
+      ? `FOCUS ${attackOrder.targetId ? "ENEMY" : "SEEK"}`
+      : attackOrder?.mode === ALLY_ATTACK_MODE.SEEK
+        ? "SEEK"
         : allyDirective === SQUAD_DIRECTIVE.ADVANCE
           ? "ADVANCE"
           : "HOLD";
@@ -56,20 +51,24 @@ export function DroneRoamOverlay() {
         </HudButton>
       </div>
       {isTouch && <DroneRoamTouchControls />}
-      {allyOrdersIssued && (
-        <div className="drone-command-buttons">
-          <HudButton
-            onClick={() => issueAllyMove({ x: 0, z: 200 })}
-          >
-            MOVE
-          </HudButton>
-          <HudButton
-            onClick={() => issueAllyAttack(undefined)}
-          >
-            ATTACK
-          </HudButton>
-        </div>
-      )}
+      <div className={styles.commandButtons}>
+        <HudButton
+          className={styles.commandButton}
+          active={Boolean(allyMoveOrder)}
+          disabled={!canCommand}
+          onClick={() => requestCommand("move")}
+        >
+          MOVE
+        </HudButton>
+        <HudButton
+          className={styles.commandButton}
+          active={Boolean(attackOrder) && !allyMoveOrder}
+          disabled={!canCommand}
+          onClick={() => requestCommand("attack")}
+        >
+          ATTACK
+        </HudButton>
+      </div>
     </>
   );
 }

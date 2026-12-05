@@ -98,7 +98,10 @@ export interface CombatStoreState {
   requestVehicleSwitch: (action: VehicleSwitchAction) => void;
   setPlayerCompanionId: (id: string | null) => void;
   onAllyDirectiveChange: (directive: SquadDirective) => void;
-  issueAllyAttack: (targetId?: string) => void;
+  issueAllyAttack: (
+    targetId?: string,
+    point?: { x: number; z: number },
+  ) => void;
   clearAllyAttackOrder: () => void;
   onAllyFormationChange: (formation: FormationType) => void;
   designateFire: (
@@ -194,6 +197,7 @@ export function createCombatStore() {
       set({
         fireDesignation: null,
         attackOrder: null,
+        allyMoveOrder: null,
         allyDirective: SQUAD_DIRECTIVE.HOLD,
         allyOrdersIssued: true,
         controlledUnitId: id,
@@ -223,35 +227,45 @@ export function createCombatStore() {
         allyDirective: directive,
         allyOrdersIssued: true,
         attackOrder: shouldClearAdvanceOrders ? null : state.attackOrder,
+        allyMoveOrder: shouldClearAdvanceOrders
+          ? null
+          : state.allyMoveOrder,
         fireDesignation: shouldClearAdvanceOrders
           ? null
           : state.fireDesignation,
       }));
     },
 
-    issueAllyAttack: (targetId?: string, point?: { x: number; z: number }) =>
+    issueAllyAttack: (targetId?: string, point?: { x: number; z: number }) => {
+      clearDesignationTimer();
       set({
         allyDirective: SQUAD_DIRECTIVE.ADVANCE,
         allyOrdersIssued: true,
+        allyMoveOrder: null,
+        fireDesignation: null,
         attackOrder: {
           mode: targetId ? ALLY_ATTACK_MODE.FOCUS : ALLY_ATTACK_MODE.SEEK,
           targetId,
           point,
           issuedAt: performance.now(),
         },
-      }),
+      });
+    },
 
     clearAllyAttackOrder: () => set({ attackOrder: null }),
-    issueAllyMove: (point: { x: number; z: number }) =>
+    issueAllyMove: (point: { x: number; z: number }) => {
+      clearDesignationTimer();
       set({
         allyDirective: SQUAD_DIRECTIVE.ADVANCE,
         allyOrdersIssued: true,
         attackOrder: null,
+        fireDesignation: null,
         allyMoveOrder: {
           point,
           issuedAt: performance.now(),
         },
-      }),
+      });
+    },
     clearAllyMoveOrder: () => set({ allyMoveOrder: null }),
 
     onAllyFormationChange: (formation) => set({ allyFormation: formation }),
@@ -377,6 +391,7 @@ export function createCombatStore() {
         allyDirective: SQUAD_DIRECTIVE.HOLD,
         allyOrdersIssued: false,
         attackOrder: null,
+        allyMoveOrder: null,
         fireDesignation: null,
         controlledUnitId: COMBAT_CONFIG.PLAYER_ID,
         vehicleSwitchRequest: null,

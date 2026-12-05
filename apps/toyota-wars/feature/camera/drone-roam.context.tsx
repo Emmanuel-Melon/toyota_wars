@@ -2,9 +2,11 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useMemo,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
 import { DRONE_ROAM_CONFIG } from "./camera.config";
@@ -17,10 +19,20 @@ type StreamFocus = {
   };
 };
 
+export type DroneCommandKind = "move" | "attack";
+
+export type DroneCommandRequest = {
+  kind: DroneCommandKind;
+  seq: number;
+};
+
 type DroneRoamContextValue = {
   state: DroneRoamState;
   input: DroneRoamInput;
   streamingFocus: StreamFocus;
+  commandRequest: DroneCommandRequest | null;
+  requestCommand: (kind: DroneCommandKind) => void;
+  clearCommandRequest: () => void;
   reset: (source: {
     readonly x: number;
     readonly z: number;
@@ -38,6 +50,9 @@ export function DroneRoamProvider({ children }: { children: ReactNode }) {
     heading: 0,
   });
   const inputRef = useRef<DroneRoamInput>({ forward: 0, strafe: 0, lift: 0 });
+  const commandSequenceRef = useRef(0);
+  const [commandRequest, setCommandRequest] =
+    useState<DroneCommandRequest | null>(null);
   const streamingFocus = useMemo<StreamFocus>(
     () => ({
       get position() {
@@ -46,6 +61,15 @@ export function DroneRoamProvider({ children }: { children: ReactNode }) {
     }),
     [],
   );
+
+  const requestCommand = useCallback((kind: DroneCommandKind) => {
+    commandSequenceRef.current += 1;
+    setCommandRequest({ kind, seq: commandSequenceRef.current });
+  }, []);
+
+  const clearCommandRequest = useCallback(() => {
+    setCommandRequest(null);
+  }, []);
 
   const reset = useMemo(
     () =>
@@ -71,9 +95,18 @@ export function DroneRoamProvider({ children }: { children: ReactNode }) {
       state: stateRef.current,
       input: inputRef.current,
       streamingFocus,
+      commandRequest,
+      requestCommand,
+      clearCommandRequest,
       reset,
     }),
-    [streamingFocus, reset],
+    [
+      streamingFocus,
+      commandRequest,
+      requestCommand,
+      clearCommandRequest,
+      reset,
+    ],
   );
 
   return (

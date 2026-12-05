@@ -109,6 +109,7 @@ export function useCombatTargeting() {
     useShallow((s) => ({
       fireDesignation: s.fireDesignation,
       attackOrder: s.attackOrder,
+      allyMoveOrder: s.allyMoveOrder,
       designateFire: s.designateFire,
       clearFireDesignation: s.clearFireDesignation,
       clearAllyAttackOrder: s.clearAllyAttackOrder,

@@ -64,6 +64,7 @@ export function AllyVehicles({ obstacles }: AllyVehiclesProps) {
       allyOrdersIssued,
       fireDesignation,
       attackOrder,
+      allyMoveOrder,
     ],
   );
 

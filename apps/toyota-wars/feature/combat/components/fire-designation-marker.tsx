@@ -18,6 +18,7 @@ export function FireDesignationMarker() {
     attackOrder?.mode === ALLY_ATTACK_MODE.FOCUS
       ? attackOrder.targetId
       : undefined;
+  const attackPoint = attackOrder?.point;
   const { registry } = useBattle();
   const arena = useArenaRuntime();
   const markerRef = useRef<THREE.Group>(null);
@@ -25,17 +26,18 @@ export function FireDesignationMarker() {
   useGameFrame(({ clock }) => {
     const marker = markerRef.current;
     const targetId = fireDesignation?.targetId ?? focusTargetId;
-    if (!marker || (!targetId && !fireDesignation)) return;
+    const point = fireDesignation?.point ?? attackPoint;
+    if (!marker || (!targetId && !point)) return;
     const tracked = targetId ? registry.get(targetId) : undefined;
-    if (!tracked && !fireDesignation) return;
-    const x = tracked?.position.x ?? fireDesignation?.point.x ?? 0;
-    const z = tracked?.position.z ?? fireDesignation?.point.z ?? 0;
+    if (!tracked && !point) return;
+    const x = tracked?.position.x ?? point?.x ?? 0;
+    const z = tracked?.position.z ?? point?.z ?? 0;
     const y = tracked?.position.y ?? arena.terrain.getHeight(x, z);
     marker.position.set(x, y, z);
     marker.scale.setScalar(1 + Math.sin(clock.elapsedTime * 4) * 0.05);
   }, "presentation");
 
-  if (!fireDesignation && !focusTargetId) return null;
+  if (!fireDesignation && !focusTargetId && !attackPoint) return null;
 
   return (
     <group ref={markerRef}>

@@ -2,7 +2,13 @@
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useGameFrame } from "@/render-loop";
-import { opposingTeam, type HealthMap, type Team } from "@toyota/combat";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
+import {
+  opposingTeam,
+  type HealthMap,
+  type PotentialTarget,
+  type Team,
+} from "@toyota/combat";
 import type { Obstacle } from "@/lib/movement/movement.types";
 import type { SquadDirectiveView } from "@toyota/missions";
 import { SQUAD_CONFIG } from "@/lib/squad/squad.config";
@@ -61,10 +67,12 @@ export function useSquadOrchestration({
   getPlayerAggro,
   controlledUnitId,
 }: UseSquadOrchestrationParams) {
+  const arena = useArenaRuntime();
   const targetPositionsRef = useRef<Map<string, THREE.Vector3>>(new Map());
   const targetIdsRef = useRef<Map<string, string>>(new Map());
   const contactsRef = useRef<Map<string, SquadContact>>(new Map());
   const squadOrdersRef = useRef<Map<string, SquadOrderContext>>(new Map());
+  const orderedTargetPositionRef = useRef(new THREE.Vector3());
   const tacticalElapsedMsRef = useRef(0);
 
   const tactics = useMemo(() => new EnemySquadTactics(), []);
@@ -205,6 +213,25 @@ export function useSquadOrchestration({
     const attackOrderActive =
       attackOrder !== null &&
       effectiveDirective !== SQUAD_DIRECTIVE.GENERAL_RETREAT;
+    let orchestrationTargets = perceivedTargets;
+    if (
+      team === "ally" &&
+      attackOrderActive &&
+      focusTargetId &&
+      attackOrder?.point &&
+      !perceivedTargets.some((target) => target.id === focusTargetId)
+    ) {
+      orderedTargetPositionRef.current.set(
+        attackOrder.point.x,
+        arena.terrain.getHeight(attackOrder.point.x, attackOrder.point.z),
+        attackOrder.point.z,
+      );
+      const orderedTarget: PotentialTarget = {
+        id: focusTargetId,
+        position: orderedTargetPositionRef.current,
+      };
+      orchestrationTargets = [...perceivedTargets, orderedTarget];
+    }
     const activeFireDesignation =
       attackOrderActive || effectiveDirective === SQUAD_DIRECTIVE.ADVANCE
         ? shared?.fireDesignation
@@ -215,7 +242,7 @@ export function useSquadOrchestration({
         : situational.priorityMemberIds;
 
     orchestrator.update(
-      perceivedTargets,
+      orchestrationTargets,
       health,
       loadouts,
       targetPositionsRef.current,

@@ -26,6 +26,7 @@ import { PlayerCamera } from "@/feature/camera";
 import { DroneRoamController } from "@/feature/camera/components/drone-roam-controller";
 import { DamageWarningBridge } from "@/feature/combat/components/damage-warning-bridge";
 import { PerfScope } from "@/feature/debug/components/perf-scope";
+import { AllyMoveMarker } from "@/feature/combat/components/ally-move-marker";
 import { FireDesignationMarker } from "@/feature/combat/components/fire-designation-marker";
 import { EnemyMarkerUpdater } from "@/feature/combat/components/enemy-marker";
 import { VehicleCollisionSystem } from "@/feature/combat/components/vehicle-collision-system";
@@ -90,6 +91,7 @@ export function SceneContent() {
       <WreckPickupSystem />
       <WreckMarkers />
       <FireDesignationMarker />
+      <AllyMoveMarker />
       <PerfScope id="OpponentVehicles">
         <OpponentVehicles />
       </PerfScope>

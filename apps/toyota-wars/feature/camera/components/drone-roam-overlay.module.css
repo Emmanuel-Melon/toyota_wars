@@ -115,3 +115,33 @@
   flex: none;
   pointer-events: auto;
 }
+
+.commandButtons {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 24px);
+  z-index: 8;
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  transform: translateX(-50%);
+  border: 1px solid rgb(var(--ui-primary-rgb) / 0.35);
+  background: rgb(var(--ui-panel-rgb) / 0.55);
+  box-shadow: 0 0 18px rgb(var(--ui-panel-rgb) / 0.6);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  pointer-events: auto;
+}
+
+.commandButton {
+  flex: none;
+  min-width: 92px;
+  min-height: 36px;
+}
+
+@media (pointer: coarse) {
+  .commandButtons {
+    bottom: calc(env(safe-area-inset-bottom) + 112px);
+  }
+}
+

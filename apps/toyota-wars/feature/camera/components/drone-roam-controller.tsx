@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
+import { useThree } from "@react-three/fiber";
 import { useArenaRuntime } from "@/store/arena/arena-selectors";
+import { useBattle } from "@/store/battle/battle-selectors";
 import { useCameraModeValue } from "@/store/camera-mode/camera-mode-selectors";
+import { useCombatStore } from "@/store/combat/combat-store-provider";
 import { usePlayerFrameRefs, usePlayerGates } from "@/store/player/player-selectors";
+import { useTutorialSquadGates } from "@/store/tutorial/tutorial-gates-selectors";
 import { useViewport } from "@/context/viewport-context";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { useGameFrame } from "@/render-loop";
@@ -18,11 +22,11 @@ import {
 } from "@/feature/controls/keyboard-bindings";
 import { DRONE_ROAM_CONFIG } from "../camera.config";
 import { isRoamMode } from "../camera.types";
+import {
+  resolveDroneCommand,
+  type DroneCommandIntent,
+} from "../drone-command";
 import { useDroneRoam } from "../drone-roam.context";
-import { useThree } from "@react-three/fiber";
-import * as THREE from "three";
-import { useBattle } from "@/store/battle/battle-selectors";
-import { projectWorldToScreen } from "@toyota/combat";
 
 const hasAny = (pressed: ReadonlySet<string>, keys: readonly string[]) =>
   keys.some((key) => pressed.has(key));
@@ -31,12 +35,24 @@ const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
 
 export function DroneRoamController() {
+  const { camera, size, gl } = useThree();
+  const { registry } = useBattle();
   const mode = useCameraModeValue();
   const { isTouch } = useViewport();
   const { playerBody: body, playerCommand: command } = usePlayerFrameRefs();
   const { paused, destroyed } = usePlayerGates();
   const arena = useArenaRuntime();
-  const { state, input, reset } = useDroneRoam();
+  const issueAllyMove = useCombatStore((store) => store.issueAllyMove);
+  const issueAllyAttack = useCombatStore((store) => store.issueAllyAttack);
+  const getHealth = useCombatStore((store) => store.getHealth);
+  const { canCommand, reportCommand } = useTutorialSquadGates();
+  const {
+    state,
+    input,
+    reset,
+    commandRequest,
+    clearCommandRequest,
+  } = useDroneRoam();
   const { phase } = useMissionFlow();
   const controlsLocked = paused || destroyed || phase !== "gameplay";
   const roamActive = isRoamMode(mode);
@@ -90,16 +106,94 @@ export function DroneRoamController() {
     };
   }, [controlsLocked, desktopRoam]);
 
+  const executeCommand = useCallback(
+    (intent: DroneCommandIntent, screenX: number, screenY: number) => {
+      if (!roamActive || controlsLocked || !canCommand) return;
+
+      const enemies = registry
+        .byTeam("enemy")
+        .filter((unit) => unit.kind === "tank" && getHealth(unit.id) > 0)
+        .map((unit) => ({ id: unit.id, position: unit.position }));
+
+      const resolved = resolveDroneCommand({
+        camera,
+        width: size.width,
+        height: size.height,
+        screenX,
+        screenY,
+        intent,
+        enemies,
+        terrain: arena.terrain,
+        bound: arena.bound,
+      });
+      if (!resolved) return;
+
+      if (resolved.kind === "target") {
+        issueAllyAttack(resolved.targetId, resolved.point);
+      } else {
+        issueAllyMove(resolved.point);
+      }
+      reportCommand();
+    },
+    [
+      arena.bound,
+      arena.terrain,
+      camera,
+      canCommand,
+      controlsLocked,
+      getHealth,
+      issueAllyAttack,
+      issueAllyMove,
+      registry,
+      reportCommand,
+      roamActive,
+      size.height,
+      size.width,
+    ],
+  );
+
   useEffect(() => {
     if (!roamActive || controlsLocked) return;
-    const gl = useThree().gl;
+    const canvas = gl.domElement;
+
     const handlePointerDown = (event: PointerEvent) => {
+      if (event.button !== 0) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
       event.preventDefault();
-      console.log("Drone roam pointerdown");
+      executeCommand(
+        "auto",
+        event.clientX - rect.left,
+        event.clientY - rect.top,
+      );
     };
-    gl.domElement.addEventListener("pointerdown", handlePointerDown);
-    return () => gl.domElement.removeEventListener("pointerdown", handlePointerDown);
-  }, [roamActive, controlsLocked, useThree]);
+
+    canvas.addEventListener("pointerdown", handlePointerDown);
+    return () => canvas.removeEventListener("pointerdown", handlePointerDown);
+  }, [controlsLocked, executeCommand, gl, roamActive]);
+
+  useEffect(() => {
+    if (!commandRequest) return;
+    if (!roamActive || controlsLocked) {
+      clearCommandRequest();
+      return;
+    }
+
+    executeCommand(
+      commandRequest.kind,
+      size.width / 2,
+      size.height / 2,
+    );
+    clearCommandRequest();
+  }, [
+    clearCommandRequest,
+    commandRequest,
+    controlsLocked,
+    executeCommand,
+    roamActive,
+    size.height,
+    size.width,
+  ]);
 
   useGameFrame((_, delta) => {
     if (!roamActive || controlsLocked) {
