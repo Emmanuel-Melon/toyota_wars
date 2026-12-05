@@ -39,6 +39,7 @@ import { useBattle, useProjectileSystem } from "@/store/battle/battle-selectors"
 import { kickRecoil } from "@/feature/vehciles/hooks/use-wreck-visual";
 import { FIRE_KEY_CODE } from "@/feature/controls/keyboard-bindings";
 import { useTutorialFireGate } from "@/store/tutorial/tutorial-gates-selectors";
+import { useRoamActive } from "@/store/camera-mode/camera-mode-selectors";
 
 export function PlayerWeapon() {
   const { playerWeapon } = usePlayerIdentity();
@@ -69,9 +70,11 @@ export function PlayerWeapon() {
   const projectiles = useProjectileSystem();
   const { registry } = useBattle();
   const { canFire, reportShot } = useTutorialFireGate();
+  const roamActive = useRoamActive();
   const controlsLockedRef = useRef(playerControlsLocked);
   const destroyedRef = useRef(destroyed);
   const weaponDisabledRef = useRef(playerDamageEffects.weaponDisabled);
+  const roamActiveRef = useRef(roamActive);
   const weapon = useRef(new Weapon(playerWeapon.cooldown));
   const bloom = useRef(new WeaponBloomSystem());
   const executor = useRef(
@@ -108,6 +111,11 @@ export function PlayerWeapon() {
     weaponDisabledRef.current = playerDamageEffects.weaponDisabled;
     if (playerDamageEffects.weaponDisabled) firingRef.current = false;
   }, [playerDamageEffects.weaponDisabled]);
+
+  useEffect(() => {
+    roamActiveRef.current = roamActive;
+    if (roamActive) firingRef.current = false;
+  }, [firingRef, roamActive]);
 
   useEffect(() => {
     weapon.current = new Weapon(playerWeapon.cooldown);
@@ -152,6 +160,7 @@ export function PlayerWeapon() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.code === FIRE_KEY_CODE) {
+        if (roamActiveRef.current) return;
         event.preventDefault();
         if (
           !canFire ||

@@ -79,33 +79,6 @@ export function DroneRoamController() {
     body.halt();
   }, [body, command, input, reset, roamActive]);
 
-  useEffect(() => {
-    if (!desktopRoam) return;
-    const keys = new Set<string>([
-      ...DRIVE_KEYS,
-      ...DRONE_UP_KEYS,
-      ...DRONE_DOWN_KEYS,
-    ]);
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (!isRoamMode(modeRef.current) || controlsLocked) return;
-      const key = event.key.toLowerCase();
-      if (keys.has(key)) {
-        event.preventDefault();
-        pressed.current.add(key);
-      }
-    };
-    const handleKeyUp = (event: KeyboardEvent) => {
-      pressed.current.delete(event.key.toLowerCase());
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("keyup", handleKeyUp);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("keyup", handleKeyUp);
-      pressed.current.clear();
-    };
-  }, [controlsLocked, desktopRoam]);
-
   const executeCommand = useCallback(
     (intent: DroneCommandIntent, screenX: number, screenY: number) => {
       if (!roamActive || controlsLocked || !canCommand) return;
@@ -151,6 +124,38 @@ export function DroneRoamController() {
       size.width,
     ],
   );
+
+  useEffect(() => {
+    if (!desktopRoam) return;
+    const keys = new Set<string>([
+      ...DRIVE_KEYS,
+      ...DRONE_UP_KEYS,
+      ...DRONE_DOWN_KEYS,
+    ]);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!isRoamMode(modeRef.current) || controlsLocked) return;
+      const key = event.key.toLowerCase();
+      if (keys.has(key)) {
+        event.preventDefault();
+        pressed.current.add(key);
+        return;
+      }
+      if (event.code === "Space" && !event.repeat) {
+        event.preventDefault();
+        executeCommand("auto", size.width / 2, size.height / 2);
+      }
+    };
+    const handleKeyUp = (event: KeyboardEvent) => {
+      pressed.current.delete(event.key.toLowerCase());
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+      pressed.current.clear();
+    };
+  }, [controlsLocked, desktopRoam, executeCommand, size.height, size.width]);
 
   useEffect(() => {
     if (!roamActive || controlsLocked) return;

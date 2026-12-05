@@ -11,9 +11,8 @@ import { HudButton, HudStatRow } from "@/feature/hud/components/hud-parts";
 import { nextCameraMode, type CameraMode } from "../camera.types";
 
 const MODE_LABELS: Record<CameraMode, string> = {
-  chase: "CHASE",
+  chase: "DRIVE",
   drone: "DRONE",
-  "drone-roam": "ROAM",
 };
 
 export function CameraModeControl() {
@@ -52,7 +51,7 @@ export function CameraModeControl() {
               ? "Camera controls are locked during the sequence."
               : radarOnline
                 ? desktopRoam
-                  ? "Cycle camera mode (V). In roam: WASD move, Q/E altitude."
+                  ? "Cycle camera mode (V). Drone: WASD move, Q/E altitude, Space/click command."
                   : "Toggle camera mode"
                 : "Radar offline; drone camera unavailable."
           }

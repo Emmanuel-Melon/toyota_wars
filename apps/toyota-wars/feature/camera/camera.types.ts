@@ -1,4 +1,4 @@
-export type CameraMode = "chase" | "drone" | "drone-roam";
+export type CameraMode = "chase" | "drone";
 
 export type DroneRoamState = {
   x: number;
@@ -13,11 +13,7 @@ export type DroneRoamInput = {
   lift: number;
 };
 
-const CAMERA_MODE_ORDER: readonly CameraMode[] = [
-  "chase",
-  "drone",
-  "drone-roam",
-];
+const CAMERA_MODE_ORDER: readonly CameraMode[] = ["chase", "drone"];
 
 export function nextCameraMode(mode: CameraMode): CameraMode {
   const index = CAMERA_MODE_ORDER.indexOf(mode);
@@ -25,11 +21,11 @@ export function nextCameraMode(mode: CameraMode): CameraMode {
 }
 
 export function isDroneMode(mode: CameraMode): boolean {
-  return mode === "drone" || mode === "drone-roam";
+  return mode === "drone";
 }
 
 export function isRoamMode(mode: CameraMode): boolean {
-  return mode === "drone-roam";
+  return mode === "drone";
 }
 
 export type CameraPoseInput = {

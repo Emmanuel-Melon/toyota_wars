@@ -40,8 +40,11 @@ export function DroneRoamOverlay() {
       </div>
       <div className={styles.crosshair} aria-hidden="true" />
       <div className={styles.status}>
-        <span className={styles.label}>RECON DRONE · ROAM</span>
+        <span className={styles.label}>RECON DRONE</span>
         <span className={styles.label}> {moveStatus}</span>
+        {!isTouch && (
+          <span className={styles.label}>SPACE / CLICK COMMAND</span>
+        )}
         <HudButton
           className={styles.exitButton}
           shortcut="V"

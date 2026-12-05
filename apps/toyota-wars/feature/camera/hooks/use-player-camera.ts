@@ -18,14 +18,11 @@ import {
   computeCameraFov,
   computeCameraPosition,
   computeCameraTarget,
-  computeDroneFov,
-  computeDronePosition,
   computeDroneRoamFov,
   computeDroneRoamPosition,
   computeDroneRoamTarget,
-  computeDroneTarget,
 } from "../camera.pose";
-import { isDroneMode, isRoamMode, type CameraPoseInput } from "../camera.types";
+import { isDroneMode, type CameraPoseInput } from "../camera.types";
 import { useDroneRoam } from "../drone-roam.context";
 
 export function usePlayerCamera() {
@@ -156,16 +153,13 @@ export function usePlayerCamera() {
     }
 
     // ── 2. Compute desired pose (mode-dependent) ──────────────────────
-    if (isRoamMode(mode)) {
+    if (isDroneMode(mode)) {
       computeDroneRoamPosition(
         roamState,
         arena.terrain,
         desiredPosition.current,
       );
       computeDroneRoamTarget(roamState, arena.terrain, desiredTarget.current);
-    } else if (isDroneMode(mode)) {
-      computeDronePosition(currentPose, arena.terrain, desiredPosition.current);
-      computeDroneTarget(currentPose, desiredTarget.current);
     } else {
       computeCameraPosition(
         currentPose,
@@ -194,11 +188,9 @@ export function usePlayerCamera() {
     }
 
     // ── 4. FOV — also damped so mode transitions are smooth ───────────
-    const targetFov = isRoamMode(mode)
+    const targetFov = isDroneMode(mode)
       ? computeDroneRoamFov()
-      : isDroneMode(mode)
-        ? computeDroneFov(isPortrait)
-        : computeCameraFov(currentPose.visionPenalty, isPortrait);
+      : computeCameraFov(currentPose.visionPenalty, isPortrait);
 
     if (Math.abs(camera.fov - targetFov) > 0.01) {
       const alpha = 1 - Math.exp(-PLAYER_CAMERA_CONFIG.fovDamping * delta);
