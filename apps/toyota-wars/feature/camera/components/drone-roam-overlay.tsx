@@ -1,13 +1,18 @@
 "use client";
 
+import { useState } from "react";
 import { useCameraModeActions } from "@/store/camera-mode/camera-mode-selectors";
 import { useViewport } from "@/context/viewport-context";
 import { useSquadOrders } from "@/store/combat/combat-selectors";
 import { useCombatStore } from "@/store/combat/combat-store-provider";
 import { useTutorialSquadGates } from "@/store/tutorial/tutorial-gates-selectors";
-import { SQUAD_DIRECTIVE } from "@/lib/squad/squad.types";
-import { ALLY_ATTACK_MODE } from "@/lib/squad/squad.types";
-import { HudButton } from "@/feature/hud/components/hud-parts";
+import {
+  ALLY_ATTACK_MODE,
+  FIRE_DESIGNATION_GROUP,
+  SQUAD_DIRECTIVE,
+} from "@/lib/squad/squad.types";
+import { SquadControls } from "@/feature/combat/components/squad-controls";
+import { HudButton, HudPanel } from "@/feature/hud/components/hud-parts";
 import { useDroneRoam } from "../drone-roam.context";
 import { DroneRoamTouchControls } from "./drone-roam-touch-controls";
 import styles from "./drone-roam-overlay.module.css";
@@ -17,18 +22,27 @@ export function DroneRoamOverlay() {
   const { isTouch } = useViewport();
   const { requestCommand } = useDroneRoam();
   const { canCommand } = useTutorialSquadGates();
-  const { allyMoveOrder, attackOrder } = useSquadOrders();
+  const { allyMoveOrder, attackOrder, fireDesignation } = useSquadOrders();
   const allyDirective = useCombatStore((state) => state.allyDirective);
+  const [squadOpen, setSquadOpen] = useState(false);
 
-  const moveStatus = allyMoveOrder
-    ? `MOVE → (${Math.round(allyMoveOrder.point.x)}, ${Math.round(allyMoveOrder.point.z)})`
-    : attackOrder?.mode === ALLY_ATTACK_MODE.FOCUS
-      ? `FOCUS ${attackOrder.targetId ? "ENEMY" : "SEEK"}`
-      : attackOrder?.mode === ALLY_ATTACK_MODE.SEEK
-        ? "SEEK"
-        : allyDirective === SQUAD_DIRECTIVE.ADVANCE
-          ? "ADVANCE"
-          : "HOLD";
+  const type63Mission =
+    fireDesignation?.group === FIRE_DESIGNATION_GROUP.TYPE63
+      ? fireDesignation
+      : null;
+  const moveStatus = type63Mission
+    ? type63Mission.targetId
+      ? "T63 FIRE → TARGET"
+      : `T63 FIRE → (${Math.round(type63Mission.point.x)}, ${Math.round(type63Mission.point.z)})`
+    : allyMoveOrder
+      ? `MOVE → (${Math.round(allyMoveOrder.point.x)}, ${Math.round(allyMoveOrder.point.z)})`
+      : attackOrder?.mode === ALLY_ATTACK_MODE.FOCUS
+        ? `FOCUS ${attackOrder.targetId ? "ENEMY" : "SEEK"}`
+        : attackOrder?.mode === ALLY_ATTACK_MODE.SEEK
+          ? "SEEK"
+          : allyDirective === SQUAD_DIRECTIVE.ADVANCE
+            ? "ADVANCE"
+            : "HOLD";
 
   return (
     <>
@@ -53,7 +67,36 @@ export function DroneRoamOverlay() {
           EXIT
         </HudButton>
       </div>
+      {!isTouch && (
+        <HudPanel
+          className={`${styles.squadPanel} pointer-events-auto`}
+          aria-label="Squad controls"
+        >
+          <span className={styles.squadTitle}>SQUAD CONTROLS</span>
+          <SquadControls />
+        </HudPanel>
+      )}
       {isTouch && <DroneRoamTouchControls />}
+      {isTouch && squadOpen && (
+        <div
+          className={styles.squadSheet}
+          role="dialog"
+          aria-label="Squad controls"
+        >
+          <div className={styles.squadSheetHeader}>
+            <span>SQUAD CONTROLS</span>
+            <HudButton
+              className={styles.squadClose}
+              onClick={() => setSquadOpen(false)}
+            >
+              CLOSE
+            </HudButton>
+          </div>
+          <div className={styles.squadSheetBody}>
+            <SquadControls />
+          </div>
+        </div>
+      )}
       <div className={styles.commandButtons}>
         <HudButton
           className={styles.commandButton}
@@ -71,6 +114,24 @@ export function DroneRoamOverlay() {
         >
           ATTACK
         </HudButton>
+        <HudButton
+          className={styles.commandButton}
+          active={Boolean(type63Mission)}
+          disabled={!canCommand}
+          onClick={() => requestCommand("type63")}
+        >
+          T63 FIRE
+        </HudButton>
+        {isTouch && (
+          <HudButton
+            className={styles.commandButton}
+            active={squadOpen}
+            aria-expanded={squadOpen}
+            onClick={() => setSquadOpen((open) => !open)}
+          >
+            SQUAD
+          </HudButton>
+        )}
       </div>
     </>
   );

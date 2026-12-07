@@ -8,9 +8,7 @@ import { isRoamMode } from "@/feature/camera/camera.types";
 import { CombatTelemetry } from "@/feature/combat/components/combat-telemetry";
 import { DangerVignette } from "@/feature/combat/components/danger-vignette";
 import { DamageIndicatorHud } from "@/feature/combat/components/damage-indicator-hud";
-import { FormationControls } from "@/feature/combat/components/formation-controls";
 import { PlayerHealthBar } from "@/feature/combat/components/player-health-bar";
-import { TacticalControls } from "@/feature/combat/components/tactical-controls";
 import type { GameState } from "@/feature/game/game.types";
 import { TacticalDrawer } from "@/feature/game/components/tactical-drawer";
 import { MissionMinimap } from "@/feature/missions/components/mission-minimap";
@@ -18,10 +16,7 @@ import { SceneReticle } from "@/feature/scene/components/scene-reticle";
 import { Speedometer } from "@/feature/vehciles/components/speedometer";
 import { VehicleStatusPanel } from "@/feature/vehciles/components/vehicle-status-panel";
 import layout from "@/feature/hud/components/hud-layout.module.css";
-import {
-  CollapsibleHudPanel,
-  HudPanel,
-} from "@/feature/hud/components/hud-parts";
+import { HudPanel } from "@/feature/hud/components/hud-parts";
 
 type Props = { game: GameState; shellRef: RefObject<HTMLElement | null> };
 
@@ -61,20 +56,6 @@ export function PlayingHud({ game, shellRef }: Props) {
           >
             <CombatTelemetry />
           </HudPanel>
-          <CollapsibleHudPanel
-            title="FORMATION"
-            className={`${layout.desktopFormationPanel} pointer-events-auto`}
-            aria-label="Formation controls"
-          >
-            <FormationControls hideLabel />
-          </CollapsibleHudPanel>
-          <CollapsibleHudPanel
-            title="SQUAD ORDERS"
-            className={`${layout.desktopOrdersPanel} pointer-events-auto`}
-            aria-label="Squad controls"
-          >
-            <TacticalControls />
-          </CollapsibleHudPanel>
           <PlayerHealthBar />
           <VehicleStatusPanel />
         </>

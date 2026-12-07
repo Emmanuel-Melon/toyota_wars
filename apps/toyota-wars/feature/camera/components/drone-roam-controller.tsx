@@ -10,6 +10,7 @@ import { usePlayerFrameRefs, usePlayerGates } from "@/store/player/player-select
 import { useTutorialSquadGates } from "@/store/tutorial/tutorial-gates-selectors";
 import { useViewport } from "@/context/viewport-context";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
+import { FIRE_DESIGNATION_GROUP } from "@/lib/squad/squad.types";
 import { useGameFrame } from "@/render-loop";
 import {
   BACKWARD_KEYS,
@@ -44,6 +45,7 @@ export function DroneRoamController() {
   const arena = useArenaRuntime();
   const issueAllyMove = useCombatStore((store) => store.issueAllyMove);
   const issueAllyAttack = useCombatStore((store) => store.issueAllyAttack);
+  const designateFire = useCombatStore((store) => store.designateFire);
   const getHealth = useCombatStore((store) => store.getHealth);
   const { canCommand, reportCommand } = useTutorialSquadGates();
   const {
@@ -101,7 +103,13 @@ export function DroneRoamController() {
       });
       if (!resolved) return;
 
-      if (resolved.kind === "target") {
+      if (intent === "type63") {
+        designateFire(
+          FIRE_DESIGNATION_GROUP.TYPE63,
+          resolved.point,
+          resolved.kind === "target" ? resolved.targetId : undefined,
+        );
+      } else if (resolved.kind === "target") {
         issueAllyAttack(resolved.targetId, resolved.point);
       } else {
         issueAllyMove(resolved.point);
@@ -114,6 +122,7 @@ export function DroneRoamController() {
       camera,
       canCommand,
       controlsLocked,
+      designateFire,
       getHealth,
       issueAllyAttack,
       issueAllyMove,

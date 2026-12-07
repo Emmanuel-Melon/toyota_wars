@@ -19,7 +19,7 @@ type StreamFocus = {
   };
 };
 
-export type DroneCommandKind = "move" | "attack";
+export type DroneCommandKind = "move" | "attack" | "type63";
 
 export type DroneCommandRequest = {
   kind: DroneCommandKind;

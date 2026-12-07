@@ -5,7 +5,7 @@ import {
 } from "@toyota/combat";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
 
-export type DroneCommandIntent = "auto" | "move" | "attack";
+export type DroneCommandIntent = "auto" | "move" | "attack" | "type63";
 
 export type DroneCommandEnemy = {
   id: string;
