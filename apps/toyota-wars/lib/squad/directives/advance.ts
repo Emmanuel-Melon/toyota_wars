@@ -6,12 +6,13 @@ export const advanceDirective: DirectiveStrategy = {
   assign(ctx) {
     const out: DirectiveAssignments = new Map();
     assignArtilleryRear(ctx, out);
+    const pressing = ctx.pressPosture === true;
     assignGroup(
       out,
       ctx.directCombatants,
       (i) => (i < ctx.heavyDirect.length ? "vanguard" : "suppress"),
-      "wedge",
-      ctx.spacing,
+      pressing ? "line" : "wedge",
+      pressing ? ctx.spacing * 1.5 : ctx.spacing,
     );
     return out;
   },

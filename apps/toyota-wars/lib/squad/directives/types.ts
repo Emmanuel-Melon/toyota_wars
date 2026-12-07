@@ -20,6 +20,7 @@ export type DirectiveContext = {
   /** ZU-23 + DShK, sorted by mobility descending. */
   directCombatants: SquadMemberTelemetry[];
   spacing: number;
+  pressPosture?: boolean;
 };
 
 export interface DirectiveStrategy {

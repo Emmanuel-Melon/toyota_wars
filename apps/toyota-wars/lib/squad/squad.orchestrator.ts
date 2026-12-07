@@ -15,7 +15,12 @@ import type {
   SquadOrderContext,
 } from "./squad.types";
 import { SquadManager } from "./squad.core";
-import { MESO_CONFIG, MesoEvaluator } from "@toyota/ai";
+import {
+  FIRETEAM_TACTIC,
+  MESO_CONFIG,
+  MesoEvaluator,
+  type MemberAssignment,
+} from "@toyota/ai";
 import {
   DEFAULT_VEHICLE_LOADOUT,
   VEHICLE_PLATFORMS,
@@ -38,6 +43,10 @@ export interface SquadTickState {
   priorityMemberIds?: ReadonlySet<string>;
   excludedTargetIdForNonPriority?: string;
   retreatAllowed: boolean;
+  effectiveStrengthRatio?: number;
+  pressPosture?: boolean;
+  splitAllowed?: boolean;
+  referencePoint?: Vec2 | null;
 }
 
 type AllocateTargetsFn = (
@@ -51,6 +60,8 @@ export class SquadOrchestrator {
   private readonly tacticalManager = new SquadManager();
   private readonly mesoEvaluator = new MesoEvaluator();
   private readonly retreatingUnits = new Set<string>();
+  private previousAssignments: MemberAssignment[] = [];
+  private previousTactic: string | undefined;
 
   constructor(
     private readonly registry: UnitRegistry,
@@ -61,6 +72,11 @@ export class SquadOrchestrator {
   public reportUnitRetreating(unitId: string, isRetreating: boolean): void {
     if (isRetreating) this.retreatingUnits.add(unitId);
     else this.retreatingUnits.delete(unitId);
+  }
+
+  public clearSplitMemory(): void {
+    this.previousAssignments = [];
+    this.previousTactic = undefined;
   }
 
   public update(
@@ -94,7 +110,13 @@ export class SquadOrchestrator {
       aiUnits,
       enemyTargets,
       state.directive,
+      state.effectiveStrengthRatio,
+      state,
     );
+
+    const pressPosture =
+      state.pressPosture === true ||
+      mesoResult.fireteamTactic === FIRETEAM_TACTIC.PRESS;
 
     const orders = this.tacticalManager.evaluateSquad({
       members: telemetry,
@@ -117,10 +139,23 @@ export class SquadOrchestrator {
       forcedIntent: state.forcedIntent,
       attackOrder: state.attackOrder,
       retreatAllowed: state.retreatAllowed,
+      pressPosture,
     });
 
     squadOrders.clear();
     for (const [id, order] of orders) squadOrders.set(id, order);
+
+    if (
+      mesoResult.fireteamTactic === FIRETEAM_TACTIC.SPLIT_FIRE &&
+      mesoResult.assignments
+    ) {
+      this.previousAssignments = mesoResult.assignments;
+      this.previousTactic = mesoResult.fireteamTactic;
+    } else if (!state.splitAllowed || pressPosture) {
+      this.clearSplitMemory();
+    } else {
+      this.previousTactic = mesoResult.fireteamTactic;
+    }
   }
 
   private allocate(
@@ -169,15 +204,24 @@ export class SquadOrchestrator {
     return aiUnits.map((unit) => {
       const raw = healthMap[unit.id] ?? COMBAT_CONFIG.MAX_HEALTH;
       const loadout = loadouts[unit.id] ?? DEFAULT_VEHICLE_LOADOUT;
+      const weapon = WEAPONS[loadout.weapon];
+      const platform = VEHICLE_PLATFORMS[loadout.platform];
       return {
         id: unit.id,
         health: Math.max(0, raw / COMBAT_CONFIG.MAX_HEALTH),
-        vehicle: VEHICLE_PLATFORMS[loadout.platform],
-        weapon: WEAPONS[loadout.weapon],
+        vehicle: platform,
+        weapon,
         isRetreating: this.retreatingUnits.has(unit.id),
         position: { x: unit.position.x, y: unit.position.z },
+        canManeuver: loadout.weapon !== "type63",
+        fireRange: weapon.engagementRange,
+        maneuverAptitude: Math.min(1, (platform.mobility ?? 0.5) + 0.2),
       };
     });
+  }
+
+  public getLastSplitAssignments(): MemberAssignment[] {
+    return this.previousAssignments;
   }
 
   private evaluateMeso(
@@ -185,6 +229,8 @@ export class SquadOrchestrator {
     aiUnits: ReturnType<UnitRegistry["aiByTeam"]>,
     enemyTargets: readonly PotentialTarget[],
     directive: SquadDirective,
+    effectiveStrengthRatio?: number,
+    state?: SquadTickState,
   ) {
     const avgHealth =
       telemetry.reduce((s, m) => s + m.health, 0) /
@@ -202,6 +248,14 @@ export class SquadOrchestrator {
       if (nearby) localEnemiesCount += 1;
     }
 
+    const enemies =
+      state?.splitAllowed && enemyTargets.length > 0
+        ? enemyTargets.map((t) => ({ x: t.position.x, y: t.position.z }))
+        : undefined;
+    const referencePoint =
+      state?.splitAllowed && state.referencePoint
+        ? { x: state.referencePoint.x, y: state.referencePoint.z }
+        : undefined;
     return this.mesoEvaluator.evaluateTacticalAdaptation({
       fireteamId: `${this.team}-main-fireteam`,
       macroDirective: directive,
@@ -210,6 +264,15 @@ export class SquadOrchestrator {
       localAlliesCount: telemetry.length,
       localEnemiesCount,
       closestEnemyDistance: closestEnemyDist,
+      effectiveStrengthRatio,
+      splitAllowed: state?.splitAllowed === true,
+      enemies,
+      referencePoint,
+      now: state?.splitAllowed ? performance.now() : undefined,
+      previousAssignments:
+        state?.splitAllowed && this.previousAssignments.length > 0
+          ? this.previousAssignments
+          : undefined,
     });
   }
 }

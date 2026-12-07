@@ -12,9 +12,13 @@ export class ChaseWithAvoidanceAction extends BTNode<AgentContext> {
     if (!ctx.targetPosition) return NodeState.FAILURE;
 
     const isObjective = ctx.squadOrder.targetIsObjective;
+    const pressing = ctx.squadOrder.pressPosture === true;
+    const standoff = this.standoff ?? engagementRanges(ctx).standoff;
     const stopDistance = isObjective
       ? (ctx.squadOrder.targetStopDistance ?? 0)
-      : (this.standoff ?? engagementRanges(ctx).standoff);
+      : pressing
+        ? Math.min(standoff, ctx.config.fireRange * 0.65)
+        : standoff;
 
     ctx.decision.movement = {
       type: AgentMovementOrders.MoveTo,

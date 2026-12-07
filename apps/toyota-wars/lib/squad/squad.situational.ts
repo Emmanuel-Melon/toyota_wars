@@ -19,6 +19,7 @@ export type SquadSituational = {
   strengthRatio: number;
   effectiveStrengthRatio: number;
   retreatAllowed: boolean;
+  pressPosture: boolean;
   nearestThreatDist: number;
   threatPoint: Vec2 | null;
   priorityMemberIds: ReadonlySet<string>;
@@ -114,6 +115,12 @@ export function computeSquadSituational(
   const effectiveStrengthRatio =
     localEnemyStrength > 0 ? localAllyStrength / localEnemyStrength : Infinity;
   const retreatAllowed = team !== "enemy" || effectiveStrengthRatio < 1;
+  const pressPosture =
+    team === "ally" &&
+    (effectiveStrengthRatio >= SQUAD_CONFIG.allyEngagement.pressEffectiveRatio ||
+      strengthRatio >= SQUAD_CONFIG.allyEngagement.pressCountRatio) &&
+    localEnemies > 0 &&
+    localEnemies <= SQUAD_CONFIG.allyEngagement.pressMaxLocalEnemies;
 
   // ── Nearest threat ──────────────────────────────────────────────────
   let nearestThreatDist = Infinity;
@@ -225,6 +232,7 @@ export function computeSquadSituational(
     strengthRatio,
     effectiveStrengthRatio,
     retreatAllowed,
+    pressPosture,
     nearestThreatDist,
     threatPoint,
     priorityMemberIds,

@@ -22,10 +22,16 @@ export class StandoffCombatAction extends BTNode<AgentContext> {
       standoff,
       retreat: retreatRange,
     } = engagementRanges(ctx);
+    const pressing = ctx.squadOrder.pressPosture === true;
+    const pressDistance = fireRange * 0.75;
     const fightingDistance =
-      this.fightingDistance ?? Math.min(ctx.config.fightingDistance, standoff);
+      this.fightingDistance ??
+      (pressing
+        ? pressDistance
+        : Math.min(ctx.config.fightingDistance, standoff));
     const retreatDistance =
-      this.retreatDistance ?? Math.max(retreatRange, fireRange * 0.5);
+      this.retreatDistance ??
+      (pressing ? pressDistance : Math.max(retreatRange, fireRange * 0.5));
     const approachSpeed = this.approachSpeed ?? ctx.config.chaseSpeed;
     const isObjective = ctx.squadOrder.targetIsObjective;
     const distance = distanceXZ(ctx.position, ctx.targetPosition);
@@ -51,7 +57,7 @@ export class StandoffCombatAction extends BTNode<AgentContext> {
       return NodeState.RUNNING;
     }
 
-    if (distance >= retreatDistance) {
+    if (pressing || distance >= retreatDistance) {
       ctx.decision.movement = {
         type: AgentMovementOrders.Face,
         point: ctx.targetPosition,

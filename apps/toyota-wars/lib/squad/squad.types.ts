@@ -107,6 +107,7 @@ export interface SquadOrderContext {
   attackOrder?: AllyAttackOrder | null;
   retreatingRatio: number;
   retreatAllowed: boolean;
+  pressPosture?: boolean;
 }
 
 export interface SquadMemberTelemetry {
@@ -116,4 +117,7 @@ export interface SquadMemberTelemetry {
   weapon: WeaponConfig;
   isRetreating: boolean;
   position: Point2D;
+  canManeuver?: boolean;
+  fireRange?: number;
+  maneuverAptitude?: number;
 }

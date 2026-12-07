@@ -52,6 +52,7 @@ export interface AgentSquadOrder {
   fireDesignation?: AgentFireDesignation | null;
   attackOrder?: AgentAttackOrder | null;
   retreatAllowed: boolean;
+  pressPosture?: boolean;
 }
 
 export interface AgentVehicle {

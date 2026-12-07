@@ -18,8 +18,9 @@ export function partitionByWeapon(members: SquadMemberTelemetry[]) {
 export function buildDirectiveContext(
   members: SquadMemberTelemetry[],
   spacing: number,
+  pressPosture = false,
 ): DirectiveContext {
-  return { members, spacing, ...partitionByWeapon(members) };
+  return { members, spacing, pressPosture, ...partitionByWeapon(members) };
 }
 
 /** Assign a contiguous group to a formation, picking the head as sub-leader. */

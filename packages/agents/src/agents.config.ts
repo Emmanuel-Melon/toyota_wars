@@ -53,6 +53,8 @@ export const AgentFireteamTactic = {
   FlankHook: "flankHook",
   CounterAmbush: "counterAmbush",
   BoundingRetreat: "boundingRetreat",
+  Press: "press",
+  SplitFire: "splitFire",
 } as const;
 
 export type AgentFireteamTacticType =

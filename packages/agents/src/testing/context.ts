@@ -82,6 +82,7 @@ export function createTestContext(
       targetPosition: null,
       rallyPoint: { x: 0, y: 0 },
       retreatAllowed: true,
+      pressPosture: false,
     },
     damagedNeighborsCount: 0,
     retreatingNeighborsCount: 0,

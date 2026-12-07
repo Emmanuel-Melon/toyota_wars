@@ -25,6 +25,7 @@ export interface EvaluateSquadParams {
   forcedIntent?: AgentIntentId;
   attackOrder?: AllyAttackOrder | null;
   retreatAllowed: boolean;
+  pressPosture?: boolean;
   spacing?: number;
 }
 
@@ -37,7 +38,7 @@ export class SquadManager {
 
     const directive = this.resolveDirective(params);
     const assignments = getDirectiveStrategy(directive).assign(
-      buildDirectiveContext(members, spacing),
+      buildDirectiveContext(members, spacing, params.pressPosture),
     );
 
     const retreatingRatio =
@@ -65,6 +66,7 @@ export class SquadManager {
         attackOrder: params.attackOrder,
         retreatingRatio,
         retreatAllowed: params.retreatAllowed,
+        pressPosture: params.pressPosture,
       });
     }
     return results;

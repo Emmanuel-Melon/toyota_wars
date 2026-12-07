@@ -17,6 +17,11 @@ export const SQUAD_CONFIG = {
   designateVehicleSnapRadius: 7,
   designateDurationMs: 8000,
   designatedFireRangeMultiplier: 3,
+  allyEngagement: {
+    pressEffectiveRatio: 1.3,
+    pressCountRatio: 1.5,
+    pressMaxLocalEnemies: 4,
+  },
   enemyTactics: {
     intervalMs: 400,
     groupRadius: 65,

@@ -37,6 +37,7 @@ import {
 import { AgentIntent } from "@toyota/agents";
 import type { VehicleLoadout } from "@/lib/vehicles/vehicle.types";
 import type { SquadShared } from "../../squad/components/squad-vehicles";
+import { applyAllySplitAssignments } from "@/lib/squad/squad.ally-assignments";
 
 const RALLY_POINT = new THREE.Vector3();
 
@@ -241,6 +242,24 @@ export function useSquadOrchestration({
         ? new Set(units.map((unit) => unit.id))
         : situational.priorityMemberIds;
 
+    const moveOrderActive = Boolean(moveOrder && !attackOrder);
+    const pressActive = team === "ally" && situational.pressPosture === true;
+    const splitAllowed =
+      team === "ally" &&
+      effectiveDirective === SQUAD_DIRECTIVE.ADVANCE &&
+      !holdingPosition &&
+      !moveOrderActive &&
+      !attackOrderActive &&
+      !pressActive &&
+      shared?.holdFormation !== true;
+    const controlledPos = registry.get(controlledUnitId)?.position ?? null;
+    const referencePoint =
+      team === "ally" && splitAllowed
+        ? controlledPos
+          ? { x: controlledPos.x, z: controlledPos.z }
+          : { x: situational.squadCenter.x, z: situational.squadCenter.z }
+        : null;
+
     orchestrator.update(
       orchestrationTargets,
       health,
@@ -270,8 +289,21 @@ export function useSquadOrchestration({
         priorityMemberIds: allyAttackPriorityIds,
         excludedTargetIdForNonPriority:
           team === "enemy" ? controlledUnitId : undefined,
+        effectiveStrengthRatio: situational.effectiveStrengthRatio,
+        pressPosture: team === "ally" ? situational.pressPosture : false,
+        splitAllowed,
+        referencePoint,
       },
     );
+
+    if (team === "ally" && splitAllowed) {
+      const assignments = orchestrator.getLastSplitAssignments();
+      if (assignments.length > 0) {
+        applyAllySplitAssignments(squadOrdersRef.current, assignments);
+      }
+    } else if (team === "ally") {
+      orchestrator.clearSplitMemory();
+    }
 
     if (team === "enemy" && !shared?.holdFormation) {
       tactics.apply(squadOrdersRef.current);
