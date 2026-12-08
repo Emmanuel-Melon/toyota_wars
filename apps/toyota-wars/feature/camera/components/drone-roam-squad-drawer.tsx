@@ -22,7 +22,9 @@ export function DroneRoamSquadDrawer({
         className={`pointer-events-auto fixed top-16 right-4 z-20 flex flex-col gap-2 ${styles.squadPanel}`}
         aria-label="Squad controls"
       >
-        <span className={`text-xs font-semibold tracking-wider uppercase ${styles.squadTitle}`}>
+        <span
+          className={`text-xs font-semibold tracking-wider uppercase ${styles.squadTitle}`}
+        >
           SQUAD CONTROLS
         </span>
         <SquadControls />

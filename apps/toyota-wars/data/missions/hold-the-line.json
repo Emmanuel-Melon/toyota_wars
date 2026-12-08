@@ -6,9 +6,7 @@
   "briefing": "At dawn, two allied tanks are joining you. Enemy forces are pushing through in waves. Stay alive until reinforcements arrive, and try to bring your allies home.",
   "difficulty": 2,
   "timeOfDay": "dawn",
-  "requires": [
-    "first-contact"
-  ],
+  "requires": ["first-contact"],
   "arena": {
     "seed": 2002,
     "size": 2000,
@@ -265,8 +263,6 @@
   ],
   "rewards": {
     "xp": 200,
-    "unlocks": [
-      "cut-the-head"
-    ]
+    "unlocks": ["cut-the-head"]
   }
 }

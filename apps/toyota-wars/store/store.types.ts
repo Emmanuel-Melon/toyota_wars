@@ -36,9 +36,7 @@ export type RunnerStoreFactory<
   TRunner extends RunnerAdapter<TSnapshot>,
   TSnapshot extends object,
   TActions extends StoreActions = {},
-> = (
-  runner: TRunner,
-) => RunnerStoreApi<TRunner, TSnapshot, TActions>;
+> = (runner: TRunner) => RunnerStoreApi<TRunner, TSnapshot, TActions>;
 
 /** Props shared by runner store providers */
 export interface RunnerStoreProviderProps<

@@ -219,9 +219,7 @@
       "type": "arrive",
       "params": {
         "squadId": "vip",
-        "escortSquadIds": [
-          "escort"
-        ]
+        "escortSquadIds": ["escort"]
       }
     },
     {

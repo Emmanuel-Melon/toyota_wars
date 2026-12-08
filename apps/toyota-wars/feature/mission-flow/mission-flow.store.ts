@@ -273,7 +273,8 @@ export class MissionFlowRunner {
     if (step.type === "cutscene") {
       if (step.dialogue && step.dialogue.length > 0) {
         return step.dialogue.reduce(
-          (total, line) => total + (line.durationMs ?? DEFAULT_DIALOGUE_LINE_MS),
+          (total, line) =>
+            total + (line.durationMs ?? DEFAULT_DIALOGUE_LINE_MS),
           0,
         );
       }
@@ -300,7 +301,10 @@ export class MissionFlowRunner {
       cursor += duration;
     }
     const last = step.dialogue[step.dialogue.length - 1];
-    return { speaker: last?.speaker ?? null, caption: last?.text ?? step.caption };
+    return {
+      speaker: last?.speaker ?? null,
+      caption: last?.text ?? step.caption,
+    };
   }
 
   private createSnapshot(): FlowSnapshot {

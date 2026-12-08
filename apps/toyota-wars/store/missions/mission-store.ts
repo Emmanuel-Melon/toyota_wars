@@ -5,8 +5,11 @@ import { createRunnerStore } from "../runner-store";
 
 import type { RunnerStoreApi } from "../store.types";
 
-export type MissionStoreState = RunnerStoreState<MissionRunner, MissionSnapshot>;
-export type MissionStoreApi   = RunnerStoreApi<MissionRunner, MissionSnapshot>;
+export type MissionStoreState = RunnerStoreState<
+  MissionRunner,
+  MissionSnapshot
+>;
+export type MissionStoreApi = RunnerStoreApi<MissionRunner, MissionSnapshot>;
 
 export function createMissionStore(runner: MissionRunner): MissionStoreApi {
   return createRunnerStore<MissionRunner, MissionSnapshot>(runner, {

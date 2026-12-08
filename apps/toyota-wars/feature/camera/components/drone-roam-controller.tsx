@@ -6,10 +6,16 @@ import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { useBattle } from "@/store/battle/battle-selectors";
 import { useCameraModeValue } from "@/store/camera-mode/camera-mode-selectors";
 import { useCombatStore } from "@/store/combat/combat-store-provider";
-import { usePlayerFrameRefs, usePlayerGates } from "@/store/player/player-selectors";
+import {
+  usePlayerFrameRefs,
+  usePlayerGates,
+} from "@/store/player/player-selectors";
 import { useTutorialSquadGates } from "@/store/tutorial/tutorial-gates-selectors";
 import { useViewport } from "@/context/viewport-context";
-import { useMissionFlow, useMissionFlowRunner } from "@/feature/mission-flow/mission-flow.context";
+import {
+  useMissionFlow,
+  useMissionFlowRunner,
+} from "@/feature/mission-flow/mission-flow.context";
 import { FIRE_DESIGNATION_GROUP } from "@/lib/squad/squad.types";
 import { transmitRadio } from "@/lib/radio/radio.store";
 import {
@@ -32,10 +38,7 @@ import {
 } from "@/feature/controls/keyboard-bindings";
 import { DRONE_ROAM_CONFIG } from "../camera.config";
 import { isRoamMode } from "../camera.types";
-import {
-  resolveDroneCommand,
-  type DroneCommandIntent,
-} from "../drone-command";
+import { resolveDroneCommand, type DroneCommandIntent } from "../drone-command";
 import { useDroneRoam } from "../drone-roam.context";
 
 const hasAny = (pressed: ReadonlySet<string>, keys: readonly string[]) =>
@@ -57,14 +60,8 @@ export function DroneRoamController() {
   const designateFire = useCombatStore((store) => store.designateFire);
   const getHealth = useCombatStore((store) => store.getHealth);
   const { canCommand, reportCommand } = useTutorialSquadGates();
-  const {
-    state,
-    input,
-    reset,
-    rotate,
-    commandRequest,
-    clearCommandRequest,
-  } = useDroneRoam();
+  const { state, input, reset, rotate, commandRequest, clearCommandRequest } =
+    useDroneRoam();
   const flow = useMissionFlow();
   const flowRunner = useMissionFlowRunner();
   const { phase } = flow;
@@ -248,7 +245,14 @@ export function DroneRoamController() {
       window.removeEventListener("keyup", handleKeyUp);
       pressed.current.clear();
     };
-  }, [controlsLocked, desktopRoam, executeCommand, rotate, size.height, size.width]);
+  }, [
+    controlsLocked,
+    desktopRoam,
+    executeCommand,
+    rotate,
+    size.height,
+    size.width,
+  ]);
 
   useEffect(() => {
     if (!roamActive || controlsLocked) return;
@@ -277,11 +281,7 @@ export function DroneRoamController() {
       return;
     }
 
-    executeCommand(
-      commandRequest.kind,
-      size.width / 2,
-      size.height / 2,
-    );
+    executeCommand(commandRequest.kind, size.width / 2, size.height / 2);
     clearCommandRequest();
   }, [
     clearCommandRequest,

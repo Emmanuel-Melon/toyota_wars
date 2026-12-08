@@ -198,9 +198,7 @@ export function createCombatStore() {
       for (const timer of dyingTimers.values()) clearTimeout(timer);
       dyingTimers.clear();
       set((state) =>
-        Object.keys(state.dyingUnits).length === 0
-          ? state
-          : { dyingUnits: {} },
+        Object.keys(state.dyingUnits).length === 0 ? state : { dyingUnits: {} },
       );
     };
 
@@ -228,253 +226,254 @@ export function createCombatStore() {
     };
 
     return {
-    roster,
-    events,
-    health: initialSnapshot.health,
-    partHealth: initialSnapshot.partHealth,
-    dyingUnits: {},
-    units: initialSnapshot.units,
-    squads: initialSnapshot.squads,
-    resetEpoch: initialSnapshot.resetEpoch,
-    ...initialOutcome,
+      roster,
+      events,
+      health: initialSnapshot.health,
+      partHealth: initialSnapshot.partHealth,
+      dyingUnits: {},
+      units: initialSnapshot.units,
+      squads: initialSnapshot.squads,
+      resetEpoch: initialSnapshot.resetEpoch,
+      ...initialOutcome,
 
-    stats: {
-      enemiesDestroyed: 0,
-      currentAmmo: 100,
+      stats: {
+        enemiesDestroyed: 0,
+        currentAmmo: 100,
+        reserveAmmo: 300,
+      },
+      maxAmmo: 100,
       reserveAmmo: 300,
-    },
-    maxAmmo: 100,
-    reserveAmmo: 300,
-    controlledUnitId: COMBAT_CONFIG.PLAYER_ID,
-    vehicleSwitchRequest: null,
-    playerCompanionId: null,
+      controlledUnitId: COMBAT_CONFIG.PLAYER_ID,
+      vehicleSwitchRequest: null,
+      playerCompanionId: null,
 
-    allyDirective: SQUAD_DIRECTIVE.HOLD,
-    allyOrdersIssued: false,
-    attackOrder: null,
-    allyMoveOrder: null,
-    allyFormation: "wedge",
-    fireDesignation: null,
-    enemySquadDirectives: {},
+      allyDirective: SQUAD_DIRECTIVE.HOLD,
+      allyOrdersIssued: false,
+      attackOrder: null,
+      allyMoveOrder: null,
+      allyFormation: "wedge",
+      fireDesignation: null,
+      enemySquadDirectives: {},
 
-    syncRosterSnapshot: () => {
-      const snap = get().roster.getSnapshot();
-      set({
-        health: snap.health,
-        partHealth: snap.partHealth,
-        units: snap.units,
-        squads: snap.squads,
-        resetEpoch: snap.resetEpoch,
-        ...deriveOutcome(snap.units, snap.health),
-      });
-    },
+      syncRosterSnapshot: () => {
+        const snap = get().roster.getSnapshot();
+        set({
+          health: snap.health,
+          partHealth: snap.partHealth,
+          units: snap.units,
+          squads: snap.squads,
+          resetEpoch: snap.resetEpoch,
+          ...deriveOutcome(snap.units, snap.health),
+        });
+      },
 
-    setCurrentAmmo: (currentAmmo) => {
-      perfMetrics.recordEvent("player.ammoPublish");
-      set((state) =>
-        state.stats.currentAmmo === currentAmmo
-          ? state
-          : { stats: { ...state.stats, currentAmmo } },
-      );
-    },
+      setCurrentAmmo: (currentAmmo) => {
+        perfMetrics.recordEvent("player.ammoPublish");
+        set((state) =>
+          state.stats.currentAmmo === currentAmmo
+            ? state
+            : { stats: { ...state.stats, currentAmmo } },
+        );
+      },
 
-    setReserveAmmo: (reserveAmmo) => {
-      set((state) =>
-        state.stats.reserveAmmo === reserveAmmo
-          ? state
-          : { stats: { ...state.stats, reserveAmmo } },
-      );
-    },
+      setReserveAmmo: (reserveAmmo) => {
+        set((state) =>
+          state.stats.reserveAmmo === reserveAmmo
+            ? state
+            : { stats: { ...state.stats, reserveAmmo } },
+        );
+      },
 
-    setControlledUnitId: (id) => {
-      clearDesignationTimer();
-      set({
-        fireDesignation: null,
-        attackOrder: null,
-        allyMoveOrder: null,
-        allyDirective: SQUAD_DIRECTIVE.HOLD,
-        allyOrdersIssued: true,
-        controlledUnitId: id,
-      });
-      perfMetrics.recordEvent("vehicle.switch");
-    },
-
-    requestVehicleSwitch: (action) => {
-      vehicleSwitchSequence += 1;
-      perfMetrics.recordEvent("vehicle.switchRequest");
-      set({
-        vehicleSwitchRequest: {
-          seq: vehicleSwitchSequence,
-          action,
-        },
-      });
-    },
-
-    setPlayerCompanionId: (id) => set({ playerCompanionId: id }),
-
-    onAllyDirectiveChange: (directive) => {
-      const shouldClearAdvanceOrders = directive !== SQUAD_DIRECTIVE.ADVANCE;
-      if (shouldClearAdvanceOrders) {
+      setControlledUnitId: (id) => {
         clearDesignationTimer();
-      }
-      set((state) => ({
-        allyDirective: directive,
-        allyOrdersIssued: true,
-        attackOrder: shouldClearAdvanceOrders ? null : state.attackOrder,
-        allyMoveOrder: shouldClearAdvanceOrders
-          ? null
-          : state.allyMoveOrder,
-        fireDesignation: shouldClearAdvanceOrders
-          ? null
-          : state.fireDesignation,
-      }));
-    },
+        set({
+          fireDesignation: null,
+          attackOrder: null,
+          allyMoveOrder: null,
+          allyDirective: SQUAD_DIRECTIVE.HOLD,
+          allyOrdersIssued: true,
+          controlledUnitId: id,
+        });
+        perfMetrics.recordEvent("vehicle.switch");
+      },
 
-    issueAllyAttack: (targetId?: string, point?: { x: number; z: number }) => {
-      clearDesignationTimer();
-      set({
-        allyDirective: SQUAD_DIRECTIVE.ADVANCE,
-        allyOrdersIssued: true,
-        allyMoveOrder: null,
-        fireDesignation: null,
-        attackOrder: {
-          mode: targetId ? ALLY_ATTACK_MODE.FOCUS : ALLY_ATTACK_MODE.SEEK,
+      requestVehicleSwitch: (action) => {
+        vehicleSwitchSequence += 1;
+        perfMetrics.recordEvent("vehicle.switchRequest");
+        set({
+          vehicleSwitchRequest: {
+            seq: vehicleSwitchSequence,
+            action,
+          },
+        });
+      },
+
+      setPlayerCompanionId: (id) => set({ playerCompanionId: id }),
+
+      onAllyDirectiveChange: (directive) => {
+        const shouldClearAdvanceOrders = directive !== SQUAD_DIRECTIVE.ADVANCE;
+        if (shouldClearAdvanceOrders) {
+          clearDesignationTimer();
+        }
+        set((state) => ({
+          allyDirective: directive,
+          allyOrdersIssued: true,
+          attackOrder: shouldClearAdvanceOrders ? null : state.attackOrder,
+          allyMoveOrder: shouldClearAdvanceOrders ? null : state.allyMoveOrder,
+          fireDesignation: shouldClearAdvanceOrders
+            ? null
+            : state.fireDesignation,
+        }));
+      },
+
+      issueAllyAttack: (
+        targetId?: string,
+        point?: { x: number; z: number },
+      ) => {
+        clearDesignationTimer();
+        set({
+          allyDirective: SQUAD_DIRECTIVE.ADVANCE,
+          allyOrdersIssued: true,
+          allyMoveOrder: null,
+          fireDesignation: null,
+          attackOrder: {
+            mode: targetId ? ALLY_ATTACK_MODE.FOCUS : ALLY_ATTACK_MODE.SEEK,
+            targetId,
+            point,
+            issuedAt: performance.now(),
+          },
+        });
+      },
+
+      clearAllyAttackOrder: () => set({ attackOrder: null }),
+      issueAllyMove: (point: { x: number; z: number }) => {
+        clearDesignationTimer();
+        set({
+          allyDirective: SQUAD_DIRECTIVE.ADVANCE,
+          allyOrdersIssued: true,
+          attackOrder: null,
+          fireDesignation: null,
+          allyMoveOrder: {
+            point,
+            issuedAt: performance.now(),
+          },
+        });
+      },
+      clearAllyMoveOrder: () => set({ allyMoveOrder: null }),
+
+      onAllyFormationChange: (formation) => set({ allyFormation: formation }),
+
+      designateFire: (group, point, targetId) => {
+        clearDesignationTimer();
+        fireDesignationId += 1;
+        const designation: FireDesignation = {
+          id: fireDesignationId,
+          point: { ...point },
           targetId,
-          point,
-          issuedAt: performance.now(),
-        },
-      });
-    },
+          group,
+          expiresAt: performance.now() + SQUAD_CONFIG.designateDurationMs,
+        };
+        fireDesignationTimeout = setTimeout(() => {
+          fireDesignationTimeout = null;
+          set({ fireDesignation: null });
+        }, SQUAD_CONFIG.designateDurationMs);
+        set({ fireDesignation: designation });
+      },
 
-    clearAllyAttackOrder: () => set({ attackOrder: null }),
-    issueAllyMove: (point: { x: number; z: number }) => {
-      clearDesignationTimer();
-      set({
-        allyDirective: SQUAD_DIRECTIVE.ADVANCE,
-        allyOrdersIssued: true,
-        attackOrder: null,
-        fireDesignation: null,
-        allyMoveOrder: {
-          point,
-          issuedAt: performance.now(),
-        },
-      });
-    },
-    clearAllyMoveOrder: () => set({ allyMoveOrder: null }),
-
-    onAllyFormationChange: (formation) => set({ allyFormation: formation }),
-
-    designateFire: (group, point, targetId) => {
-      clearDesignationTimer();
-      fireDesignationId += 1;
-      const designation: FireDesignation = {
-        id: fireDesignationId,
-        point: { ...point },
-        targetId,
-        group,
-        expiresAt: performance.now() + SQUAD_CONFIG.designateDurationMs,
-      };
-      fireDesignationTimeout = setTimeout(() => {
-        fireDesignationTimeout = null;
+      clearFireDesignation: () => {
+        clearDesignationTimer();
         set({ fireDesignation: null });
-      }, SQUAD_CONFIG.designateDurationMs);
-      set({ fireDesignation: designation });
-    },
+      },
 
-    clearFireDesignation: () => {
-      clearDesignationTimer();
-      set({ fireDesignation: null });
-    },
+      setEnemySquadDirective: (squadId, directive) =>
+        set((state) => ({
+          enemySquadDirectives: {
+            ...state.enemySquadDirectives,
+            [squadId]: directive,
+          },
+        })),
 
-    setEnemySquadDirective: (squadId, directive) =>
-      set((state) => ({
-        enemySquadDirectives: {
-          ...state.enemySquadDirectives,
-          [squadId]: directive,
-        },
-      })),
+      clearEnemySquadDirectives: () => set({ enemySquadDirectives: {} }),
 
-    clearEnemySquadDirectives: () => set({ enemySquadDirectives: {} }),
+      onHit: (id, part, damage, source) => {
+        const { roster, events, controlledUnitId } = get();
+        if (roster.getHealth(id) <= 0) return;
+        perfMetrics.recordEvent("combat.hit");
+        roster.damageUnit(id, part, damage, dyingTimers.has(id) ? 1 : 0);
+        if (source !== undefined && id === controlledUnitId && damage > 0) {
+          events.emit("takingFire", {});
+        }
+      },
 
-    onHit: (id, part, damage, source) => {
-      const { roster, events, controlledUnitId } = get();
-      if (roster.getHealth(id) <= 0) return;
-      perfMetrics.recordEvent("combat.hit");
-      roster.damageUnit(id, part, damage, dyingTimers.has(id) ? 1 : 0);
-      if (source !== undefined && id === controlledUnitId && damage > 0) {
-        events.emit("takingFire", {});
-      }
-    },
+      onKill: (team, id) => {
+        beginDying(team, id);
+      },
 
-    onKill: (team, id) => {
-      beginDying(team, id);
-    },
+      getHealth: (id) => get().roster.getHealth(id),
 
-    getHealth: (id) => get().roster.getHealth(id),
+      recordPlayerDamage: (targetId, damage) => {
+        const now = performance.now();
+        const previous = playerAggro.get(targetId);
+        const score =
+          (previous && previous.expiresAt > now ? previous.score : 0) + damage;
+        playerAggro.set(targetId, {
+          score,
+          expiresAt: now + COMBAT_CONFIG.PLAYER_AGGRO_DURATION_MS,
+        });
+      },
 
-    recordPlayerDamage: (targetId, damage) => {
-      const now = performance.now();
-      const previous = playerAggro.get(targetId);
-      const score =
-        (previous && previous.expiresAt > now ? previous.score : 0) + damage;
-      playerAggro.set(targetId, {
-        score,
-        expiresAt: now + COMBAT_CONFIG.PLAYER_AGGRO_DURATION_MS,
-      });
-    },
+      getPlayerAggro: (targetId) => {
+        const entry = playerAggro.get(targetId);
+        if (!entry) return 0;
+        if (entry.expiresAt <= performance.now()) {
+          playerAggro.delete(targetId);
+          return 0;
+        }
+        return entry.score;
+      },
 
-    getPlayerAggro: (targetId) => {
-      const entry = playerAggro.get(targetId);
-      if (!entry) return 0;
-      if (entry.expiresAt <= performance.now()) {
-        playerAggro.delete(targetId);
-        return 0;
-      }
-      return entry.score;
-    },
+      resetBattle: () => {
+        resetCombatActivity();
+        clearDesignationTimer();
+        clearDying();
+        killedIds.clear();
+        playerAggro.clear();
 
-    resetBattle: () => {
-      resetCombatActivity();
-      clearDesignationTimer();
-      clearDying();
-      killedIds.clear();
-      playerAggro.clear();
+        const { roster } = get();
+        roster.clear();
+        const snap = roster.getSnapshot();
 
-      const { roster } = get();
-      roster.clear();
-      const snap = roster.getSnapshot();
+        set({
+          health: snap.health,
+          partHealth: snap.partHealth,
+          units: snap.units,
+          squads: snap.squads,
+          resetEpoch: snap.resetEpoch,
+          ...deriveOutcome(snap.units, snap.health),
+          stats: {
+            enemiesDestroyed: 0,
+            currentAmmo: 100,
+            reserveAmmo: 300,
+          },
+          allyDirective: SQUAD_DIRECTIVE.HOLD,
+          allyOrdersIssued: false,
+          attackOrder: null,
+          allyMoveOrder: null,
+          fireDesignation: null,
+          enemySquadDirectives: {},
+          controlledUnitId: COMBAT_CONFIG.PLAYER_ID,
+          vehicleSwitchRequest: null,
+          playerCompanionId: null,
+          dyingUnits: {},
+        });
+      },
 
-      set({
-        health: snap.health,
-        partHealth: snap.partHealth,
-        units: snap.units,
-        squads: snap.squads,
-        resetEpoch: snap.resetEpoch,
-        ...deriveOutcome(snap.units, snap.health),
-        stats: {
-          enemiesDestroyed: 0,
-          currentAmmo: 100,
-          reserveAmmo: 300,
-        },
-        allyDirective: SQUAD_DIRECTIVE.HOLD,
-        allyOrdersIssued: false,
-        attackOrder: null,
-        allyMoveOrder: null,
-        fireDesignation: null,
-        enemySquadDirectives: {},
-        controlledUnitId: COMBAT_CONFIG.PLAYER_ID,
-        vehicleSwitchRequest: null,
-        playerCompanionId: null,
-        dyingUnits: {},
-      });
-    },
-
-    dispose: () => {
-      clearDesignationTimer();
-      clearDying();
-      killedIds.clear();
-      playerAggro.clear();
-    },
+      dispose: () => {
+        clearDesignationTimer();
+        clearDying();
+        killedIds.clear();
+        playerAggro.clear();
+      },
     };
   });
 

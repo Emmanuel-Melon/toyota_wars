@@ -5,9 +5,7 @@
   "title": "Secure the Crossroads",
   "briefing": "Move the allied squad up the road, take the crossroads, then hold it while you cover their flank.",
   "difficulty": 2,
-  "requires": [
-    "hold-the-line"
-  ],
+  "requires": ["hold-the-line"],
   "zones": [
     {
       "id": "crossroads",

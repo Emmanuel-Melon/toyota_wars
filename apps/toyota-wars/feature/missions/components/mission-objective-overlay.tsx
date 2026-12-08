@@ -12,7 +12,11 @@ function formatSeconds(seconds: number): string {
   return `${minutes}:${remainder.toString().padStart(2, "0")}`;
 }
 
-export function MissionObjectiveOverlay({ hidden = false }: { hidden?: boolean }) {
+export function MissionObjectiveOverlay({
+  hidden = false,
+}: {
+  hidden?: boolean;
+}) {
   const { status, mission, elapsed, objectives } = useMission();
   const flow = useMissionFlow();
 
@@ -45,7 +49,9 @@ export function MissionObjectiveOverlay({ hidden = false }: { hidden?: boolean }
       {task ? (
         <div className={styles.prompt}>
           <div className={styles.promptTitle}>{task.objective}</div>
-          {task.hint ? <div className={styles.promptHint}>{task.hint}</div> : null}
+          {task.hint ? (
+            <div className={styles.promptHint}>{task.hint}</div>
+          ) : null}
         </div>
       ) : null}
 

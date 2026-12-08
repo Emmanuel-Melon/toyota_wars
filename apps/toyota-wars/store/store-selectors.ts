@@ -17,10 +17,7 @@ export function useStoreShallow<TState, TSelected>(
 export function usePickStoreKeys<
   TState extends object,
   TKey extends keyof TState,
->(
-  storeApi: StoreApi<TState>,
-  keys: readonly TKey[],
-): Pick<TState, TKey> {
+>(storeApi: StoreApi<TState>, keys: readonly TKey[]): Pick<TState, TKey> {
   return useStore(
     storeApi,
     useShallow((state) => {

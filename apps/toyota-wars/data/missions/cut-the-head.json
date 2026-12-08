@@ -6,9 +6,7 @@
   "briefing": "An enemy warband is massing under a heavy commander. Destroy the leader and the rest will lose coordination. You're outnumbered, and you have fifteen minutes.",
   "difficulty": 3,
   "timeOfDay": "day",
-  "requires": [
-    "hold-the-line"
-  ],
+  "requires": ["hold-the-line"],
   "arena": {
     "seed": 3003,
     "size": 2000,

@@ -22,7 +22,11 @@ function formatMissionTime(date: Date): string {
   }).format(date);
 }
 
-export function MissionLocationOverlay({ hidden = false }: { hidden?: boolean }) {
+export function MissionLocationOverlay({
+  hidden = false,
+}: {
+  hidden?: boolean;
+}) {
   const { status, mission } = useMission();
   const [visible, setVisible] = useState(false);
   const [startedAt, setStartedAt] = useState<Date | null>(null);
@@ -46,7 +50,10 @@ export function MissionLocationOverlay({ hidden = false }: { hidden?: boolean })
     setStartedAt(new Date());
     setVisible(true);
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    timeoutRef.current = setTimeout(() => setVisible(false), LOCATION_OVERLAY_MS);
+    timeoutRef.current = setTimeout(
+      () => setVisible(false),
+      LOCATION_OVERLAY_MS,
+    );
   }, [active, hidden, location, mission]);
 
   useEffect(() => {
@@ -79,7 +86,9 @@ export function MissionLocationOverlay({ hidden = false }: { hidden?: boolean })
     >
       <HudPanel rust="large" className={styles.panel}>
         <div className={styles.kicker}>Mission Deployment</div>
-        <div className={styles.location}>{formatMissionLocationName(location)}</div>
+        <div className={styles.location}>
+          {formatMissionLocationName(location)}
+        </div>
         <div className={styles.mission}>{mission.title}</div>
         <div className={styles.meta}>
           <span>{formatMissionTime(startedAt)}</span>

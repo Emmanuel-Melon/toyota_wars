@@ -34,7 +34,7 @@ export function SceneProviders({ children, runner, paused, onReady }: Props) {
         <Physics>
           <PlainsEnvironment />
           <QuarksStoreProvider paused={paused}>
-              <FxStoreProvider>
+            <FxStoreProvider>
               <BattleStoreProvider>
                 <VehicleTrackDecals />
                 <Mission2OpeningDirector />

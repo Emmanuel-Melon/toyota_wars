@@ -11,14 +11,11 @@ import {
 
 export const firstContact = loadMissionData("first-contact");
 
-const scoutPoints = firstContact.squads
-  .find((squad) => squad.id === "scouts")
+const scoutPoints = firstContact.squads.find((squad) => squad.id === "scouts")
   ?.spawnPoints ?? [{ x: 0, z: -200 }];
 const reconTarget = {
-  x:
-    scoutPoints.reduce((sum, point) => sum + point.x, 0) / scoutPoints.length,
-  z:
-    scoutPoints.reduce((sum, point) => sum + point.z, 0) / scoutPoints.length,
+  x: scoutPoints.reduce((sum, point) => sum + point.x, 0) / scoutPoints.length,
+  z: scoutPoints.reduce((sum, point) => sum + point.z, 0) / scoutPoints.length,
 };
 
 export const flow: FlowScript = {

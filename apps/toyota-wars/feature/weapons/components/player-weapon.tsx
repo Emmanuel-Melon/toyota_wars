@@ -35,7 +35,10 @@ import {
   usePlayerIdentity,
 } from "@/store/player/player-selectors";
 import { useEnemies } from "@/store/targets/targets-selectors";
-import { useBattle, useProjectileSystem } from "@/store/battle/battle-selectors";
+import {
+  useBattle,
+  useProjectileSystem,
+} from "@/store/battle/battle-selectors";
 import { kickRecoil } from "@/feature/vehciles/hooks/use-wreck-visual";
 import { FIRE_KEY_CODE } from "@/feature/controls/keyboard-bindings";
 import { useTutorialFireGate } from "@/store/tutorial/tutorial-gates-selectors";
@@ -172,10 +175,18 @@ export function PlayerWeapon() {
         }
         firingRef.current = true;
       }
-      if (event.code === "KeyM" && phase === "gameplay" && !roamActiveRef.current) {
+      if (
+        event.code === "KeyM" &&
+        phase === "gameplay" &&
+        !roamActiveRef.current
+      ) {
         setAimMode(aimMode === "auto" ? "manual" : "auto");
       }
-      if (event.code === "KeyR" && phase === "gameplay" && !roamActiveRef.current) {
+      if (
+        event.code === "KeyR" &&
+        phase === "gameplay" &&
+        !roamActiveRef.current
+      ) {
         startReload();
       }
     };
@@ -356,7 +367,12 @@ export function PlayerWeapon() {
       );
       aimTargetRef.current = aimPoint.current;
       const ws = playerApi.getState();
-      if (fired && !ws.reloading && !ws.overheated && playerAmmo.current >= playerWeapon.ammoCost) {
+      if (
+        fired &&
+        !ws.reloading &&
+        !ws.overheated &&
+        playerAmmo.current >= playerWeapon.ammoCost
+      ) {
         bloom.current.registerShot();
         fireAtTarget(0, 0.35, takeBarrel());
         if (spendAmmo(playerWeapon.ammoCost)) reportShot();

@@ -132,24 +132,20 @@ export function SquadVehicles({
     units.length - livingCount >=
       Math.ceil(units.length * TANK_CONFIG.combat.squadRoutLossFraction);
 
-  const {
-    targetPositionsRef,
-    targetIdsRef,
-    contactsRef,
-    squadOrdersRef,
-  } = useSquadOrchestration({
-    team,
-    units,
-    health,
-    loadouts,
-    registry,
-    registeredUnits,
-    directiveView,
-    shared,
-    leaderId,
-    getPlayerAggro,
-    controlledUnitId,
-  });
+  const { targetPositionsRef, targetIdsRef, contactsRef, squadOrdersRef } =
+    useSquadOrchestration({
+      team,
+      units,
+      health,
+      loadouts,
+      registry,
+      registeredUnits,
+      directiveView,
+      shared,
+      leaderId,
+      getPlayerAggro,
+      controlledUnitId,
+    });
 
   const squadContext = useMemo(
     () => ({

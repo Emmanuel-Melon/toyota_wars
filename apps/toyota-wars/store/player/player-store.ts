@@ -323,9 +323,16 @@ export function createPlayerStore({
         if (playerAmmo.current < cost) return false;
         playerAmmo.current -= cost;
         combatApi.getState().setCurrentAmmo(playerAmmo.current);
-        heatRef.current = Math.min(PLAYER_HEAT_OVERHEAT, heatRef.current + PLAYER_HEAT_PER_SHOT * cost);
-        const overheated = heatRef.current >= PLAYER_HEAT_OVERHEAT ? true : get().overheated;
-        if (overheated !== overheatedRef.current || Math.abs(heatRef.current - get().heat) > 0.001) {
+        heatRef.current = Math.min(
+          PLAYER_HEAT_OVERHEAT,
+          heatRef.current + PLAYER_HEAT_PER_SHOT * cost,
+        );
+        const overheated =
+          heatRef.current >= PLAYER_HEAT_OVERHEAT ? true : get().overheated;
+        if (
+          overheated !== overheatedRef.current ||
+          Math.abs(heatRef.current - get().heat) > 0.001
+        ) {
           overheatedRef.current = overheated;
           set({ heat: heatRef.current, overheated });
         }
@@ -337,7 +344,10 @@ export function createPlayerStore({
 
       refillAmmo: (amount) => {
         if (amount <= 0) return 0;
-        const next = Math.min(PLAYER_RESERVE_AMMO, reserveAmmo.current + amount);
+        const next = Math.min(
+          PLAYER_RESERVE_AMMO,
+          reserveAmmo.current + amount,
+        );
         const gained = next - reserveAmmo.current;
         if (gained <= 0) return 0;
         reserveAmmo.current = next;
@@ -367,16 +377,25 @@ export function createPlayerStore({
         let nextReloadRemaining = reloadRemainingRef.current;
 
         if (!firing && !nextReloading) {
-          nextHeat = Math.max(0, nextHeat - PLAYER_HEAT_DECAY_PER_SEC * Math.max(0, delta));
+          nextHeat = Math.max(
+            0,
+            nextHeat - PLAYER_HEAT_DECAY_PER_SEC * Math.max(0, delta),
+          );
         } else if (!firing) {
-          nextHeat = Math.max(0, nextHeat - PLAYER_HEAT_DECAY_PER_SEC * 0.5 * Math.max(0, delta));
+          nextHeat = Math.max(
+            0,
+            nextHeat - PLAYER_HEAT_DECAY_PER_SEC * 0.5 * Math.max(0, delta),
+          );
         }
         if (nextOverheated && nextHeat <= PLAYER_HEAT_RECOVER) {
           nextOverheated = false;
         }
 
         if (nextReloading) {
-          nextReloadRemaining = Math.max(0, nextReloadRemaining - Math.max(0, delta));
+          nextReloadRemaining = Math.max(
+            0,
+            nextReloadRemaining - Math.max(0, delta),
+          );
           reloadRemainingRef.current = nextReloadRemaining;
           if (nextReloadRemaining <= 0) {
             const needed = Math.max(0, PLAYER_MAG_SIZE - playerAmmo.current);
@@ -396,7 +415,8 @@ export function createPlayerStore({
         if (Math.abs(nextHeat - state.heat) > 0.01) changed = true;
         if (nextOverheated !== state.overheated) changed = true;
         if (nextReloading !== state.reloading) changed = true;
-        if (Math.abs(nextReloadRemaining - state.reloadRemaining) > 0.02) changed = true;
+        if (Math.abs(nextReloadRemaining - state.reloadRemaining) > 0.02)
+          changed = true;
         if (changed) {
           set({
             heat: nextHeat,
@@ -521,7 +541,13 @@ export function createPlayerStore({
         reloadRemainingRef.current = 0;
         heatRef.current = 0;
         overheatedRef.current = false;
-        set({ aimMode: "auto", reloading: false, reloadRemaining: 0, heat: 0, overheated: false });
+        set({
+          aimMode: "auto",
+          reloading: false,
+          reloadRemaining: 0,
+          heat: 0,
+          overheated: false,
+        });
       },
 
       resetAmmo: () => {
@@ -532,7 +558,12 @@ export function createPlayerStore({
         overheatedRef.current = false;
         combatApi.getState().setCurrentAmmo(PLAYER_MAG_SIZE);
         combatApi.getState().setReserveAmmo(PLAYER_RESERVE_AMMO);
-        set({ reloading: false, reloadRemaining: 0, heat: 0, overheated: false });
+        set({
+          reloading: false,
+          reloadRemaining: 0,
+          heat: 0,
+          overheated: false,
+        });
       },
 
       recompute,

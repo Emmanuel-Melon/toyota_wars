@@ -4,7 +4,10 @@ import { useThree } from "@react-three/fiber";
 import { useRef, type RefObject } from "react";
 import { useGameFrame } from "@/render-loop";
 import { projectWorldToScreen, type ScreenPosition } from "@toyota/combat";
-import { usePlayerAim, usePlayerFrameRefs } from "@/store/player/player-selectors";
+import {
+  usePlayerAim,
+  usePlayerFrameRefs,
+} from "@/store/player/player-selectors";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { useAimControls } from "@/hooks/use-aim-controls";
 import { cn } from "@/lib/utils";

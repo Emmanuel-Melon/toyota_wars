@@ -1,8 +1,5 @@
 import * as THREE from "three";
-import {
-  projectWorldToScreen,
-  type ScreenPosition,
-} from "@toyota/combat";
+import { projectWorldToScreen, type ScreenPosition } from "@toyota/combat";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
 
 export type DroneCommandIntent = "auto" | "move" | "attack" | "type63" | "mark";
@@ -61,13 +58,7 @@ function pickEnemy({
     const toTarget = enemy.position.clone().sub(camera.position);
     if (toTarget.dot(cameraForward) <= 0) continue;
 
-    projectWorldToScreen(
-      enemy.position,
-      camera,
-      width,
-      height,
-      screenPosition,
-    );
+    projectWorldToScreen(enemy.position, camera, width, height, screenPosition);
     if (!screenPosition.visible) continue;
 
     const dx = screenPosition.x - screenX;

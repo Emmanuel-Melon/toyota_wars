@@ -117,7 +117,8 @@ export function computeSquadSituational(
   const retreatAllowed = team !== "enemy" || effectiveStrengthRatio < 1;
   const pressPosture =
     team === "ally" &&
-    (effectiveStrengthRatio >= SQUAD_CONFIG.allyEngagement.pressEffectiveRatio ||
+    (effectiveStrengthRatio >=
+      SQUAD_CONFIG.allyEngagement.pressEffectiveRatio ||
       strengthRatio >= SQUAD_CONFIG.allyEngagement.pressCountRatio) &&
     localEnemies > 0 &&
     localEnemies <= SQUAD_CONFIG.allyEngagement.pressMaxLocalEnemies;

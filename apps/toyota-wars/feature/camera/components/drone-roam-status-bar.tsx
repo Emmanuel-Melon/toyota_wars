@@ -60,7 +60,9 @@ interface DroneRoamStatusBarProps {
   headingDeg?: number;
 }
 
-export function DroneRoamStatusBar({ headingDeg = 0 }: DroneRoamStatusBarProps) {
+export function DroneRoamStatusBar({
+  headingDeg = 0,
+}: DroneRoamStatusBarProps) {
   const { cycleMode } = useCameraModeActions();
   const { isTouch } = useViewport();
   const { allyMoveOrder, attackOrder, fireDesignation } = useSquadOrders();
@@ -108,9 +110,7 @@ export function DroneRoamStatusBar({ headingDeg = 0 }: DroneRoamStatusBarProps) 
       </div>
 
       {/* Telemetry & Mode Bar */}
-      <div
-        className={`flex items-center gap-3 px-3 py-1 ${styles.status}`}
-      >
+      <div className={`flex items-center gap-3 px-3 py-1 ${styles.status}`}>
         <span
           className={`text-xs font-semibold tracking-wider uppercase ${styles.label}`}
         >

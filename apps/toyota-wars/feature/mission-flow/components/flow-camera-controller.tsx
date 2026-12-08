@@ -43,7 +43,8 @@ export function FlowCameraController() {
       terrainHeight: (x, z) => arena.terrain.getVehicleHeight(x, z),
     });
 
-    const durationMs = step.type === "qte" ? step.qte.durationMs : step.durationMs;
+    const durationMs =
+      step.type === "qte" ? step.qte.durationMs : step.durationMs;
     const progress = Math.min(
       Math.max(runtime.elapsedMs / Math.max(1, durationMs), 0),
       1,

@@ -30,7 +30,10 @@ export function createCutscene({
     type: "cutscene",
     ...rest,
     caption,
-    durationMs: dialogueDuration && dialogueDuration > 0 ? dialogueDuration : rest.durationMs,
+    durationMs:
+      dialogueDuration && dialogueDuration > 0
+        ? dialogueDuration
+        : rest.durationMs,
     camera: createCameraResolver(shot),
     ...(dialogue && dialogue.length > 0 ? { dialogue } : {}),
   };
