@@ -10,4 +10,6 @@ export const DRIVE_KEYS = [
 ] as const;
 export const DRONE_UP_KEYS = ["q"] as const;
 export const DRONE_DOWN_KEYS = ["e"] as const;
+export const DRONE_ROTATE_KEY = "r";
+export const DRONE_MARK_KEY = "m";
 export const FIRE_KEY_CODE = "Space";

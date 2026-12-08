@@ -172,7 +172,7 @@ export function PlayerWeapon() {
         }
         firingRef.current = true;
       }
-      if (event.code === "KeyM" && phase === "gameplay") {
+      if (event.code === "KeyM" && phase === "gameplay" && !roamActiveRef.current) {
         setAimMode(aimMode === "auto" ? "manual" : "auto");
       }
     };

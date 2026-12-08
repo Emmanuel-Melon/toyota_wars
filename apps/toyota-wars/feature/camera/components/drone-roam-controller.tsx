@@ -12,12 +12,17 @@ import { useViewport } from "@/context/viewport-context";
 import { useMissionFlow, useMissionFlowRunner } from "@/feature/mission-flow/mission-flow.context";
 import { FIRE_DESIGNATION_GROUP } from "@/lib/squad/squad.types";
 import { transmitRadio } from "@/lib/radio/radio.store";
-import { droneCommandTransmission } from "@/feature/radio/radio-copy";
+import {
+  droneCommandTransmission,
+  droneMarkTransmission,
+} from "@/feature/radio/radio-copy";
 import { useGameFrame } from "@/render-loop";
 import {
   BACKWARD_KEYS,
   DRIVE_KEYS,
   DRONE_DOWN_KEYS,
+  DRONE_MARK_KEY,
+  DRONE_ROTATE_KEY,
   DRONE_UP_KEYS,
   FORWARD_KEYS,
   LEFT_KEYS,
@@ -54,6 +59,7 @@ export function DroneRoamController() {
     state,
     input,
     reset,
+    rotate,
     commandRequest,
     clearCommandRequest,
   } = useDroneRoam();
@@ -87,7 +93,8 @@ export function DroneRoamController() {
 
   const executeCommand = useCallback(
     (intent: DroneCommandIntent, screenX: number, screenY: number) => {
-      if (!roamActive || controlsLocked || !canCommand) return;
+      if (!roamActive || controlsLocked) return;
+      if (intent !== "mark" && !canCommand) return;
 
       const enemies = registry
         .byTeam("enemy")
@@ -106,6 +113,37 @@ export function DroneRoamController() {
         bound: arena.bound,
       });
       if (!resolved) return;
+
+      if (intent === "mark") {
+        const task = flowRunner.getSnapshot().task;
+        if (
+          task &&
+          !task.completed &&
+          task.kind === "drone-recon-confirm" &&
+          task.target
+        ) {
+          const radius = task.radius ?? 120;
+          const dx = resolved.point.x - task.target.x;
+          const dz = resolved.point.z - task.target.z;
+          if (dx * dx + dz * dz <= radius * radius) {
+            const grid = `GRID ${Math.round(resolved.point.x)}, ${Math.round(resolved.point.z)}`;
+            transmitRadio({
+              id: `recon-confirm-${task.id}`,
+              channel: "command",
+              callsign: "COMMAND",
+              title: "COORDINATES CONFIRMED",
+              body: `Contact location transmitted. ${grid}.`,
+              priority: "urgent",
+              ttlMs: 10000,
+            });
+            flowRunner.completeTask(task.id);
+            return;
+          }
+        }
+
+        transmitRadio(droneMarkTransmission(resolved.point));
+        return;
+      }
 
       if (intent === "type63") {
         designateFire(
@@ -193,6 +231,16 @@ export function DroneRoamController() {
         pressed.current.add(key);
         return;
       }
+      if (key === DRONE_ROTATE_KEY && !event.repeat) {
+        event.preventDefault();
+        rotate(1);
+        return;
+      }
+      if (key === DRONE_MARK_KEY && !event.repeat) {
+        event.preventDefault();
+        executeCommand("mark", size.width / 2, size.height / 2);
+        return;
+      }
       if (event.code === "Space" && !event.repeat) {
         event.preventDefault();
         executeCommand("auto", size.width / 2, size.height / 2);
@@ -208,7 +256,7 @@ export function DroneRoamController() {
       window.removeEventListener("keyup", handleKeyUp);
       pressed.current.clear();
     };
-  }, [controlsLocked, desktopRoam, executeCommand, size.height, size.width]);
+  }, [controlsLocked, desktopRoam, executeCommand, rotate, size.height, size.width]);
 
   useEffect(() => {
     if (!roamActive || controlsLocked) return;

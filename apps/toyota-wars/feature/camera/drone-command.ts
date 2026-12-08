@@ -5,7 +5,7 @@ import {
 } from "@toyota/combat";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
 
-export type DroneCommandIntent = "auto" | "move" | "attack" | "type63";
+export type DroneCommandIntent = "auto" | "move" | "attack" | "type63" | "mark";
 
 export type DroneCommandEnemy = {
   id: string;
@@ -140,6 +140,11 @@ function pickGround({
 export function resolveDroneCommand(
   input: ResolveDroneCommandInput,
 ): DroneCommand | null {
+  if (input.intent === "mark") {
+    const point = pickGround(input);
+    return point ? { kind: "move", point } : null;
+  }
+
   if (input.intent !== "move") {
     const enemy = pickEnemy(input);
     if (enemy) {

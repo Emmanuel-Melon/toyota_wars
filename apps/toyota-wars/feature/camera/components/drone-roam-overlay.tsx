@@ -20,7 +20,7 @@ import styles from "./drone-roam-overlay.module.css";
 export function DroneRoamOverlay() {
   const { cycleMode } = useCameraModeActions();
   const { isTouch } = useViewport();
-  const { requestCommand } = useDroneRoam();
+  const { requestCommand, rotate } = useDroneRoam();
   const { canCommand } = useTutorialSquadGates();
   const { allyMoveOrder, attackOrder, fireDesignation } = useSquadOrders();
   const allyDirective = useCombatStore((state) => state.allyDirective);
@@ -57,7 +57,7 @@ export function DroneRoamOverlay() {
         <span className={styles.label}>RECON DRONE</span>
         <span className={styles.label}> {moveStatus}</span>
         {!isTouch && (
-          <span className={styles.label}>SPACE / CLICK COMMAND</span>
+          <span className={styles.label}>SPACE CMD · M MARK · R ROTATE</span>
         )}
         <HudButton
           className={styles.exitButton}
@@ -121,6 +121,15 @@ export function DroneRoamOverlay() {
           onClick={() => requestCommand("type63")}
         >
           T63 FIRE
+        </HudButton>
+        <HudButton
+          className={styles.commandButton}
+          onClick={() => requestCommand("mark")}
+        >
+          MARK
+        </HudButton>
+        <HudButton className={styles.commandButton} onClick={() => rotate(1)}>
+          ROTATE
         </HudButton>
         {isTouch && (
           <HudButton

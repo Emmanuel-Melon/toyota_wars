@@ -171,6 +171,22 @@ export function droneCommandTransmission(input: {
   };
 }
 
+export function droneMarkTransmission(point: {
+  x: number;
+  z: number;
+}): RadioTransmission {
+  const grid = `GRID ${Math.round(point.x)}, ${Math.round(point.z)}`;
+  return {
+    id: `drone-mark-${Date.now()}`,
+    channel: "command",
+    callsign: "COMMAND",
+    title: "COORDINATES MARKED",
+    body: `Location marked and transmitted. ${grid}.`,
+    priority: "urgent",
+    ttlMs: 10000,
+  };
+}
+
 export function directiveTransmission(
   round: number,
   directive: SquadDirective,

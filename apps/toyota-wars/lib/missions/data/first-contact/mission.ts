@@ -30,8 +30,8 @@ export const flow: FlowScript = {
       id: FIRST_CONTACT_RECON_TASK_ID,
       title: "RECONNAISSANCE",
       caption: "Locate the enemy patrol.",
-      objective: "Open drone mode and confirm enemy coordinates",
-      hint: "Press V for drone mode, then press SPACE over the contact area to transmit coordinates.",
+      objective: "Open drone mode and mark enemy coordinates",
+      hint: "Press V for drone. Use R to rotate view, then press M over the contact area to mark and transmit coordinates. (Space/click still issues squad commands.)",
       task: {
         kind: "drone-recon-confirm",
         target: reconTarget,

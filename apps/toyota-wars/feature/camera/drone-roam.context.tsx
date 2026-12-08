@@ -19,7 +19,7 @@ type StreamFocus = {
   };
 };
 
-export type DroneCommandKind = "move" | "attack" | "type63";
+export type DroneCommandKind = "move" | "attack" | "type63" | "mark";
 
 export type DroneCommandRequest = {
   kind: DroneCommandKind;
@@ -32,6 +32,7 @@ type DroneRoamContextValue = {
   streamingFocus: StreamFocus;
   commandRequest: DroneCommandRequest | null;
   requestCommand: (kind: DroneCommandKind) => void;
+  rotate: (steps?: number) => void;
   clearCommandRequest: () => void;
   reset: (source: {
     readonly x: number;
@@ -71,6 +72,12 @@ export function DroneRoamProvider({ children }: { children: ReactNode }) {
     setCommandRequest(null);
   }, []);
 
+  const rotate = useCallback((steps = 1) => {
+    const state = stateRef.current;
+    const quarterTurn = Math.PI / 2;
+    state.heading = state.heading + quarterTurn * steps;
+  }, []);
+
   const reset = useMemo(
     () =>
       (source: {
@@ -97,6 +104,7 @@ export function DroneRoamProvider({ children }: { children: ReactNode }) {
       streamingFocus,
       commandRequest,
       requestCommand,
+      rotate,
       clearCommandRequest,
       reset,
     }),
@@ -104,6 +112,7 @@ export function DroneRoamProvider({ children }: { children: ReactNode }) {
       streamingFocus,
       commandRequest,
       requestCommand,
+      rotate,
       clearCommandRequest,
       reset,
     ],

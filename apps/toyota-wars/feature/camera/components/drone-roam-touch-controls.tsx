@@ -12,7 +12,7 @@ import styles from "./drone-roam-touch-controls.module.css";
 const STICK_RADIUS = 34;
 
 export function DroneRoamTouchControls() {
-  const { input } = useDroneRoam();
+  const { input, rotate, requestCommand } = useDroneRoam();
   const stickRef = useRef<HTMLDivElement>(null);
   const knobRef = useRef<HTMLDivElement>(null);
   const stickPointer = useRef<number | null>(null);
@@ -149,6 +149,28 @@ export function DroneRoamTouchControls() {
           aria-label="Decrease drone altitude"
         >
           ALT−
+        </button>
+        <button
+          type="button"
+          className={styles.liftButton}
+          onPointerDown={(event) => {
+            event.preventDefault();
+            rotate(1);
+          }}
+          aria-label="Rotate drone view"
+        >
+          ROTATE
+        </button>
+        <button
+          type="button"
+          className={styles.liftButton}
+          onPointerDown={(event) => {
+            event.preventDefault();
+            requestCommand("mark");
+          }}
+          aria-label="Mark location coordinates"
+        >
+          MARK
         </button>
       </div>
     </div>
