@@ -14,7 +14,7 @@ export function DroneRoamOverlay() {
   const [squadOpen, setSquadOpen] = useState(false);
 
   return (
-    <div className="pointer-events-none fixed top-1/2 left-1/2 z-20 h-[82dvh] w-[90vw] -translate-x-1/2 -translate-y-1/2">
+    <div className="pointer-events-none fixed top-1/2 left-1/2 z-20 h-[95dvh] w-[95vw] -translate-x-1/2 -translate-y-1/2">
       <DroneRoamReticle />
       <DroneRoamStatusBar />
       <DroneRoamSquadDrawer
