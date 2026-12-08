@@ -3,7 +3,6 @@
 import { useMission } from "@/store/missions/mission-selectors";
 import { tutorialMissionId } from "@/lib/missions/missions.registry";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
-import { HudPanel } from "@/feature/hud/components/hud-parts";
 import { cn } from "@/lib/utils";
 import styles from "./mission-objective-overlay.module.css";
 
@@ -38,41 +37,42 @@ export function MissionObjectiveOverlay({ hidden = false }: { hidden?: boolean }
       aria-live="polite"
       aria-label="Mission objectives"
     >
-      <HudPanel rust="large" className={styles.panel}>
-        <div className={styles.header}>
-          <span className={styles.kicker}>{mission.title}</span>
-          <span className={styles.timer}>{formatSeconds(elapsed)}</span>
+      <div className={styles.header}>
+        <span className={styles.kicker}>OBJECTIVES</span>
+        <span className={styles.timer}>{formatSeconds(elapsed)}</span>
+      </div>
+
+      {task ? (
+        <div className={styles.prompt}>
+          <div className={styles.promptTitle}>{task.objective}</div>
+          {task.hint ? <div className={styles.promptHint}>{task.hint}</div> : null}
         </div>
+      ) : null}
 
-        {task ? (
-          <div className={styles.prompt}>
-            <div className={styles.promptTitle}>{task.objective}</div>
-            {task.hint ? <div className={styles.promptHint}>{task.hint}</div> : null}
-          </div>
-        ) : null}
-
-        <ul className={styles.list}>
-          {visible.map((objective) => (
-            <li
-              key={objective.id}
-              className={cn(
-                styles.item,
-                objective.status === "complete" && styles.complete,
-                objective.status === "failed" && styles.failed,
-              )}
-            >
-              <span>{objective.title}</span>
-              <span className={styles.status}>
-                {objective.status === "complete"
-                  ? "DONE"
-                  : objective.status === "failed"
-                    ? "FAILED"
-                    : `${objective.current}/${objective.target}`}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </HudPanel>
+      <ul className={styles.list}>
+        {visible.map((objective) => (
+          <li
+            key={objective.id}
+            className={cn(
+              styles.item,
+              objective.status === "complete" && styles.complete,
+              objective.status === "failed" && styles.failed,
+            )}
+          >
+            <span className={styles.marker} aria-hidden="true">
+              {objective.status === "complete" ? "[x]" : "[ ]"}
+            </span>
+            <span className={styles.title}>{objective.title}</span>
+            <span className={styles.status}>
+              {objective.status === "complete"
+                ? "DONE"
+                : objective.status === "failed"
+                  ? "FAILED"
+                  : `${objective.current}/${objective.target}`}
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

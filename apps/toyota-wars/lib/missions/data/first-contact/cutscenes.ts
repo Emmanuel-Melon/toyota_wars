@@ -134,30 +134,30 @@ export const briefingCutscene = createCutscene({
 
 export const coordinatesConfirmedCutscene = createCutscene({
   id: FIRST_CONTACT_CONFIRMATION_ID,
-  title: "COORDINATES CONFIRMED",
+  title: "COORDINATES RECEIVED",
   durationMs: 4200,
   shot: confirmationShot,
   actors: standbyActors,
   dialogue: [
     line("fc_scout_spotted", 4200),
     line("fc_scout_confirmed", 4200),
-    line("fc_coordinates_received", 3600),
+    line("fc_coordinates_received", 4200),
   ],
 });
 
 export const enemyApproachCutscene = createCutscene({
   id: FIRST_CONTACT_ENEMY_APPROACH_ID,
   title: "HOSTILE MOVEMENT",
-  durationMs: 4200,
+  durationMs: 5200,
   shot: enemyApproachShot,
   actors: enemyApproachActors,
+  dialogue: [line("fc_enemy_approach", 5200)],
 });
 
 export const commandWarningCutscene = createCutscene({
   id: FIRST_CONTACT_COMMAND_WARNING_ID,
-  title: "COMMAND WARNING",
-  durationMs: 4200,
+  title: "ENGAGE",
+  durationMs: 3200,
   shot: commandWarningShot,
   actors: standbyActors,
-  dialogue: [line("fc_enemy_approach", 5200)],
 });

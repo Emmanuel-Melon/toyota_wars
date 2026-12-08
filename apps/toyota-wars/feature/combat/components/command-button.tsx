@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+
+import { cn } from "@/lib/utils";
 
 export function Keycap({ children }: { children: ReactNode }) {
   return (
@@ -8,13 +10,11 @@ export function Keycap({ children }: { children: ReactNode }) {
   );
 }
 
-type CommandButtonProps = {
+type CommandButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   label: string;
   shortcut?: string;
   icon?: ReactNode;
   active?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
 };
 
 export function CommandButton({
@@ -22,18 +22,17 @@ export function CommandButton({
   shortcut,
   icon,
   active,
-  disabled,
-  onClick,
+  className,
+  ...props
 }: CommandButtonProps) {
   return (
     <button
       type="button"
-      className="hud-command"
+      className={cn("hud-command", className)}
       data-active={Boolean(active)}
       aria-pressed={Boolean(active)}
       aria-keyshortcuts={shortcut}
-      disabled={disabled}
-      onClick={onClick}
+      {...props}
     >
       {shortcut && <Keycap>{shortcut}</Keycap>}
       {icon && (

@@ -1,15 +1,12 @@
 .overlay {
   position: absolute;
-  left: 50%;
-  top: 24px;
+  left: 24px;
+  top: 96px;
   z-index: 15;
-  width: min(440px, calc(100vw - 48px));
-  transform: translateX(-50%);
+  width: min(340px, calc(100vw - 48px));
   pointer-events: none;
-}
-
-.panel {
-  padding: 12px 14px;
+  color: rgb(var(--ui-text-rgb) / 0.94);
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.65);
 }
 
 .header {
@@ -17,7 +14,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   font-family: var(--font-plex-mono), monospace;
   font-size: 10px;
   font-weight: 700;
@@ -30,15 +27,14 @@
 }
 
 .timer {
-  opacity: 0.75;
+  opacity: 0.72;
   font-variant-numeric: tabular-nums;
 }
 
 .prompt {
-  margin-bottom: 8px;
-  padding: 8px 10px;
-  border-left: 2px solid rgb(var(--ui-primary-rgb));
-  background: rgb(var(--ui-primary-rgb) / 0.1);
+  margin: 0 0 8px;
+  padding-left: 8px;
+  border-left: 2px solid rgb(var(--ui-primary-rgb) / 0.8);
 }
 
 .promptTitle {
@@ -46,16 +42,16 @@
   font-size: 11px;
   font-weight: 700;
   line-height: 1.4;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .promptHint {
-  margin-top: 4px;
+  margin-top: 3px;
   font-family: var(--font-plex-mono), monospace;
   font-size: 10px;
   line-height: 1.45;
-  opacity: 0.8;
+  opacity: 0.76;
 }
 
 .list {
@@ -64,21 +60,31 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 .item {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 8px;
   font-family: var(--font-plex-mono), monospace;
   font-size: 11px;
   line-height: 1.45;
   letter-spacing: 0.04em;
 }
 
+.marker {
+  color: rgb(var(--ui-primary-rgb) / 0.9);
+}
+
+.title {
+  min-width: 0;
+}
+
 .status {
-  opacity: 0.72;
+  opacity: 0.66;
+  white-space: nowrap;
 }
 
 .complete {
@@ -91,16 +97,13 @@
 
 @media (max-width: 920px), (pointer: coarse) {
   .overlay {
+    left: 10px;
     top: 136px;
-    width: calc(100vw - 16px);
-  }
-
-  .panel {
-    padding: 9px 10px;
+    width: min(320px, calc(100vw - 20px));
   }
 
   .list {
-    max-height: 86px;
+    max-height: 110px;
     overflow: hidden;
   }
 }

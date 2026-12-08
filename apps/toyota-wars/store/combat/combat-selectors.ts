@@ -131,6 +131,10 @@ export function useCombatRoster() {
   );
 }
 
+export function useEnemySquadDirectives() {
+  return useCombatStore((s) => s.enemySquadDirectives);
+}
+
 export function useCombatRadarOnline() {
   return useCombatStore((s) => {
     const radarUnit = s.units.find((unit) => unit.id === RADAR_UNIT_ID);

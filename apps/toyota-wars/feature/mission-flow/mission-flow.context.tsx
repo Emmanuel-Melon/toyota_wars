@@ -10,6 +10,8 @@ import {
   type ReactNode,
 } from "react";
 import { useMission } from "@/store/missions/mission-selectors";
+import { useCombatStoreApi } from "@/store/combat/combat-store-provider";
+import { SQUAD_DIRECTIVE } from "@/lib/squad/squad.types";
 import type { FlowSnapshot } from "@/lib/mission-flow/mission-flow.types";
 import { getMissionFlow } from "@/lib/missions/missions.registry";
 import { MissionFlowRunner } from "./mission-flow.store";
@@ -17,7 +19,19 @@ import { MissionFlowRunner } from "./mission-flow.store";
 const MissionFlowContext = createContext<MissionFlowRunner | null>(null);
 
 export function MissionFlowProvider({ children }: { children: ReactNode }) {
-  const [runner] = useState(() => new MissionFlowRunner());
+  const combatApi = useCombatStoreApi();
+  const [runner] = useState(
+    () =>
+      new MissionFlowRunner({
+        onTaskComplete: (taskId) => {
+          if (taskId === "first-contact-recon") {
+            combatApi
+              .getState()
+              .setEnemySquadDirective("scouts", SQUAD_DIRECTIVE.ADVANCE);
+          }
+        },
+      }),
+  );
 
   useEffect(() => () => runner.reset(), [runner]);
 

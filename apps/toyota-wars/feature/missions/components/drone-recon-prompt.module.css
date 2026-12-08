@@ -1,0 +1,52 @@
+.wrap {
+  position: absolute;
+  left: 50%;
+  bottom: 120px;
+  z-index: 16;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.panel {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  min-width: min(320px, calc(100vw - 32px));
+  text-align: center;
+}
+
+.kicker {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: rgb(var(--ui-primary-rgb) / 0.95);
+}
+
+.title {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.button {
+  min-width: 220px;
+}
+
+.hint {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10px;
+  opacity: 0.75;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 920px), (pointer: coarse) {
+  .wrap {
+    bottom: 160px;
+  }
+}

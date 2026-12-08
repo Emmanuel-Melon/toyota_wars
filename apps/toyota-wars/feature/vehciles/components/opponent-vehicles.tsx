@@ -3,7 +3,7 @@
 
 import { useCallback } from "react";
 import type { RosterSquad } from "@/lib/squad/squad.roster";
-import { useCombatHealth } from "@/store/combat/combat-selectors";
+import { useCombatHealth, useEnemySquadDirectives } from "@/store/combat/combat-selectors";
 import { useTeamSquadVehicles } from "../../squad/hooks/use-team-squad-vehicles";
 import { SquadVehiclesList } from "../../squad/components/squad-vehicles-list";
 import {
@@ -13,6 +13,7 @@ import {
 
 export function OpponentVehicles() {
   const { health, partHealth } = useCombatHealth();
+  const enemySquadDirectives = useEnemySquadDirectives();
   const data = useTeamSquadVehicles("enemy");
 
   const buildShared = useCallback(
@@ -24,10 +25,12 @@ export function OpponentVehicles() {
       formationSpacing: squad.formationSpacing,
       holdFormation: squad.holdFormation,
       fireMode: squad.fireMode,
-      directive: directiveForInitialOrder(squad.initialOrder),
-      isExplicitOrder: false,
+      directive:
+        enemySquadDirectives[squad.id] ??
+        directiveForInitialOrder(squad.initialOrder),
+      isExplicitOrder: Boolean(enemySquadDirectives[squad.id]),
     }),
-    [data.bound, data.obstacles],
+    [data.bound, data.obstacles, enemySquadDirectives],
   );
 
   return (

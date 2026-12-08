@@ -17,6 +17,7 @@ import { MissionLaunchBridge } from "@/feature/game/components/mission-launch-br
 import { MissionStartToast } from "@/feature/missions/components/mission-overlay";
 import { MissionObjectiveOverlay } from "@/feature/missions/components/mission-objective-overlay";
 import { MissionLocationOverlay } from "@/feature/missions/components/mission-location-overlay";
+import { DroneReconPrompt } from "@/feature/missions/components/drone-recon-prompt";
 import { useGameScreen } from "@/feature/game/hooks/use-game-screen";
 import { useGameShortcuts } from "@/feature/game/hooks/use-game-shortcuts";
 import { useTutorialSquadGates } from "@/store/tutorial/tutorial-gates-selectors";
@@ -189,14 +190,13 @@ export function GameView({
       {sceneActive ? <Render onSceneReady={onSceneReady} /> : null}
       <MissionLaunchBridge game={game} />
       <MissionLocationOverlay hidden={screen.kind !== "playing"} />
-      <MissionObjectiveOverlay
-        hidden={screen.kind !== "playing" || flow.phase === "cutscene"}
-      />
+      <MissionObjectiveOverlay hidden={screen.kind !== "playing"} />
       <MissionStartToast
         hidden={
           screen.kind !== "playing" || flow.phase !== "gameplay" || roamActive
         }
       />
+      <DroneReconPrompt hidden={screen.kind !== "playing"} />
       <RadioBridge
         active={radioActive}
         round={game.round}

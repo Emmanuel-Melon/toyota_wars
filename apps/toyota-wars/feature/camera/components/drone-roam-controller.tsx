@@ -14,6 +14,7 @@ import { FIRE_DESIGNATION_GROUP } from "@/lib/squad/squad.types";
 import { transmitRadio } from "@/lib/radio/radio.store";
 import {
   droneCommandTransmission,
+  droneCoordinatesReceivedTransmission,
   droneMarkTransmission,
 } from "@/feature/radio/radio-copy";
 import { useGameFrame } from "@/render-loop";
@@ -23,6 +24,7 @@ import {
   DRONE_DOWN_KEYS,
   DRONE_MARK_KEY,
   DRONE_ROTATE_KEY,
+  DRONE_TYPE63_KEY,
   DRONE_UP_KEYS,
   FORWARD_KEYS,
   LEFT_KEYS,
@@ -126,16 +128,8 @@ export function DroneRoamController() {
           const dx = resolved.point.x - task.target.x;
           const dz = resolved.point.z - task.target.z;
           if (dx * dx + dz * dz <= radius * radius) {
-            const grid = `GRID ${Math.round(resolved.point.x)}, ${Math.round(resolved.point.z)}`;
-            transmitRadio({
-              id: `recon-confirm-${task.id}`,
-              channel: "command",
-              callsign: "COMMAND",
-              title: "COORDINATES CONFIRMED",
-              body: `Contact location transmitted. ${grid}.`,
-              priority: "urgent",
-              ttlMs: 10000,
-            });
+            transmitRadio(droneMarkTransmission(resolved.point));
+            transmitRadio(droneCoordinatesReceivedTransmission(resolved.point));
             flowRunner.completeTask(task.id);
             return;
           }
@@ -184,15 +178,8 @@ export function DroneRoamController() {
         const dx = resolved.point.x - task.target.x;
         const dz = resolved.point.z - task.target.z;
         if (dx * dx + dz * dz <= radius * radius) {
-          transmitRadio({
-            id: `recon-confirm-${task.id}`,
-            channel: "command",
-            callsign: "COMMAND",
-            title: "COORDINATES CONFIRMED",
-            body: `Contact location transmitted. ${grid}.`,
-            priority: "urgent",
-            ttlMs: 10000,
-          });
+          transmitRadio(droneMarkTransmission(resolved.point));
+          transmitRadio(droneCoordinatesReceivedTransmission(resolved.point));
           flowRunner.completeTask(task.id);
         }
       }
@@ -239,6 +226,11 @@ export function DroneRoamController() {
       if (key === DRONE_MARK_KEY && !event.repeat) {
         event.preventDefault();
         executeCommand("mark", size.width / 2, size.height / 2);
+        return;
+      }
+      if (key === DRONE_TYPE63_KEY && !event.repeat) {
+        event.preventDefault();
+        executeCommand("type63", size.width / 2, size.height / 2);
         return;
       }
       if (event.code === "Space" && !event.repeat) {

@@ -179,9 +179,25 @@ export function droneMarkTransmission(point: {
   return {
     id: `drone-mark-${Date.now()}`,
     channel: "command",
+    callsign: "DRONE-1",
+    title: "LOCATION MARKED",
+    body: `Enemy location marked at ${grid}. Reporting coordinates to command.`,
+    priority: "urgent",
+    ttlMs: 9000,
+  };
+}
+
+export function droneCoordinatesReceivedTransmission(point: {
+  x: number;
+  z: number;
+}): RadioTransmission {
+  const grid = `GRID ${Math.round(point.x)}, ${Math.round(point.z)}`;
+  return {
+    id: `drone-coords-${Date.now()}`,
+    channel: "command",
     callsign: "COMMAND",
-    title: "COORDINATES MARKED",
-    body: `Location marked and transmitted. ${grid}.`,
+    title: "COORDINATES RECEIVED",
+    body: `Copy, ${grid}. Coordinates received. All units, stand by.`,
     priority: "urgent",
     ttlMs: 10000,
   };

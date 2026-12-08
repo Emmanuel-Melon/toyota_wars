@@ -38,6 +38,11 @@ type LiveTask = {
   completed: boolean;
 };
 
+type MissionFlowHooks = {
+  onEffect?: (effect: FlowEffect) => void;
+  onTaskComplete?: (taskId: string) => void;
+};
+
 export class MissionFlowRunner {
   private script: FlowScript | null = null;
   private stepIndex = -1;
@@ -55,7 +60,7 @@ export class MissionFlowRunner {
   private listeners = new Set<() => void>();
   private snapshot = this.createSnapshot();
 
-  constructor(private onEffect?: (effect: FlowEffect) => void) {}
+  constructor(private hooks: MissionFlowHooks = {}) {}
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -140,6 +145,7 @@ export class MissionFlowRunner {
     }
     this.task.completed = true;
     this.emit();
+    this.hooks.onTaskComplete?.(step.id);
     this.advance();
   }
 
@@ -242,7 +248,7 @@ export class MissionFlowRunner {
     if (next === this.qteState) return;
 
     this.qteState = next;
-    for (const effect of effects) this.onEffect?.(effect);
+    for (const effect of effects) this.hooks.onEffect?.(effect);
     if (next.outcome && !this.qte.outcome) {
       this.setQteOutcome(FLOW_OUTCOME[next.outcome]);
     }

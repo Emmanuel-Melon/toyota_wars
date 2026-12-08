@@ -121,7 +121,7 @@ export function DroneRoamStatusBar({ headingDeg = 0 }: DroneRoamStatusBarProps) 
         </span>
         {!isTouch && (
           <span className={`text-xs opacity-80 ${styles.label}`}>
-            SPACE CMD · M MARK · R ROTATE
+            SPACE CMD · G T63 · M MARK · R ROTATE
           </span>
         )}
         <HudButton

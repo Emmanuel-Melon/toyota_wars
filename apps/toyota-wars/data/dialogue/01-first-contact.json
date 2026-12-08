@@ -23,12 +23,12 @@
       "text": "Confirmed. Mark their position and transmit the coordinates. We'll hold here until we have their location."
     },
     "fc_coordinates_received": {
-      "speakerId": "musa-terek",
-      "text": "Coordinates received. I've marked the position on our map."
+      "speakerId": "idris-kalen",
+      "text": "Coordinates received. Good work. They may have picked up the drone and radio transmission \u2014 expect contact."
     },
     "fc_enemy_approach": {
       "speakerId": "idris-kalen",
-      "text": "All units, be advised. Three enemy vehicles are approaching your position from the eastern ridge. Hold your ground and prepare to engage."
+      "text": "All units, be advised. Three enemy vehicles are moving on our position from the eastern ridge. They detected our recon. Hold ground and prepare to engage."
     },
     "fc_move_ack": {
       "speakerId": "musa-terek",

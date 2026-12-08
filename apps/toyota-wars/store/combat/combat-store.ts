@@ -112,6 +112,9 @@ export interface CombatStoreState {
     targetId?: string,
   ) => void;
   clearFireDesignation: () => void;
+  enemySquadDirectives: Record<string, SquadDirective>;
+  setEnemySquadDirective: (squadId: string, directive: SquadDirective) => void;
+  clearEnemySquadDirectives: () => void;
   onHit: (
     id: string,
     part: VehiclePart,
@@ -252,6 +255,7 @@ export function createCombatStore() {
     allyMoveOrder: null,
     allyFormation: "wedge",
     fireDesignation: null,
+    enemySquadDirectives: {},
 
     syncRosterSnapshot: () => {
       const snap = get().roster.getSnapshot();
@@ -382,6 +386,16 @@ export function createCombatStore() {
       set({ fireDesignation: null });
     },
 
+    setEnemySquadDirective: (squadId, directive) =>
+      set((state) => ({
+        enemySquadDirectives: {
+          ...state.enemySquadDirectives,
+          [squadId]: directive,
+        },
+      })),
+
+    clearEnemySquadDirectives: () => set({ enemySquadDirectives: {} }),
+
     onHit: (id, part, damage, source) => {
       const { roster, events, controlledUnitId } = get();
       if (roster.getHealth(id) <= 0) return;
@@ -447,6 +461,7 @@ export function createCombatStore() {
         attackOrder: null,
         allyMoveOrder: null,
         fireDesignation: null,
+        enemySquadDirectives: {},
         controlledUnitId: COMBAT_CONFIG.PLAYER_ID,
         vehicleSwitchRequest: null,
         playerCompanionId: null,
