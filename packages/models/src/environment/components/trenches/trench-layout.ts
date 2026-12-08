@@ -17,7 +17,10 @@ export type TrenchPiece = {
 };
 
 /** `terrain` must be the carved sampler, so centerline heights are floor heights. */
-export function getTrenchPieces(trench: TrenchVisual, terrain: TerrainSampler): TrenchPiece[] {
+export function getTrenchPieces(
+  trench: TrenchVisual,
+  terrain: TerrainSampler,
+): TrenchPiece[] {
   return buildSegments(trench.points).map((s, i) => {
     const bx = s.ax + s.dx * s.length;
     const bz = s.az + s.dz * s.length;
@@ -39,15 +42,24 @@ export function getTrenchPieces(trench: TrenchVisual, terrain: TerrainSampler): 
 }
 
 /** Guard slots on the firing step, facing the front side. World space, ready to spawn. */
-export function getTrenchSlots(trench: TrenchVisual, terrain: TerrainSampler): StructureSlot[] {
+export function getTrenchSlots(
+  trench: TrenchVisual,
+  terrain: TerrainSampler,
+): StructureSlot[] {
   const segments = buildSegments(trench.points);
   const total = segments.reduce((sum, s) => sum + s.length, 0);
   const front = trench.front ?? 1;
   const inset = trench.width / 2 - TRENCH.stepWidth / 2;
   const slots: StructureSlot[] = [];
 
-  for (let d = TRENCH.slotSpacing / 2, i = 0; d < total; d += TRENCH.slotSpacing, i += 1) {
-    const s = segments.find((seg) => d >= seg.offset && d <= seg.offset + seg.length);
+  for (
+    let d = TRENCH.slotSpacing / 2, i = 0;
+    d < total;
+    d += TRENCH.slotSpacing, i += 1
+  ) {
+    const s = segments.find(
+      (seg) => d >= seg.offset && d <= seg.offset + seg.length,
+    );
     if (!s) continue;
     const along = d - s.offset;
     const nx = -s.dz * front; // front-facing normal
@@ -64,7 +76,10 @@ export function getTrenchSlots(trench: TrenchVisual, terrain: TerrainSampler): S
   return slots;
 }
 
-export function trenchSlotSpawns(trenches: readonly TrenchVisual[], terrain: TerrainSampler) {
+export function trenchSlotSpawns(
+  trenches: readonly TrenchVisual[],
+  terrain: TerrainSampler,
+) {
   return trenches.flatMap((t) =>
     getTrenchSlots(t, terrain).map((slot) => ({
       id: slot.id,

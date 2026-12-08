@@ -12,14 +12,21 @@ export interface ResolvedSoldierPalette {
   glove: string;
   vest: string;
   uniform: string; // NOTE: assumed key, align with your palette
-  gear: string;    // NOTE: assumed key (straps, pouches, belt)
+  gear: string; // NOTE: assumed key (straps, pouches, belt)
   kadamol?: Partial<KadamolStyle>;
 }
 
 export type SoldierPalette = Partial<ResolvedSoldierPalette>;
 
-export interface ArmPose { elbow: V3; hand: V3 }
-export interface LegPose { hip: V3; knee: V3; ankle: V3 }
+export interface ArmPose {
+  elbow: V3;
+  hand: V3;
+}
+export interface LegPose {
+  hip: V3;
+  knee: V3;
+  ankle: V3;
+}
 
 export interface SoldierPose {
   /** Distance from the soldier's origin (pelvis) to the soles. Used to stand on terrain. */

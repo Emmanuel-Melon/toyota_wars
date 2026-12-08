@@ -21,7 +21,10 @@ function TrenchSegment({ piece, unitBox, materials }: SegmentProps) {
   const wallHeight = depth + TRENCH.lip;
 
   return (
-    <group position={[piece.x, piece.y, piece.z]} rotation={[0, piece.yaw, piece.pitch]}>
+    <group
+      position={[piece.x, piece.y, piece.z]}
+      rotation={[0, piece.yaw, piece.pitch]}
+    >
       {/* Revetment walls (floor level is local y = 0) */}
       {([-1, 1] as const).map((side) => (
         <Box
@@ -34,13 +37,22 @@ function TrenchSegment({ piece, unitBox, materials }: SegmentProps) {
       ))}
 
       {/* Duckboards */}
-      <Box unitBox={unitBox} material={materials.trimMat} position={[0, 0.03, 0]} size={[L, 0.06, width * 0.85]} />
+      <Box
+        unitBox={unitBox}
+        material={materials.trimMat}
+        position={[0, 0.03, 0]}
+        size={[L, 0.06, width * 0.85]}
+      />
 
       {/* Firing step against the front wall */}
       <Box
         unitBox={unitBox}
         material={materials.sandbag}
-        position={[0, TRENCH.stepHeight / 2, front * (half - TRENCH.stepWidth / 2)]}
+        position={[
+          0,
+          TRENCH.stepHeight / 2,
+          front * (half - TRENCH.stepWidth / 2),
+        ]}
         size={[length * 0.92, TRENCH.stepHeight, TRENCH.stepWidth]}
       />
 
@@ -71,7 +83,12 @@ export function Trenches({ trenches, terrain }: TrenchesProps) {
   return (
     <group name="trenches">
       {pieces.map((piece) => (
-        <TrenchSegment key={piece.id} piece={piece} unitBox={unitBox} materials={sharedAssets} />
+        <TrenchSegment
+          key={piece.id}
+          piece={piece}
+          unitBox={unitBox}
+          materials={sharedAssets}
+        />
       ))}
     </group>
   );

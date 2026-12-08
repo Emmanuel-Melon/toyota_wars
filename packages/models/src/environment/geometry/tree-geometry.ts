@@ -39,7 +39,9 @@ function createTube({
   phase = 0,
   vPerUnit = 0.45,
 }: TubeOptions): THREE.BufferGeometry {
-  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
+  const curve = new THREE.CatmullRomCurve3(
+    points.map((p) => new THREE.Vector3(...p)),
+  );
   const length = curve.getLength();
   const positions: number[] = [];
   const uvs: number[] = [];
@@ -58,12 +60,18 @@ function createTube({
     curve.getTangentAt(t, tangent);
 
     if (i === 0) {
-      normal.set(Math.abs(tangent.x) > 0.9 ? 0 : 1, 0, Math.abs(tangent.x) > 0.9 ? 1 : 0);
+      normal.set(
+        Math.abs(tangent.x) > 0.9 ? 0 : 1,
+        0,
+        Math.abs(tangent.x) > 0.9 ? 1 : 0,
+      );
       normal.addScaledVector(tangent, -normal.dot(tangent)).normalize();
     } else {
       axis.crossVectors(prevTangent, tangent);
       if (axis.lengthSq() > 1e-10) {
-        const angle = Math.acos(THREE.MathUtils.clamp(prevTangent.dot(tangent), -1, 1));
+        const angle = Math.acos(
+          THREE.MathUtils.clamp(prevTangent.dot(tangent), -1, 1),
+        );
         normal.applyAxisAngle(axis.normalize(), angle);
       }
     }
@@ -74,7 +82,9 @@ function createTube({
     for (let j = 0; j <= radial; j += 1) {
       const a = (j / radial) * Math.PI * 2;
       const wobble =
-        1 + gnarl * Math.sin(a * 3 + t * 6 + phase) + gnarl * 0.6 * Math.sin(a * 5 - t * 13 + phase * 1.7);
+        1 +
+        gnarl * Math.sin(a * 3 + t * 6 + phase) +
+        gnarl * 0.6 * Math.sin(a * 5 - t * 13 + phase * 1.7);
       const c = Math.cos(a) * r * wobble;
       const s = Math.sin(a) * r * wobble;
       positions.push(
@@ -95,7 +105,10 @@ function createTube({
   }
 
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(positions, 3),
+  );
   geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
@@ -178,13 +191,21 @@ function createLeafCanopy(
 
       const base = positions.length / 3;
       for (const [sx, sy, u, v] of CORNERS) {
-        corner.copy(p).addScaledVector(rx, sx * half).addScaledVector(ry, sy * half);
+        corner
+          .copy(p)
+          .addScaledVector(rx, sx * half)
+          .addScaledVector(ry, sy * half);
         positions.push(corner.x, corner.y, corner.z);
 
         local.copy(corner).sub(domeCenter).divide(domeRadii); // ellipsoid space
         const outer = Math.min(1, local.length());
         const top = THREE.MathUtils.clamp((local.y + 1) / 2, 0, 1);
-        vertexNormal.copy(local).normalize().multiplyScalar(0.8).addScaledVector(n, 0.2).normalize();
+        vertexNormal
+          .copy(local)
+          .normalize()
+          .multiplyScalar(0.8)
+          .addScaledVector(n, 0.2)
+          .normalize();
         normals.push(vertexNormal.x, vertexNormal.y, vertexNormal.z);
 
         const shade = 0.45 + 0.35 * top + 0.2 * outer;
@@ -192,14 +213,27 @@ function createLeafCanopy(
         uvs.push(u, v);
       }
       indices.push(
-        base, base + 1, base + 2, base, base + 2, base + 3, // front
-        base, base + 2, base + 1, base, base + 3, base + 2, // back
+        base,
+        base + 1,
+        base + 2,
+        base,
+        base + 2,
+        base + 3, // front
+        base,
+        base + 2,
+        base + 1,
+        base,
+        base + 3,
+        base + 2, // back
       );
     }
   }
 
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(positions, 3),
+  );
   geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
   geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
@@ -216,7 +250,12 @@ export function createAcaciaGeometry(seed: number): TreeGeometry {
 
   const tubes = [
     createTube({
-      points: [[0, -0.15, 0], [lean * 0.25, 1.2, 0.05], [lean * 0.65, 2.4, -0.1], fork],
+      points: [
+        [0, -0.15, 0],
+        [lean * 0.25, 1.2, 0.05],
+        [lean * 0.65, 2.4, -0.1],
+        fork,
+      ],
       radiusAt: (t) => 0.14 + 0.13 * (1 - t) + 0.22 * Math.exp(-t * 10), // taper + root flare
       tubular: 14,
       radial: 8,
@@ -232,8 +271,16 @@ export function createAcaciaGeometry(seed: number): TreeGeometry {
     const rise = 0.9 + rand() * 0.6;
     const dx = Math.cos(angle);
     const dz = Math.sin(angle);
-    const tip: Vec3 = [fork[0] + dx * reach, forkY + rise, fork[2] + dz * reach];
-    const mid: Vec3 = [fork[0] + dx * reach * 0.4, forkY + rise * 0.75, fork[2] + dz * reach * 0.4];
+    const tip: Vec3 = [
+      fork[0] + dx * reach,
+      forkY + rise,
+      fork[2] + dz * reach,
+    ];
+    const mid: Vec3 = [
+      fork[0] + dx * reach * 0.4,
+      forkY + rise * 0.75,
+      fork[2] + dz * reach * 0.4,
+    ];
 
     tubes.push(
       createTube({
@@ -245,9 +292,17 @@ export function createAcaciaGeometry(seed: number): TreeGeometry {
         phase: rand() * 6,
       }),
     );
-    clusters.push({ center: [tip[0], tip[1] + 0.35, tip[2]], radii: [1.9, 0.38, 1.9], cards: 16 });
+    clusters.push({
+      center: [tip[0], tip[1] + 0.35, tip[2]],
+      radii: [1.9, 0.38, 1.9],
+      cards: 16,
+    });
   }
-  clusters.push({ center: [fork[0], forkY + 1.3, fork[2]], radii: [2.2, 0.4, 2.2], cards: 14 });
+  clusters.push({
+    center: [fork[0], forkY + 1.3, fork[2]],
+    radii: [2.2, 0.4, 2.2],
+    cards: 14,
+  });
 
   return {
     trunk: mergeTubes(tubes),
@@ -287,16 +342,28 @@ export function createShadeTreeGeometry(seed: number): TreeGeometry {
     const tip: Vec3 = [fork[0] + dx * reach, forkY + rise, dz * reach];
     tubes.push(
       createTube({
-        points: [[fork[0], forkY - 0.1, 0], [fork[0] + dx * reach * 0.4, forkY + rise * 0.7, dz * reach * 0.4], tip],
+        points: [
+          [fork[0], forkY - 0.1, 0],
+          [fork[0] + dx * reach * 0.4, forkY + rise * 0.7, dz * reach * 0.4],
+          tip,
+        ],
         radiusAt: (t) => 0.11 - 0.06 * t,
         tubular: 8,
         radial: 6,
         phase: rand() * 6,
       }),
     );
-    clusters.push({ center: [tip[0], tip[1] + 0.6, tip[2]], radii: [1.6, 1.3, 1.6], cards: 22 });
+    clusters.push({
+      center: [tip[0], tip[1] + 0.6, tip[2]],
+      radii: [1.6, 1.3, 1.6],
+      cards: 22,
+    });
   }
-  clusters.push({ center: [lean, forkY + 2.2, 0], radii: [1.8, 1.3, 1.8], cards: 24 });
+  clusters.push({
+    center: [lean, forkY + 2.2, 0],
+    radii: [1.8, 1.3, 1.8],
+    cards: 24,
+  });
 
   return {
     trunk: mergeTubes(tubes),

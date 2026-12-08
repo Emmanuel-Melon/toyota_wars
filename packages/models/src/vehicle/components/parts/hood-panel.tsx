@@ -88,7 +88,11 @@ export function HoodPanelVisual({
               <boxGeometry args={[0.32, 0.006, 0.2]} />
             </mesh>
             {VENT_SLATS.map((i) => (
-              <mesh key={i} position={[0, 0.006, i * 0.045]} material={paintMat}>
+              <mesh
+                key={i}
+                position={[0, 0.006, i * 0.045]}
+                material={paintMat}
+              >
                 <boxGeometry args={[0.3, 0.014, 0.018]} />
               </mesh>
             ))}

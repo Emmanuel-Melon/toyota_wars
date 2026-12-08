@@ -11,7 +11,13 @@ export function Base({ structure, materials, unitBox }: StructurePartProps) {
   return (
     <group name={`base-${structure.id}`}>
       {layout.walls.map((wall) => (
-        <Box key={wall.id} unitBox={unitBox} material={materials.wall} position={wall.position} size={wall.size} />
+        <Box
+          key={wall.id}
+          unitBox={unitBox}
+          material={materials.wall}
+          position={wall.position}
+          size={wall.size}
+        />
       ))}
 
       <Box

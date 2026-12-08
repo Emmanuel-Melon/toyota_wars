@@ -11,7 +11,10 @@ export const CHECKPOINT = {
 type Footprint = Pick<StructureVisual, "width" | "depth">;
 
 /** Road runs along local Z through the middle; the gate faces +Z. */
-export function getCheckpointSlots({ width, depth }: Footprint): StructureSlot[] {
+export function getCheckpointSlots({
+  width,
+  depth,
+}: Footprint): StructureSlot[] {
   const bayX = Math.max(CHECKPOINT.laneWidth / 2 + 4, width / 2 - 3.5);
   const slots: StructureSlot[] = [];
 
@@ -31,8 +34,18 @@ export function getCheckpointSlots({ width, depth }: Footprint): StructureSlot[]
   const boothX = CHECKPOINT.laneWidth / 2 + 1.5;
   const gateZ = depth / 2 - 1.5;
   slots.push(
-    { id: "guard-left", role: "guard", position: { x: -boothX, y: 0, z: gateZ + 1.6 }, yaw: 0 },
-    { id: "guard-right", role: "guard", position: { x: boothX, y: 0, z: gateZ + 1.6 }, yaw: 0 },
+    {
+      id: "guard-left",
+      role: "guard",
+      position: { x: -boothX, y: 0, z: gateZ + 1.6 },
+      yaw: 0,
+    },
+    {
+      id: "guard-right",
+      role: "guard",
+      position: { x: boothX, y: 0, z: gateZ + 1.6 },
+      yaw: 0,
+    },
   );
 
   return slots;
@@ -41,12 +54,18 @@ export function getCheckpointSlots({ width, depth }: Footprint): StructureSlot[]
 export const WATCHTOWER_LEG_RATIO = 0.58; // use this in watchtower.tsx instead of the literal 0.58
 const WATCHTOWER_DECK_THICKNESS = 0.22;
 
-function getWatchtowerSlots({ height }: Pick<StructureVisual, "height">): StructureSlot[] {
+function getWatchtowerSlots({
+  height,
+}: Pick<StructureVisual, "height">): StructureSlot[] {
   return [
     {
       id: "gunner",
       role: "gunner",
-      position: { x: 0, y: height * WATCHTOWER_LEG_RATIO + WATCHTOWER_DECK_THICKNESS, z: 0 },
+      position: {
+        x: 0,
+        y: height * WATCHTOWER_LEG_RATIO + WATCHTOWER_DECK_THICKNESS,
+        z: 0,
+      },
       yaw: 0,
     },
   ];

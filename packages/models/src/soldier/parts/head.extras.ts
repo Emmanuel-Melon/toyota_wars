@@ -7,12 +7,7 @@ const X_AXIS = new THREE.Vector3(1, 0, 0);
 /* ------------------------------------------------------------------ */
 
 export type KadamolPattern =
-  | "plain"
-  | "stripes"
-  | "check"
-  | "diamond"
-  | "bordered"
-  | "camo";
+  "plain" | "stripes" | "check" | "diamond" | "bordered" | "camo";
 
 export interface KadamolStyle {
   pattern: KadamolPattern;
@@ -30,11 +25,41 @@ export interface KadamolStyle {
 
 export const KADAMOL_PRESETS: KadamolStyle[] = [
   // Military camo
-  { pattern: "camo", base: "#5b6b3a", accent: "#2d3320", camo: ["#3d4a26", "#7a6a3f", "#1e2216"], seed: 11 }, // woodland
-  { pattern: "camo", base: "#2f5d3a", accent: "#142a1b", camo: ["#1f4028", "#6f9a55", "#0f1d14"], seed: 23 }, // jungle green
-  { pattern: "camo", base: "#2f4a6e", accent: "#16233a", camo: ["#1f3352", "#5b7fa6", "#101a2b"], seed: 37 }, // navy blue
-  { pattern: "camo", base: "#c2a878", accent: "#6b5a3a", camo: ["#a88c5c", "#8a7a4e", "#e0cfa0"], seed: 41 }, // desert
-  { pattern: "camo", base: "#7a7d80", accent: "#2a2c2e", camo: ["#55585b", "#a3a6a8", "#2e3032"], seed: 53 }, // urban gray
+  {
+    pattern: "camo",
+    base: "#5b6b3a",
+    accent: "#2d3320",
+    camo: ["#3d4a26", "#7a6a3f", "#1e2216"],
+    seed: 11,
+  }, // woodland
+  {
+    pattern: "camo",
+    base: "#2f5d3a",
+    accent: "#142a1b",
+    camo: ["#1f4028", "#6f9a55", "#0f1d14"],
+    seed: 23,
+  }, // jungle green
+  {
+    pattern: "camo",
+    base: "#2f4a6e",
+    accent: "#16233a",
+    camo: ["#1f3352", "#5b7fa6", "#101a2b"],
+    seed: 37,
+  }, // navy blue
+  {
+    pattern: "camo",
+    base: "#c2a878",
+    accent: "#6b5a3a",
+    camo: ["#a88c5c", "#8a7a4e", "#e0cfa0"],
+    seed: 41,
+  }, // desert
+  {
+    pattern: "camo",
+    base: "#7a7d80",
+    accent: "#2a2c2e",
+    camo: ["#55585b", "#a3a6a8", "#2e3032"],
+    seed: 53,
+  }, // urban gray
   // Blues and greens
   { pattern: "check", base: "#2a4f9e", accent: "#e8e8e0" }, // blue and white check
   { pattern: "check", base: "#3f7a4a", accent: "#1b2a1e" }, // green and black check
@@ -53,7 +78,9 @@ export function pickKadamolStyle(seed: number): KadamolStyle {
 }
 
 /** Random preset. Call once per soldier (useMemo / spawn time), never during render. */
-export function randomKadamolStyle(rng: () => number = Math.random): KadamolStyle {
+export function randomKadamolStyle(
+  rng: () => number = Math.random,
+): KadamolStyle {
   return pickKadamolStyle(Math.floor(rng() * KADAMOL_PRESETS.length));
 }
 
@@ -68,7 +95,9 @@ export function hashSeed(id: string): number {
 }
 
 /** Always returns keys in the same order, so JSON.stringify stays a stable cache key. */
-export function resolveKadamolStyle(style?: Partial<KadamolStyle>): KadamolStyle {
+export function resolveKadamolStyle(
+  style?: Partial<KadamolStyle>,
+): KadamolStyle {
   const s = { ...DEFAULT_KADAMOL_STYLE, ...style };
   return {
     pattern: s.pattern,
@@ -126,7 +155,15 @@ function createRibbon(points: THREE.Vector3[], width: number, segments = 28) {
  */
 function createCrown() {
   const R = 0.113;
-  const g = new THREE.SphereGeometry(R, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  const g = new THREE.SphereGeometry(
+    R,
+    28,
+    18,
+    0,
+    Math.PI * 2,
+    0,
+    Math.PI * 0.55,
+  );
   const pos = g.attributes.position as THREE.BufferAttribute;
   const nor = g.attributes.normal as THREE.BufferAttribute;
 
@@ -252,7 +289,11 @@ let sharedGeo: ReturnType<typeof createKadamolGeometry> | null = null;
 /* Pattern textures                                                    */
 /* ------------------------------------------------------------------ */
 
-type Repeat = { crown: [number, number]; veil: [number, number]; tail: [number, number] };
+type Repeat = {
+  crown: [number, number];
+  veil: [number, number];
+  tail: [number, number];
+};
 
 const REPEAT: Record<KadamolPattern, Repeat> = {
   plain: { crown: [1, 1], veil: [1, 1], tail: [1, 1] },

@@ -1,5 +1,6 @@
 // packages/models/src/vehicle/components/parts/glass-panel.tsx
 import type { GlassPanelVisualProps } from "../../types";
+import type { GasketProps } from "./parts.types";
 import { getPickupDetailMaterials } from "../pickup/pickup-detail-materials";
 
 const zeroRotation: [number, number, number] = [0, 0, 0];
@@ -16,22 +17,17 @@ const SPOKES = [
 const RING_SEGMENTS = 8;
 const LINE = 0.006;
 
-/** A line in the glass plane (YZ). `a` is the angle from +y toward +z. */
-function CrackLine({
-  y,
-  z,
-  a,
-  len,
-  thick,
-  mat,
-}: {
+interface CrackLineProps {
   y: number;
   z: number;
   a: number;
   len: number;
   thick: number;
   mat: GlassPanelVisualProps["crackMat"];
-}) {
+}
+
+/** A line in the glass plane (YZ). `a` is the angle from +y toward +z. */
+function CrackLine({ y, z, a, len, thick, mat }: CrackLineProps) {
   return (
     <mesh
       position={[0, y + (len / 2) * Math.cos(a), z + (len / 2) * Math.sin(a)]}
@@ -40,6 +36,89 @@ function CrackLine({
     >
       <boxGeometry args={[thick, len, LINE]} />
     </mesh>
+  );
+}
+
+interface GlassGasketFrameProps extends GasketProps {
+  thickness: number;
+  height: number;
+  width: number;
+}
+
+function GlassGasketFrame({
+  gasketMat,
+  thickness,
+  height,
+  width,
+}: GlassGasketFrameProps) {
+  return (
+    <>
+      {/* Rubber gasket framing the pane */}
+      {[-1, 1].map((s) => (
+        <group key={s}>
+          <mesh position={[0, (s * height) / 2, 0]} material={gasketMat}>
+            <boxGeometry args={[thickness + 0.012, 0.022, width + 0.022]} />
+          </mesh>
+          <mesh position={[0, 0, (s * width) / 2]} material={gasketMat}>
+            <boxGeometry args={[thickness + 0.012, height, 0.022]} />
+          </mesh>
+        </group>
+      ))}
+    </>
+  );
+}
+
+interface GlassCrackPatternProps {
+  height: number;
+  width: number;
+  crackThickness: number;
+  crackMat: GlassPanelVisualProps["crackMat"];
+}
+
+function GlassCrackPattern({
+  height,
+  width,
+  crackThickness,
+  crackMat,
+}: GlassCrackPatternProps) {
+  // impact point, slightly off-center
+  const y0 = height * 0.08;
+  const z0 = -width * 0.12;
+  const reach = Math.min(height, width) * 0.5;
+  const ringR = reach * 0.22;
+  const ringLen = 2 * ringR * Math.sin(Math.PI / RING_SEGMENTS);
+
+  return (
+    <group>
+      {SPOKES.map(({ a, k }) => (
+        <CrackLine
+          key={a}
+          y={y0}
+          z={z0}
+          a={a}
+          len={reach * k}
+          thick={crackThickness}
+          mat={crackMat}
+        />
+      ))}
+      {Array.from({ length: RING_SEGMENTS }, (_, i) => {
+        const phi = (i / RING_SEGMENTS) * Math.PI * 2;
+        // segment starts at the ring point and runs along the tangent
+        const sy = y0 + ringR * Math.cos(phi);
+        const sz = z0 + ringR * Math.sin(phi);
+        return (
+          <CrackLine
+            key={i}
+            y={sy}
+            z={sz}
+            a={phi + Math.PI / 2 + Math.PI / RING_SEGMENTS}
+            len={ringLen}
+            thick={crackThickness}
+            mat={crackMat}
+          />
+        );
+      })}
+    </group>
   );
 }
 
@@ -53,13 +132,6 @@ export function GlassPanelVisual({
 }: GlassPanelVisualProps) {
   const d = getPickupDetailMaterials();
   const [t, h, w] = size;
-
-  // impact point, slightly off-center
-  const y0 = h * 0.08;
-  const z0 = -w * 0.12;
-  const reach = Math.min(h, w) * 0.5;
-  const ringR = reach * 0.22;
-  const ringLen = 2 * ringR * Math.sin(Math.PI / RING_SEGMENTS);
   const crackT = t + 0.006;
 
   return (
@@ -68,41 +140,20 @@ export function GlassPanelVisual({
         <boxGeometry args={size} />
       </mesh>
 
-      {/* Rubber gasket framing the pane */}
-      {[-1, 1].map((s) => (
-        <group key={s}>
-          <mesh position={[0, (s * h) / 2, 0]} material={d.gasket}>
-            <boxGeometry args={[t + 0.012, 0.022, w + 0.022]} />
-          </mesh>
-          <mesh position={[0, 0, (s * w) / 2]} material={d.gasket}>
-            <boxGeometry args={[t + 0.012, h, 0.022]} />
-          </mesh>
-        </group>
-      ))}
+      <GlassGasketFrame
+        gasketMat={d.gasket}
+        thickness={t}
+        height={h}
+        width={w}
+      />
 
       {cracked && (
-        <group>
-          {SPOKES.map(({ a, k }) => (
-            <CrackLine key={a} y={y0} z={z0} a={a} len={reach * k} thick={crackT} mat={crackMat} />
-          ))}
-          {Array.from({ length: RING_SEGMENTS }, (_, i) => {
-            const phi = (i / RING_SEGMENTS) * Math.PI * 2;
-            // segment starts at the ring point and runs along the tangent
-            const sy = y0 + ringR * Math.cos(phi);
-            const sz = z0 + ringR * Math.sin(phi);
-            return (
-              <CrackLine
-                key={i}
-                y={sy}
-                z={sz}
-                a={phi + Math.PI / 2 + Math.PI / RING_SEGMENTS}
-                len={ringLen}
-                thick={crackT}
-                mat={crackMat}
-              />
-            );
-          })}
-        </group>
+        <GlassCrackPattern
+          height={h}
+          width={w}
+          crackThickness={crackT}
+          crackMat={crackMat}
+        />
       )}
     </group>
   );

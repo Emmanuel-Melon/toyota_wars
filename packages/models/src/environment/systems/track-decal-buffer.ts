@@ -6,7 +6,10 @@ const DEFAULT_FADE_SECONDS = 120;
 const DEFAULT_HALF_WIDTH = 0.35;
 
 export class VehicleTrackDecalBuffer {
-  readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
+  readonly mesh: THREE.Mesh<
+    THREE.InstancedBufferGeometry,
+    THREE.ShaderMaterial
+  >;
 
   private readonly geometry: THREE.InstancedBufferGeometry;
   private readonly material: THREE.ShaderMaterial;
@@ -174,7 +177,10 @@ export class VehicleTrackDecalBuffer {
     for (const attribute of Object.values(this.geometry.attributes)) {
       const bufferAttribute = attribute as THREE.BufferAttribute;
       bufferAttribute.clearUpdateRanges();
-      bufferAttribute.addUpdateRange(0, bufferAttribute.count * bufferAttribute.itemSize);
+      bufferAttribute.addUpdateRange(
+        0,
+        bufferAttribute.count * bufferAttribute.itemSize,
+      );
       bufferAttribute.needsUpdate = true;
     }
   }

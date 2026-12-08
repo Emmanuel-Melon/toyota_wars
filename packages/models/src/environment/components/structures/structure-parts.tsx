@@ -5,7 +5,10 @@ import { Checkpoint } from "./checkpoint";
 import { Watchtower } from "./watchtower";
 import type { BasePartKind, StructurePartProps } from "./structure.types";
 
-export const BASE_PART_COMPONENTS: Record<BasePartKind, ComponentType<StructurePartProps>> = {
+export const BASE_PART_COMPONENTS: Record<
+  BasePartKind,
+  ComponentType<StructurePartProps>
+> = {
   building: Building,
   watchtower: Watchtower,
   checkpoint: Checkpoint,

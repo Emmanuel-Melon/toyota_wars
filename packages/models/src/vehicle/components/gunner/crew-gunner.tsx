@@ -21,5 +21,12 @@ const MOUNTS = {
 
 export function CrewGunner({ palette, role = "gunner" }: CrewGunnerProps) {
   const { pose, position, rotation } = MOUNTS[role];
-  return <Soldier palette={palette} pose={pose} position={position} rotation={rotation} />;
+  return (
+    <Soldier
+      palette={palette}
+      pose={pose}
+      position={position}
+      rotation={rotation}
+    />
+  );
 }

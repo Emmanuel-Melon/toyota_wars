@@ -7,7 +7,11 @@ function create() {
 
   return {
     // cab
-    cabInner: new MeshStandardMaterial({ color: "#2b2a25", roughness: 0.9, side: BackSide }),
+    cabInner: new MeshStandardMaterial({
+      color: "#2b2a25",
+      roughness: 0.9,
+      side: BackSide,
+    }),
     seatFabric: std("#b9a67f", 0.9),
     seatBolster: std("#8f7f5e", 0.9),
     vinyl: std("#25241f", 0.75),

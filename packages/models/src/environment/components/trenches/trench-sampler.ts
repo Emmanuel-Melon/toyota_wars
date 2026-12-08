@@ -1,6 +1,10 @@
 // trenches/trench-sampler.ts
 import type { TerrainSampler, TrenchVisual } from "../../types";
-import { buildSegments, nearestOnCenterline, TRENCH } from "../../geometry/trench-geometry";
+import {
+  buildSegments,
+  nearestOnCenterline,
+  TRENCH,
+} from "../../geometry/trench-geometry";
 import type { TrenchSegment } from "../../geometry/trench-geometry";
 
 export type TrenchField = {
@@ -47,12 +51,14 @@ export function withTrenches<T extends TerrainSampler>(
   const compiled = trenches.map(compile);
 
   const nearest = (x: number, z: number) => {
-    let best: { excess: number; cx: number; cz: number; c: Compiled } | null = null;
+    let best: { excess: number; cx: number; cz: number; c: Compiled } | null =
+      null;
     for (const c of compiled) {
       if (x < c.minX || x > c.maxX || z < c.minZ || z > c.maxZ) continue;
       const hit = nearestOnCenterline(c.segments, x, z);
       const excess = hit.dist - c.halfWidth;
-      if (!best || excess < best.excess) best = { excess, cx: hit.cx, cz: hit.cz, c };
+      if (!best || excess < best.excess)
+        best = { excess, cx: hit.cx, cz: hit.cz, c };
     }
     return best;
   };
@@ -66,7 +72,8 @@ export function withTrenches<T extends TerrainSampler>(
     return Math.min(baseHeight, carved);
   };
 
-  const clearanceTo = (x: number, z: number) => nearest(x, z)?.excess ?? Infinity;
+  const clearanceTo = (x: number, z: number) =>
+    nearest(x, z)?.excess ?? Infinity;
 
   return { ...base, getHeight, clearanceTo } as T & TrenchField;
 }

@@ -88,9 +88,7 @@ export function MountAmmoFeed({
   );
 }
 
-export function useUnitCylinderGeometry(
-  radialSegments = 12,
-): CylinderGeometry {
+export function useUnitCylinderGeometry(radialSegments = 12): CylinderGeometry {
   const geom = useMemo(
     () => new CylinderGeometry(1, 1, 1, radialSegments),
     [radialSegments],
@@ -222,7 +220,15 @@ export function MountDarkBox({ position, size }: { position: V3; size: V3 }) {
   );
   useEffect(() => () => material.dispose(), [material]);
 
-  return <mesh position={position} scale={size} geometry={box} material={material} castShadow />;
+  return (
+    <mesh
+      position={position}
+      scale={size}
+      geometry={box}
+      material={material}
+      castShadow
+    />
+  );
 }
 
 export function MountRearGrips({

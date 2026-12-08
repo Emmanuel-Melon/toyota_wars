@@ -1,5 +1,7 @@
 import type { V3 } from "../types";
 
+export const BED_EXTEND = 0.6;
+
 export const HULL = {
   width: 2.6,
   height: 1.15,

@@ -43,7 +43,7 @@ function createCurvedBladeGeometry(
   for (let s = 0; s <= segments; s++) {
     const t = s / segments; // 0 at base, 1 at tip
     const taper = Math.max(0.08, 1 - Math.pow(t, 1.35) * 0.92);
-    const halfW = (baseWidth * 0.5) * taper;
+    const halfW = baseWidth * 0.5 * taper;
     const y = t * height - Math.pow(t, 2.2) * archAmount * 0.35;
     const z = Math.pow(t, 1.85) * archAmount;
 
@@ -73,15 +73,55 @@ function createDesertTuftGeometry(): THREE.BufferGeometry {
     arch: number;
   }> = [
     // Inner upright shoots
-    { pos: [0, 0, 0], rot: [0.06, 0.2, 0.04], scale: [1.0, 1.05, 1.0], arch: 0.14 },
-    { pos: [0.03, 0, 0.02], rot: [-0.08, 1.4, 0.09], scale: [0.9, 0.95, 0.9], arch: 0.16 },
-    { pos: [-0.03, 0, -0.02], rot: [0.09, 2.7, -0.08], scale: [0.85, 0.9, 0.85], arch: 0.15 },
+    {
+      pos: [0, 0, 0],
+      rot: [0.06, 0.2, 0.04],
+      scale: [1.0, 1.05, 1.0],
+      arch: 0.14,
+    },
+    {
+      pos: [0.03, 0, 0.02],
+      rot: [-0.08, 1.4, 0.09],
+      scale: [0.9, 0.95, 0.9],
+      arch: 0.16,
+    },
+    {
+      pos: [-0.03, 0, -0.02],
+      rot: [0.09, 2.7, -0.08],
+      scale: [0.85, 0.9, 0.85],
+      arch: 0.15,
+    },
     // Outer arching blades
-    { pos: [0.07, 0, 0.04], rot: [0.22, 0.85, 0.18], scale: [1.05, 0.85, 1.05], arch: 0.28 },
-    { pos: [-0.07, 0, 0.05], rot: [0.25, 2.15, -0.2], scale: [1.0, 0.8, 1.0], arch: 0.26 },
-    { pos: [0.02, 0, -0.07], rot: [0.2, 3.6, -0.12], scale: [0.95, 0.76, 0.95], arch: 0.25 },
-    { pos: [-0.05, 0, -0.05], rot: [0.18, 4.9, 0.16], scale: [0.9, 0.72, 0.9], arch: 0.24 },
-    { pos: [0.08, 0, -0.03], rot: [0.24, 5.7, 0.14], scale: [0.85, 0.68, 0.85], arch: 0.22 },
+    {
+      pos: [0.07, 0, 0.04],
+      rot: [0.22, 0.85, 0.18],
+      scale: [1.05, 0.85, 1.05],
+      arch: 0.28,
+    },
+    {
+      pos: [-0.07, 0, 0.05],
+      rot: [0.25, 2.15, -0.2],
+      scale: [1.0, 0.8, 1.0],
+      arch: 0.26,
+    },
+    {
+      pos: [0.02, 0, -0.07],
+      rot: [0.2, 3.6, -0.12],
+      scale: [0.95, 0.76, 0.95],
+      arch: 0.25,
+    },
+    {
+      pos: [-0.05, 0, -0.05],
+      rot: [0.18, 4.9, 0.16],
+      scale: [0.9, 0.72, 0.9],
+      arch: 0.24,
+    },
+    {
+      pos: [0.08, 0, -0.03],
+      rot: [0.24, 5.7, 0.14],
+      scale: [0.85, 0.68, 0.85],
+      arch: 0.22,
+    },
   ];
 
   const parts = bladeConfigs.map(({ pos, rot, scale, arch }) => {

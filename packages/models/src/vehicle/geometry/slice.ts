@@ -22,9 +22,14 @@ export function sliceGeometryBelowY(
   const uv = geo.getAttribute("uv");
 
   const vert = (i: number): number[] => [
-    pos.getX(i), pos.getY(i), pos.getZ(i),
-    nor ? nor.getX(i) : 0, nor ? nor.getY(i) : 0, nor ? nor.getZ(i) : 0,
-    uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0,
+    pos.getX(i),
+    pos.getY(i),
+    pos.getZ(i),
+    nor ? nor.getX(i) : 0,
+    nor ? nor.getY(i) : 0,
+    nor ? nor.getZ(i) : 0,
+    uv ? uv.getX(i) : 0,
+    uv ? uv.getY(i) : 0,
   ];
 
   const out: number[] = [];
@@ -58,7 +63,9 @@ export function sliceGeometryBelowY(
   const uvs: number[] = [];
   for (let i = 0; i < out.length; i += STRIDE) {
     positions.push(out[i], out[i + 1], out[i + 2]);
-    const nx = out[i + 3], ny = out[i + 4], nz = out[i + 5];
+    const nx = out[i + 3],
+      ny = out[i + 4],
+      nz = out[i + 5];
     const len = Math.hypot(nx, ny, nz) || 1;
     normals.push(nx / len, ny / len, nz / len);
     uvs.push(out[i + 6], out[i + 7]);
@@ -66,7 +73,8 @@ export function sliceGeometryBelowY(
 
   const result = new BufferGeometry();
   result.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  if (nor) result.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+  if (nor)
+    result.setAttribute("normal", new Float32BufferAttribute(normals, 3));
   else result.computeVertexNormals();
   if (uv) result.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
   result.computeBoundingBox();

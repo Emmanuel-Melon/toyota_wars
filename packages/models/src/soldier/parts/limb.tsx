@@ -61,10 +61,7 @@ export function Limb({
   );
 
   const fallbackMaterial = useMemo(
-    () =>
-      material
-        ? null
-        : new MeshStandardMaterial({ color, roughness }),
+    () => (material ? null : new MeshStandardMaterial({ color, roughness })),
     [material, color, roughness],
   );
 
@@ -107,16 +104,10 @@ export function Joint({
   roughness = 0.9,
   material,
 }: JointProps) {
-  const geometry = useMemo(
-    () => new SphereGeometry(radius, 10, 8),
-    [radius],
-  );
+  const geometry = useMemo(() => new SphereGeometry(radius, 10, 8), [radius]);
 
   const fallbackMaterial = useMemo(
-    () =>
-      material
-        ? null
-        : new MeshStandardMaterial({ color, roughness }),
+    () => (material ? null : new MeshStandardMaterial({ color, roughness })),
     [material, color, roughness],
   );
 

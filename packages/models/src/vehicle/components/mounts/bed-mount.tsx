@@ -50,11 +50,7 @@ export function BedMount({
       <Pedestal />
 
       <group ref={yawRef} position={[0, 0.78, 0]}>
-        <mesh
-          geometry={ringGeometry}
-          material={ringMaterial}
-          castShadow
-        />
+        <mesh geometry={ringGeometry} material={ringMaterial} castShadow />
 
         <group ref={pitchRef} position={[0, 0.42, 0.15]}>
           <group ref={slideRef}>{weapon}</group>

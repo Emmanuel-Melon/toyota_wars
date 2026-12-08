@@ -19,7 +19,12 @@ export type SoldierProps = Omit<ComponentProps<"group">, "ref"> & {
   loadout?: Partial<SoldierLoadout>;
 };
 
-export function Soldier({ pose, palette, loadout, ...groupProps }: SoldierProps) {
+export function Soldier({
+  pose,
+  palette,
+  loadout,
+  ...groupProps
+}: SoldierProps) {
   const assets = useSoldierAssets(resolveSoldierPalette(palette));
   const gear: SoldierLoadout = { ...DEFAULT_LOADOUT, ...loadout };
 

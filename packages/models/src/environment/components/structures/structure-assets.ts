@@ -2,12 +2,7 @@
 import { useEffect, useMemo } from "react";
 import { BoxGeometry, MeshStandardMaterial } from "three";
 
-const WALL_COLORS = [
-  "#a78f6a",
-  "#9d8464",
-  "#b09a76",
-  "#8f7a5e",
-] as const;
+const WALL_COLORS = ["#a78f6a", "#9d8464", "#b09a76", "#8f7a5e"] as const;
 const ROOF_COLOR = "#5d4634";
 const TRIM_COLOR = "#4a3b2c";
 const WOOD = "#5a4632";

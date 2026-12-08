@@ -18,7 +18,10 @@ function createRng(seed: number) {
 
 function hash2(x: number, y: number, seed: number): number {
   let h =
-    (Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 2246822519)) >>> 0;
+    (Math.imul(x, 374761393) ^
+      Math.imul(y, 668265263) ^
+      Math.imul(seed, 2246822519)) >>>
+    0;
   h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
@@ -26,7 +29,13 @@ function hash2(x: number, y: number, seed: number): number {
 const wrap = (a: number, p: number) => ((a % p) + p) % p;
 
 /** Value noise that tiles with integer periods px, py. */
-function tileNoise(x: number, y: number, px: number, py: number, seed: number): number {
+function tileNoise(
+  x: number,
+  y: number,
+  px: number,
+  py: number,
+  seed: number,
+): number {
   const x0 = Math.floor(x);
   const y0 = Math.floor(y);
   const fx = x - x0;
@@ -40,7 +49,14 @@ function tileNoise(x: number, y: number, px: number, py: number, seed: number): 
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 
-function fbm(u: number, v: number, px: number, py: number, seed: number, octaves = 4): number {
+function fbm(
+  u: number,
+  v: number,
+  px: number,
+  py: number,
+  seed: number,
+  octaves = 4,
+): number {
   let sum = 0;
   let amp = 0.5;
   let total = 0;
@@ -55,7 +71,9 @@ function fbm(u: number, v: number, px: number, py: number, seed: number, octaves
 
 function makeCanvas(w: number, h: number) {
   if (typeof document === "undefined") {
-    throw new Error("Tree textures need a DOM; render TreeField client-side only.");
+    throw new Error(
+      "Tree textures need a DOM; render TreeField client-side only.",
+    );
   }
   const canvas = document.createElement("canvas");
   canvas.width = w;
@@ -94,7 +112,11 @@ function createBark(seed: number) {
       const ridge = fbm(u + warp, v, 7, 2, seed + 10); // tall, thin features
       const fissure = 1 - Math.abs(ridge * 2 - 1);
       const grain = fbm(u, v, 24, 48, seed + 20, 2);
-      const h = THREE.MathUtils.clamp(fissure ** 1.6 * 0.85 + grain * 0.15, 0, 1);
+      const h = THREE.MathUtils.clamp(
+        fissure ** 1.6 * 0.85 + grain * 0.15,
+        0,
+        1,
+      );
       const patch = fbm(u, v, 2, 3, seed + 30, 2); // low-frequency color drift
 
       tint.copy(dark).lerp(light, h * 0.8 + patch * 0.2);
@@ -110,14 +132,21 @@ function createBark(seed: number) {
   }
   colorCtx.putImageData(color, 0, 0);
   heightCtx.putImageData(height, 0, 0);
-  return { map: toTexture(colorCanvas, true, true), bump: toTexture(heightCanvas, false, true) };
+  return {
+    map: toTexture(colorCanvas, true, true),
+    bump: toTexture(heightCanvas, false, true),
+  };
 }
 
 /**
  * Feathery compound-leaf cluster. Drawn twice with the same seed: a color map
  * and a separate alpha map, so mipmapping never bleeds dark fringes into edges.
  */
-function drawLeafCluster(ctx: CanvasRenderingContext2D, size: number, mode: "color" | "alpha") {
+function drawLeafCluster(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  mode: "color" | "alpha",
+) {
   const rand = createRng(77);
   ctx.fillStyle = mode === "alpha" ? "#000" : "#b4bb86";
   ctx.fillRect(0, 0, size, size);
@@ -127,7 +156,8 @@ function drawLeafCluster(ctx: CanvasRenderingContext2D, size: number, mode: "col
   const originY = size * 0.93;
 
   for (let s = 0; s < stems; s += 1) {
-    const angle = -Math.PI / 2 + (s / (stems - 1) - 0.5) * 2.3 + (rand() - 0.5) * 0.2;
+    const angle =
+      -Math.PI / 2 + (s / (stems - 1) - 0.5) * 2.3 + (rand() - 0.5) * 0.2;
     const length = size * (0.55 + rand() * 0.3);
     const dx = Math.cos(angle);
     const dy = Math.sin(angle);
@@ -156,7 +186,15 @@ function drawLeafCluster(ctx: CanvasRenderingContext2D, size: number, mode: "col
             ? "#fff"
             : `hsl(${68 + rand() * 28}, ${22 + rand() * 18}%, ${66 + rand() * 30}%)`;
         ctx.beginPath();
-        ctx.ellipse(leafLength / 2, 0, leafLength / 2, leafWidth / 2, 0, 0, Math.PI * 2);
+        ctx.ellipse(
+          leafLength / 2,
+          0,
+          leafLength / 2,
+          leafWidth / 2,
+          0,
+          0,
+          Math.PI * 2,
+        );
         ctx.fill();
         ctx.restore();
       }
@@ -170,11 +208,19 @@ function createLeaf() {
   const alphaCanvas = makeCanvas(size, size);
   drawLeafCluster(colorCanvas.getContext("2d")!, size, "color");
   drawLeafCluster(alphaCanvas.getContext("2d")!, size, "alpha");
-  return { map: toTexture(colorCanvas, true, false), alpha: toTexture(alphaCanvas, false, false) };
+  return {
+    map: toTexture(colorCanvas, true, false),
+    alpha: toTexture(alphaCanvas, false, false),
+  };
 }
 
 export function createTreeTextures(seed = 3): TreeTextures {
   const bark = createBark(seed);
   const leaf = createLeaf();
-  return { barkMap: bark.map, barkBump: bark.bump, leafMap: leaf.map, leafAlpha: leaf.alpha };
+  return {
+    barkMap: bark.map,
+    barkBump: bark.bump,
+    leafMap: leaf.map,
+    leafAlpha: leaf.alpha,
+  };
 }

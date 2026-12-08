@@ -17,7 +17,12 @@ export function PickupHullVisual({
 }: PickupHullVisualProps) {
   return (
     <>
-      <PickupCab materials={materials} doors={doors} windows={windows} cutaway={cutaway} />
+      <PickupCab
+        materials={materials}
+        doors={doors}
+        windows={windows}
+        cutaway={cutaway}
+      />
       {hood ?? <HoodPanelVisual paintMat={materials.paint} />}
       <PickupShell materials={materials}>
         <PickupBed materials={materials} />

@@ -104,7 +104,11 @@ export function DshkMount({ palette }: MountProps) {
       />
       <MountDarkBox position={[0, 0.15, 0.18]} size={[0.05, 0.08, 0.2]} />
       <MountRearGrips span={0.24} z={-0.42} armZ={-0.46} />
-      <MountAmmoFeed from={[0.21, 0.01, 0.12]} to={[0.08, 0.03, 0.16]} links={4} />
+      <MountAmmoFeed
+        from={[0.21, 0.01, 0.12]}
+        to={[0.08, 0.03, 0.16]}
+        links={4}
+      />
     </>
   );
 }

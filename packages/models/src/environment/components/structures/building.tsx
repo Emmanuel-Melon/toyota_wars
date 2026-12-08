@@ -1,7 +1,11 @@
 // packages/models/src/environment/components/structures/building.tsx
 import type { StructurePartProps } from "./structure.types";
 
-export function Building({ structure, materials, unitBox }: StructurePartProps) {
+export function Building({
+  structure,
+  materials,
+  unitBox,
+}: StructurePartProps) {
   const { width, depth, height } = structure;
   const plinthHeight = Math.min(0.25, height * 0.08);
   const wallHeight = Math.max(0.5, height - plinthHeight);
@@ -54,7 +58,11 @@ export function Building({ structure, materials, unitBox }: StructurePartProps) 
       {/* Front & back recessed/framed opening accents */}
       <mesh
         position={[0, plinthHeight + wallHeight * 0.42, depth / 2 + 0.02]}
-        scale={[Math.min(0.9, width * 0.24), Math.min(1.8, wallHeight * 0.55), 0.05]}
+        scale={[
+          Math.min(0.9, width * 0.24),
+          Math.min(1.8, wallHeight * 0.55),
+          0.05,
+        ]}
         geometry={unitBox}
         material={materials.wood}
         castShadow
@@ -73,7 +81,11 @@ export function Building({ structure, materials, unitBox }: StructurePartProps) 
 
       {/* Overhanging roof */}
       <mesh
-        position={[0, plinthHeight + wallHeight + corniceHeight + roofHeight / 2, 0]}
+        position={[
+          0,
+          plinthHeight + wallHeight + corniceHeight + roofHeight / 2,
+          0,
+        ]}
         scale={[width + 0.56, roofHeight, depth + 0.56]}
         geometry={unitBox}
         material={materials.roof}

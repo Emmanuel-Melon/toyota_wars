@@ -50,7 +50,10 @@ export function nearestOnCenterline(
 ): NearestHit {
   let best: NearestHit = { dist: Infinity, cx: 0, cz: 0 };
   for (const s of segments) {
-    const t = Math.min(s.length, Math.max(0, (x - s.ax) * s.dx + (z - s.az) * s.dz));
+    const t = Math.min(
+      s.length,
+      Math.max(0, (x - s.ax) * s.dx + (z - s.az) * s.dz),
+    );
     const cx = s.ax + s.dx * t;
     const cz = s.az + s.dz * t;
     const dist = Math.hypot(x - cx, z - cz);

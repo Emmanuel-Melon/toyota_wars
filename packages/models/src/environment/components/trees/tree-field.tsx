@@ -7,7 +7,11 @@ import {
   useRef,
 } from "react";
 import * as THREE from "three";
-import type { ObstacleVisual, RoadClearance, TerrainSampler } from "../../types";
+import type {
+  ObstacleVisual,
+  RoadClearance,
+  TerrainSampler,
+} from "../../types";
 import { getObstacleXZRadius } from "../obstacle-utils";
 import type { CircleXZ } from "../obstacle-utils";
 import { placeTrees, TREE_DEFAULTS } from "./tree-placement";
@@ -24,8 +28,14 @@ const MIN_GROUND_NORMAL_Y = 0.8;
 const EMPTY: readonly never[] = [];
 
 // Tints multiply the textures, so keep them light. Tune CANOPY_TINTS to your lighting/season.
-const TRUNK_TINTS = [new THREE.Color("#cfc4b6"), new THREE.Color("#f2ece4")] as const;
-const CANOPY_TINTS = [new THREE.Color("#7f8f48"), new THREE.Color("#b3aa66")] as const;
+const TRUNK_TINTS = [
+  new THREE.Color("#cfc4b6"),
+  new THREE.Color("#f2ece4"),
+] as const;
+const CANOPY_TINTS = [
+  new THREE.Color("#7f8f48"),
+  new THREE.Color("#b3aa66"),
+] as const;
 
 export type TreeFieldHandle = {
   scatter: (centerX: number, centerZ: number) => void;
@@ -214,7 +224,17 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
 
     useEffect(() => {
       scatterAround(centerRef.current.x, centerRef.current.z);
-    }, [terrain, blockers, roads, roadClearance, bound, cellSize, cellRadius, density, seed]);
+    }, [
+      terrain,
+      blockers,
+      roads,
+      roadClearance,
+      bound,
+      cellSize,
+      cellRadius,
+      density,
+      seed,
+    ]);
 
     useEffect(() => {
       return () => {

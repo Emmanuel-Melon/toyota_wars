@@ -33,7 +33,15 @@ const part = (
   width: number,
   depth: number,
   height: number,
-): BasePart => ({ id, structure, position: { x, y: 0, z }, yaw, width, depth, height });
+): BasePart => ({
+  id,
+  structure,
+  position: { x, y: 0, z },
+  yaw,
+  width,
+  depth,
+  height,
+});
 
 /** Gate faces +Z. Needs roughly width >= 60 and depth >= 70 to avoid overlaps. */
 export function getBaseLayout({ width, depth }: Footprint): BaseLayout {
@@ -47,25 +55,67 @@ export function getBaseLayout({ width, depth }: Footprint): BaseLayout {
     { id: "wall-back", position: [0, h / 2, -hz], size: [width, h, t] },
     { id: "wall-left", position: [-hx, h / 2, 0], size: [t, h, depth] },
     { id: "wall-right", position: [hx, h / 2, 0], size: [t, h, depth] },
-    { id: "wall-front-left", position: [-frontX, h / 2, hz], size: [frontLen, h, t] },
-    { id: "wall-front-right", position: [frontX, h / 2, hz], size: [frontLen, h, t] },
+    {
+      id: "wall-front-left",
+      position: [-frontX, h / 2, hz],
+      size: [frontLen, h, t],
+    },
+    {
+      id: "wall-front-right",
+      position: [frontX, h / 2, hz],
+      size: [frontLen, h, t],
+    },
   ];
 
   const tx = hx - BASE.towerInset;
   const tz = hz - BASE.towerInset;
   const towers = (
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const
-  ).map(([sx, sz], i) => part(`tower-${i}`, "watchtower", sx * tx, sz * tz, 0, 4, 4, 8));
+    [
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+      [1, 1],
+    ] as const
+  ).map(([sx, sz], i) =>
+    part(`tower-${i}`, "watchtower", sx * tx, sz * tz, 0, 4, 4, 8),
+  );
 
   const cp = BASE.checkpoint;
   const commandZ = -hz + 9;
 
   const parts: BasePart[] = [
     ...towers,
-    part("gate", "checkpoint", 0, hz - cp.depth / 2 - 1, 0, cp.width, cp.depth, cp.height),
+    part(
+      "gate",
+      "checkpoint",
+      0,
+      hz - cp.depth / 2 - 1,
+      0,
+      cp.width,
+      cp.depth,
+      cp.height,
+    ),
     part("command", "building", 0, commandZ, 0, 14, 9, 5),
-    part("barracks-left", "building", -width * 0.3, -depth * 0.2, 0, 16, 6, 3.5),
-    part("barracks-right", "building", width * 0.3, -depth * 0.2, 0, 16, 6, 3.5),
+    part(
+      "barracks-left",
+      "building",
+      -width * 0.3,
+      -depth * 0.2,
+      0,
+      16,
+      6,
+      3.5,
+    ),
+    part(
+      "barracks-right",
+      "building",
+      width * 0.3,
+      -depth * 0.2,
+      0,
+      16,
+      6,
+      3.5,
+    ),
   ];
 
   // Motor pool: grid of vehicle bays on a flat pad, facing the gate
@@ -77,15 +127,29 @@ export function getBaseLayout({ width, depth }: Footprint): BaseLayout {
       slots.push({
         id: `motor-pool-${r * pool.columns + c}`,
         role: "vehicle",
-        position: { x: origin.x + c * pool.spacingX, y: 0, z: origin.z + r * pool.spacingZ },
+        position: {
+          x: origin.x + c * pool.spacingX,
+          y: 0,
+          z: origin.z + r * pool.spacingZ,
+        },
         yaw: 0,
       });
     }
   }
   // Sentries at the command building entrance
   slots.push(
-    { id: "sentry-left", role: "guard", position: { x: -3, y: 0, z: commandZ + 6 }, yaw: 0 },
-    { id: "sentry-right", role: "guard", position: { x: 3, y: 0, z: commandZ + 6 }, yaw: 0 },
+    {
+      id: "sentry-left",
+      role: "guard",
+      position: { x: -3, y: 0, z: commandZ + 6 },
+      yaw: 0,
+    },
+    {
+      id: "sentry-right",
+      role: "guard",
+      position: { x: 3, y: 0, z: commandZ + 6 },
+      yaw: 0,
+    },
   );
 
   const padW = (pool.columns - 1) * pool.spacingX + 8;
@@ -111,7 +175,12 @@ export function getBaseSlots(
   const childSlots = layout.parts.flatMap((p) =>
     slotsFor(p).map((slot) => {
       const placed = slotToWorld(p, slot);
-      return { ...slot, id: `${p.id}/${slot.id}`, position: placed.position, yaw: placed.yaw };
+      return {
+        ...slot,
+        id: `${p.id}/${slot.id}`,
+        position: placed.position,
+        yaw: placed.yaw,
+      };
     }),
   );
   return [...layout.slots, ...childSlots];

@@ -1,5 +1,8 @@
 // soldier/soldier.palette.ts
-import { DEFAULT_KADAMOL_STYLE, resolveKadamolStyle } from "./parts/head.extras";
+import {
+  DEFAULT_KADAMOL_STYLE,
+  resolveKadamolStyle,
+} from "./parts/head.extras";
 import type { ResolvedSoldierPalette, SoldierPalette } from "./soldier.types";
 
 // NOTE: placeholder defaults. Copy the real ones from crew-gunner.palette.ts.
@@ -15,7 +18,9 @@ export const DEFAULT_SOLDIER_PALETTE: ResolvedSoldierPalette = {
   kadamol: DEFAULT_KADAMOL_STYLE,
 };
 
-export function resolveSoldierPalette(palette?: SoldierPalette): ResolvedSoldierPalette {
+export function resolveSoldierPalette(
+  palette?: SoldierPalette,
+): ResolvedSoldierPalette {
   return {
     ...DEFAULT_SOLDIER_PALETTE,
     ...palette,

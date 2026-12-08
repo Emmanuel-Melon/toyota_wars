@@ -178,7 +178,11 @@ export function Zu23Mount({ palette }: MountProps) {
       <MountDarkBox position={[0, 0.2, 0.08]} size={[0.05, 0.09, 0.18]} />
       <MountRearGrips span={0.32} z={-0.45} armZ={-0.5} />
       <Zu23Pedals />
-      <MountAmmoFeed from={[0.21, 0.02, 0.06]} to={[0.14, 0.04, 0.12]} links={4} />
+      <MountAmmoFeed
+        from={[0.21, 0.02, 0.06]}
+        to={[0.14, 0.04, 0.12]}
+        links={4}
+      />
     </>
   );
 }

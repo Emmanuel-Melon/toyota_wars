@@ -37,12 +37,16 @@ function hash(ix: number, iz: number, seed: number, salt: number): number {
   let h =
     (Math.imul(ix, 374761393) ^
       Math.imul(iz, 668265263) ^
-      Math.imul(seed + salt, 2246822519)) >>> 0;
+      Math.imul(seed + salt, 2246822519)) >>>
+    0;
   h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-const TOTAL_WEIGHT = TREE_SPECIES_IDS.reduce((sum, id) => sum + TREE_SPECIES[id].weight, 0);
+const TOTAL_WEIGHT = TREE_SPECIES_IDS.reduce(
+  (sum, id) => sum + TREE_SPECIES[id].weight,
+  0,
+);
 
 function pickSpecies(roll: number): TreeSpeciesId {
   let remaining = roll * TOTAL_WEIGHT;
@@ -54,7 +58,8 @@ function pickSpecies(roll: number): TreeSpeciesId {
 }
 
 export function placeTrees(options: TreePlacementOptions): TreePlacement[] {
-  const { centerX, centerZ, cellSize, cellRadius, density, seed, accept } = options;
+  const { centerX, centerZ, cellSize, cellRadius, density, seed, accept } =
+    options;
   const baseX = Math.round(centerX / cellSize);
   const baseZ = Math.round(centerZ / cellSize);
   const placements: TreePlacement[] = [];
@@ -69,7 +74,8 @@ export function placeTrees(options: TreePlacementOptions): TreePlacement[] {
       const z = (iz + (hash(ix, iz, seed, 4) - 0.5) * 0.7) * cellSize;
       const species = pickSpecies(hash(ix, iz, seed, 5));
       const def = TREE_SPECIES[species];
-      const scale = def.minScale + hash(ix, iz, seed, 6) * (def.maxScale - def.minScale);
+      const scale =
+        def.minScale + hash(ix, iz, seed, 6) * (def.maxScale - def.minScale);
       const radius = def.trunkRadius * scale;
 
       if (!accept(x, z, radius)) continue;

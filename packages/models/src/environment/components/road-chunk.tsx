@@ -2,7 +2,6 @@
 import { memo } from "react";
 import type { BufferGeometry, Material } from "three";
 
-
 type RoadChunkProps = {
   geometry: BufferGeometry;
   material: Material;

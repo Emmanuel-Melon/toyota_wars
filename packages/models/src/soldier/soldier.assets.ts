@@ -70,8 +70,9 @@ let sharedGeometries: SoldierGeometries | null = null;
 let sharedKadamol: KadamolAssets | null = null;
 const materialCache = new Map<string, SoldierMaterials>();
 
-
-export function getSoldierAssets(palette: ResolvedSoldierPalette): SoldierAssets {
+export function getSoldierAssets(
+  palette: ResolvedSoldierPalette,
+): SoldierAssets {
   const geo = (sharedGeometries ??= createGeometries());
   const kadamol = getKadamolAssets(palette.kadamol); // cached per style internally
   const key = JSON.stringify(palette);
@@ -83,7 +84,9 @@ export function getSoldierAssets(palette: ResolvedSoldierPalette): SoldierAssets
   return { geo, mat, kadamol };
 }
 
-export function useSoldierAssets(palette: ResolvedSoldierPalette): SoldierAssets {
+export function useSoldierAssets(
+  palette: ResolvedSoldierPalette,
+): SoldierAssets {
   const key = JSON.stringify(palette);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => getSoldierAssets(palette), [key]);
