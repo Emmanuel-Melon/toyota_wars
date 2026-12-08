@@ -1,3 +1,4 @@
+// packages/models/src/vehicle/components/pickup/cab/cab-shell.tsx
 "use client";
 
 import type { BufferGeometry } from "three";

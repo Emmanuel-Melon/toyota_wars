@@ -26,6 +26,7 @@ export function SceneReticle({
   const { aimMode } = usePlayerAim();
   const reticleRef = useRef<HTMLDivElement>(null);
   useAimControls(aimRef, containerRef);
+
   return (
     <>
       <div
@@ -33,9 +34,32 @@ export function SceneReticle({
           reticleRef.current = element;
           reticleElement = element;
         }}
-        className={cn(styles.reticle, aimMode === "auto" && styles.locked)}
+        className={cn(
+          "pointer-events-none absolute top-0 left-0 z-10 -translate-x-1/2 -translate-y-1/2 font-mono select-none",
+          aimMode === "auto" && styles.locked,
+        )}
         aria-hidden="true"
-      />
+      >
+        <div className="relative h-16 w-16">
+          {/* Crosshair ticks */}
+          <span className="absolute top-0 left-1/2 h-4 w-0.5 -translate-x-1/2 bg-lime-400/85 shadow-[0_0_6px_rgba(163,230,53,0.45)]" />
+          <span className="absolute bottom-0 left-1/2 h-4 w-0.5 -translate-x-1/2 bg-lime-400/85 shadow-[0_0_6px_rgba(163,230,53,0.45)]" />
+          <span className="absolute top-1/2 left-0 h-0.5 w-4 -translate-y-1/2 bg-lime-400/85 shadow-[0_0_6px_rgba(163,230,53,0.45)]" />
+          <span className="absolute top-1/2 right-0 h-0.5 w-4 -translate-y-1/2 bg-lime-400/85 shadow-[0_0_6px_rgba(163,230,53,0.45)]" />
+
+          {/* Inner target lock corner brackets */}
+          <div className="pointer-events-none absolute top-1/2 left-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2">
+            <span className="absolute top-0 left-0 h-2 w-2 border-t-2 border-l-2 border-lime-300/90" />
+            <span className="absolute top-0 right-0 h-2 w-2 border-t-2 border-r-2 border-lime-300/90" />
+            <span className="absolute bottom-0 left-0 h-2 w-2 border-b-2 border-l-2 border-lime-300/90" />
+            <span className="absolute bottom-0 right-0 h-2 w-2 border-b-2 border-r-2 border-lime-300/90" />
+          </div>
+
+          {/* Center aim cross */}
+          <span className="absolute top-1/2 left-1/2 h-2 w-px -translate-x-1/2 -translate-y-1/2 bg-lime-200/90" />
+          <span className="absolute top-1/2 left-1/2 h-px w-2 -translate-x-1/2 -translate-y-1/2 bg-lime-200/90" />
+        </div>
+      </div>
       <EnemyMarkerLayer />
     </>
   );

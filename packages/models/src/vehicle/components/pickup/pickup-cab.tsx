@@ -1,3 +1,4 @@
+// packages/models/src/vehicle/components/pickup/pickup-cab.tsx
 "use client";
 
 import { useEffect, useMemo } from "react";
@@ -5,6 +6,7 @@ import type { PickupCabProps } from "../../types";
 import { createCabGeometry } from "../../geometry/pickup";
 import { sliceGeometryBelowY } from "../../geometry/slice";
 import { CabCutawayEdge } from "./cab/cab-cutaway-edge";
+import { CabExteriorDetails } from "./cab/cab-exterior-details"; // NEW
 import { CabFullRoofExtras } from "./cab/cab-full-roof-extras";
 import { CabRunningBoards } from "./cab/cab-running-boards";
 import { CabShell } from "./cab/cab-shell";
@@ -45,6 +47,7 @@ export function PickupCab({
         <CabFullRoofExtras materials={materials} windows={windows} />
       )}
 
+      <CabExteriorDetails materials={materials} d={d} /> {/* NEW */}
       {doors}
       <CabSideMirrors materials={materials} gasketMat={d.gasket} />
       <CabRunningBoards materials={materials} d={d} />

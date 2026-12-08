@@ -1,3 +1,4 @@
+// packages/models/src/vehicle/config/vehicle-visual.config.ts
 import type { V3 } from "../types";
 
 export const BED_EXTEND = 0.6;

@@ -31,12 +31,6 @@ export function PlayingHud({ game, shellRef }: Props) {
       <DangerVignette />
       {isMobile ? (
         <>
-          <HudPanel
-            className={layout.mobileTelemetry}
-            aria-label="Combat stats"
-          >
-            <CombatTelemetry compact />
-          </HudPanel>
           <PlayerHealthBar compact />
           <Speedometer compact />
           <VehicleStatusPanel compact />
@@ -50,12 +44,6 @@ export function PlayingHud({ game, shellRef }: Props) {
             </div>
             <Speedometer />
           </div>
-          <HudPanel
-            className={layout.desktopStatsPanel}
-            aria-label="Combat stats"
-          >
-            <CombatTelemetry />
-          </HudPanel>
           <PlayerHealthBar />
           <VehicleStatusPanel />
         </>
