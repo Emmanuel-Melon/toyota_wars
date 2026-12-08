@@ -1,7 +1,7 @@
-// cutscene/createCutscene.ts
 import type {
   FlowCutsceneActor,
   FlowCutsceneStep,
+  FlowDialogueLine,
 } from "../mission-flow.types";
 import type { CameraShotSpec } from "../camera/camera.types";
 import { createCameraResolver } from "../camera/camera.resolve";
@@ -13,20 +13,25 @@ export interface CutsceneSpec {
   durationMs: number;
   shot: CameraShotSpec;
   actors?: readonly FlowCutsceneActor[];
-  // storyline hooks, add these fields to FlowCutsceneStep when you're ready:
-  // dialogue?: { speaker: string; text: string; atMs: number }[];
-  // skippable?: boolean;
+  dialogue?: readonly FlowDialogueLine[];
 }
 
 export function createCutscene({
   shot,
   caption = "",
+  dialogue,
   ...rest
 }: CutsceneSpec): FlowCutsceneStep {
+  const dialogueDuration = dialogue?.reduce(
+    (total, line) => total + (line.durationMs ?? 3600),
+    0,
+  );
   return {
     type: "cutscene",
     ...rest,
     caption,
+    durationMs: dialogueDuration && dialogueDuration > 0 ? dialogueDuration : rest.durationMs,
     camera: createCameraResolver(shot),
+    ...(dialogue && dialogue.length > 0 ? { dialogue } : {}),
   };
 }

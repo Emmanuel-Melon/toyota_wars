@@ -40,6 +40,12 @@ export type FlowCutsceneActor = {
   palette: FlowActorPalette;
 };
 
+export type FlowDialogueLine = {
+  speaker: string;
+  text: string;
+  durationMs?: number;
+};
+
 type FlowStepBase = {
   id: string;
   durationMs: number;
@@ -51,6 +57,7 @@ type FlowStepBase = {
 export type FlowCutsceneStep = FlowStepBase & {
   type: "cutscene";
   actors?: readonly FlowCutsceneActor[];
+  dialogue?: readonly FlowDialogueLine[];
 };
 
 export interface FlowQteStep extends FlowStepBase {
@@ -59,7 +66,23 @@ export interface FlowQteStep extends FlowStepBase {
   qte: QteSpec; // replaces { prompt, detail, keys, labels, durationMs }
 }
 
-export type FlowStep = FlowCutsceneStep | FlowQteStep;
+export type FlowTaskKind = "drone-recon-confirm";
+
+export type FlowTaskStep = {
+  type: "task";
+  id: string;
+  title: string;
+  caption: string;
+  objective: string;
+  hint?: string;
+  task: {
+    kind: FlowTaskKind;
+    target?: { x: number; z: number };
+    radius?: number;
+  };
+};
+
+export type FlowStep = FlowCutsceneStep | FlowQteStep | FlowTaskStep;
 
 export type FlowScript = {
   id: string;
@@ -73,15 +96,28 @@ export type FlowQteSnapshot = {
   outcome: QteOutcome;
 };
 
+export type FlowTaskSnapshot = {
+  id: string;
+  kind: FlowTaskKind;
+  title: string;
+  objective: string;
+  hint?: string;
+  target?: { x: number; z: number };
+  radius?: number;
+  completed: boolean;
+};
+
 export type FlowSnapshot = {
   phase: FlowPhase;
   sequenceId: string | null;
   stepId: string | null;
   title: string | null;
   caption?: string;
+  speaker?: string | null;
   camera: FlowCameraMode;
   cameraEpoch: number;
   qte: FlowQteSnapshot | null;
+  task: FlowTaskSnapshot | null;
   qteOutcomes: Readonly<Record<string, QteOutcome>>;
 };
 

@@ -38,6 +38,11 @@ export function CutsceneScreen() {
         <div className="font-mono text-[10px] font-semibold tracking-[0.24em] text-ui-primary uppercase">
           {flow.title}
         </div>
+        {flow.speaker ? (
+          <div className="mt-3 font-mono text-[10px] font-semibold tracking-[0.18em] text-ui-text/75 uppercase">
+            {flow.speaker}
+          </div>
+        ) : null}
         <p className="mt-3 font-mono text-[clamp(14px,2vw,20px)] font-bold leading-[1.5] tracking-[0.04em] uppercase">
           {flow.caption}
         </p>

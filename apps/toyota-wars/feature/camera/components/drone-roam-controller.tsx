@@ -9,7 +9,7 @@ import { useCombatStore } from "@/store/combat/combat-store-provider";
 import { usePlayerFrameRefs, usePlayerGates } from "@/store/player/player-selectors";
 import { useTutorialSquadGates } from "@/store/tutorial/tutorial-gates-selectors";
 import { useViewport } from "@/context/viewport-context";
-import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
+import { useMissionFlow, useMissionFlowRunner } from "@/feature/mission-flow/mission-flow.context";
 import { FIRE_DESIGNATION_GROUP } from "@/lib/squad/squad.types";
 import { transmitRadio } from "@/lib/radio/radio.store";
 import { droneCommandTransmission } from "@/feature/radio/radio-copy";
@@ -57,7 +57,9 @@ export function DroneRoamController() {
     commandRequest,
     clearCommandRequest,
   } = useDroneRoam();
-  const { phase } = useMissionFlow();
+  const flow = useMissionFlow();
+  const flowRunner = useMissionFlowRunner();
+  const { phase } = flow;
   const controlsLocked = paused || destroyed || phase !== "gameplay";
   const roamActive = isRoamMode(mode);
   const desktopRoam = !isTouch;
@@ -132,6 +134,30 @@ export function DroneRoamController() {
           detail: intent === "type63" ? `FIRE MISSION ${target}` : target,
         }),
       );
+
+      const task = flowRunner.getSnapshot().task;
+      if (
+        task &&
+        !task.completed &&
+        task.kind === "drone-recon-confirm" &&
+        task.target
+      ) {
+        const radius = task.radius ?? 120;
+        const dx = resolved.point.x - task.target.x;
+        const dz = resolved.point.z - task.target.z;
+        if (dx * dx + dz * dz <= radius * radius) {
+          transmitRadio({
+            id: `recon-confirm-${task.id}`,
+            channel: "command",
+            callsign: "COMMAND",
+            title: "COORDINATES CONFIRMED",
+            body: `Contact location transmitted. ${grid}.`,
+            priority: "urgent",
+            ttlMs: 10000,
+          });
+          flowRunner.completeTask(task.id);
+        }
+      }
     },
     [
       arena.bound,
@@ -140,6 +166,7 @@ export function DroneRoamController() {
       canCommand,
       controlsLocked,
       designateFire,
+      flowRunner,
       getHealth,
       issueAllyAttack,
       issueAllyMove,

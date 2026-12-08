@@ -1,5 +1,10 @@
 {
   "missionId": "first-contact",
+  "speakers": {
+    "idris-kalen": "CPT. IDRIS KALEN",
+    "tariq-gathel": "LT. TARIQ GATHEL",
+    "musa-terek": "SGT. MUSA TEREK"
+  },
   "lines": {
     "fc_brief_01": {
       "speakerId": "idris-kalen",
@@ -20,6 +25,10 @@
     "fc_coordinates_received": {
       "speakerId": "musa-terek",
       "text": "Coordinates received. I've marked the position on our map."
+    },
+    "fc_enemy_approach": {
+      "speakerId": "idris-kalen",
+      "text": "All units, be advised. Three enemy vehicles are approaching your position from the eastern ridge. Hold your ground and prepare to engage."
     },
     "fc_move_ack": {
       "speakerId": "musa-terek",

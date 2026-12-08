@@ -29,7 +29,7 @@ export function FlowCameraController() {
     if (runtime.camera !== "scripted") return;
 
     const step = runner.getCurrentStep();
-    if (!step) return;
+    if (!step || step.type === "task") return;
 
     const { playerBody } = playerApi.getState();
     const position = playerBody.position;
@@ -43,8 +43,9 @@ export function FlowCameraController() {
       terrainHeight: (x, z) => arena.terrain.getVehicleHeight(x, z),
     });
 
+    const durationMs = step.type === "qte" ? step.qte.durationMs : step.durationMs;
     const progress = Math.min(
-      Math.max(runtime.elapsedMs / Math.max(1, step.durationMs), 0),
+      Math.max(runtime.elapsedMs / Math.max(1, durationMs), 0),
       1,
     );
     const eased = easeInOut(progress);

@@ -119,6 +119,7 @@ export function CutsceneSoldiers() {
       ? (step.actors ?? [])
       : [];
 
+  const durationMs = step && step.type !== "task" ? step.durationMs : 0;
   return (
     <>
       {actors.map((actor) => (
@@ -137,7 +138,7 @@ export function CutsceneSoldiers() {
             arena.playerHeading,
             arena.terrain,
           )}
-          durationMs={step?.durationMs ?? 0}
+          durationMs={durationMs}
           stepId={step?.id ?? ""}
           runner={runner}
         />

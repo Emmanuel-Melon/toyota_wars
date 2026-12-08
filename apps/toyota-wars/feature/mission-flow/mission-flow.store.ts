@@ -6,6 +6,7 @@ import type {
   FlowScript,
   FlowSnapshot,
   FlowStep,
+  FlowTaskSnapshot,
   QteOutcome,
 } from "@/lib/mission-flow/mission-flow.types";
 import type { FlowEffect } from "@/lib/mission-flow/flow.effects";
@@ -19,6 +20,7 @@ import type {
 
 const QTE_RESOLVE_HOLD_MS = 420;
 const MAX_FRAME_MS = 100;
+const DEFAULT_DIALOGUE_LINE_MS = 3600;
 
 const FLOW_OUTCOME: Record<MachineQteOutcome, Exclude<QteOutcome, null>> = {
   succeeded: "success",
@@ -29,6 +31,11 @@ const FLOW_OUTCOME: Record<MachineQteOutcome, Exclude<QteOutcome, null>> = {
 type LiveQte = {
   id: string;
   outcome: QteOutcome;
+};
+
+type LiveTask = {
+  id: string;
+  completed: boolean;
 };
 
 export class MissionFlowRunner {
@@ -43,6 +50,7 @@ export class MissionFlowRunner {
   private qte: LiveQte | null = null;
   private qteMachine: ReturnType<typeof createQteMachine> | null = null;
   private qteState: QteState | null = null;
+  private task: LiveTask | null = null;
   private outcomes: Record<string, QteOutcome> = {};
   private listeners = new Set<() => void>();
   private snapshot = this.createSnapshot();
@@ -65,7 +73,7 @@ export class MissionFlowRunner {
       sequenceId: this.sequenceId,
       stepId: step?.id ?? null,
       elapsedMs: this.elapsedMs,
-      stepDurationMs: step?.durationMs ?? 0,
+      stepDurationMs: this.stepDurationMs(step),
       camera: this.camera,
       cameraEpoch: this.cameraEpoch,
       qteOutcomes: this.outcomes,
@@ -111,12 +119,28 @@ export class MissionFlowRunner {
       return;
     }
 
-    if (this.elapsedMs >= step.durationMs) this.advance();
+    if (this.elapsedMs >= this.stepDurationMs(step)) this.advance();
   }
 
   resolveQte(key: string) {
     if (this.phase !== "qte" || !this.qte || this.qte.outcome) return;
     this.dispatchQte({ type: "input", key });
+  }
+
+  completeTask(stepId?: string) {
+    const step = this.currentStep();
+    if (
+      !step ||
+      step.type !== "task" ||
+      !this.task ||
+      this.task.completed ||
+      (stepId && step.id !== stepId)
+    ) {
+      return;
+    }
+    this.task.completed = true;
+    this.emit();
+    this.advance();
   }
 
   skip() {
@@ -142,6 +166,7 @@ export class MissionFlowRunner {
     this.qte = null;
     this.qteMachine = null;
     this.qteState = null;
+    this.task = null;
     this.outcomes = {};
     this.emit();
   }
@@ -162,17 +187,23 @@ export class MissionFlowRunner {
   private enterStep(step: FlowStep) {
     this.elapsedMs = 0;
     this.qteResolvedMs = 0;
-    this.phase = step.type;
+    this.phase = step.type === "task" ? "gameplay" : step.type;
+    this.camera = step.type === "task" ? "player" : "scripted";
+    if (step.type !== "task") this.cameraEpoch += 1;
+
     if (step.type === "qte") {
       this.qte = { id: step.id, outcome: null };
       this.qteMachine = createQteMachine(step.qte);
       this.qteState = this.qteMachine.initial();
+      this.task = null;
       this.dispatchQte({ type: "start" });
-    } else {
-      this.qte = null;
-      this.qteMachine = null;
-      this.qteState = null;
+      return;
     }
+
+    this.qte = null;
+    this.qteMachine = null;
+    this.qteState = null;
+    this.task = step.type === "task" ? { id: step.id, completed: false } : null;
     this.emit();
   }
 
@@ -188,6 +219,7 @@ export class MissionFlowRunner {
     this.qte = null;
     this.qteMachine = null;
     this.qteState = null;
+    this.task = null;
     this.emit();
   }
 
@@ -230,8 +262,44 @@ export class MissionFlowRunner {
     return this.script?.steps[this.stepIndex] ?? null;
   }
 
+  private stepDurationMs(step: FlowStep | null): number {
+    if (!step) return 0;
+    if (step.type === "cutscene") {
+      if (step.dialogue && step.dialogue.length > 0) {
+        return step.dialogue.reduce(
+          (total, line) => total + (line.durationMs ?? DEFAULT_DIALOGUE_LINE_MS),
+          0,
+        );
+      }
+      return step.durationMs;
+    }
+    if (step.type === "qte") return step.durationMs;
+    return 0;
+  }
+
+  private currentDialogue(step: FlowStep | null): {
+    speaker: string | null;
+    caption: string | undefined;
+  } {
+    if (!step || step.type !== "cutscene" || !step.dialogue?.length) {
+      return { speaker: null, caption: step?.caption ?? undefined };
+    }
+
+    let cursor = 0;
+    for (const line of step.dialogue) {
+      const duration = line.durationMs ?? DEFAULT_DIALOGUE_LINE_MS;
+      if (this.elapsedMs < cursor + duration || duration <= 0) {
+        return { speaker: line.speaker, caption: line.text };
+      }
+      cursor += duration;
+    }
+    const last = step.dialogue[step.dialogue.length - 1];
+    return { speaker: last?.speaker ?? null, caption: last?.text ?? step.caption };
+  }
+
   private createSnapshot(): FlowSnapshot {
     const step = this.currentStep();
+    const dialogue = this.currentDialogue(step);
     const qteStep = step?.type === "qte" ? step : null;
     let qte: FlowQteSnapshot | null = null;
 
@@ -244,15 +312,31 @@ export class MissionFlowRunner {
       };
     }
 
+    let task: FlowTaskSnapshot | null = null;
+    if (step?.type === "task") {
+      task = {
+        id: step.id,
+        kind: step.task.kind,
+        title: step.title,
+        objective: step.objective,
+        hint: step.hint,
+        target: step.task.target,
+        radius: step.task.radius,
+        completed: this.task?.completed ?? false,
+      };
+    }
+
     return {
       phase: this.phase,
       sequenceId: this.sequenceId,
       stepId: step?.id ?? null,
       title: step?.title ?? null,
-      caption: step?.caption ?? undefined,
+      caption: dialogue.caption,
+      speaker: dialogue.speaker,
       camera: this.camera,
       cameraEpoch: this.cameraEpoch,
       qte,
+      task,
       qteOutcomes: { ...this.outcomes },
     };
   }
