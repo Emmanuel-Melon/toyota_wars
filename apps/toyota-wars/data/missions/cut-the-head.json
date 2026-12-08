@@ -6,23 +6,45 @@
   "briefing": "An enemy warband is massing under a heavy commander. Destroy the leader and the rest will lose coordination. You're outnumbered, and you have fifteen minutes.",
   "difficulty": 3,
   "timeOfDay": "day",
-  "requires": ["hold-the-line"],
+  "requires": [
+    "hold-the-line"
+  ],
   "arena": {
     "seed": 3003,
     "size": 2000,
     "obstacleDensity": 0.45,
-    "playerSpawn": { "x": 0, "z": 255 }
+    "playerSpawn": {
+      "x": 0,
+      "z": 255
+    },
+    "levelId": "jebel-sura"
   },
   "squads": [
     {
       "id": "support",
       "team": "ally",
-      "units": [{ "template": "medium" }, { "template": "light" }],
-      "spawnPoints": [
-        { "x": -45, "z": 264 },
-        { "x": 45, "z": 264 }
+      "units": [
+        {
+          "template": "medium"
+        },
+        {
+          "template": "light"
+        }
       ],
-      "personality": { "aggression": 0.6, "caution": 0.5 },
+      "spawnPoints": [
+        {
+          "x": -45,
+          "z": 264
+        },
+        {
+          "x": 45,
+          "z": 264
+        }
+      ],
+      "personality": {
+        "aggression": 0.6,
+        "caution": 0.5
+      },
       "initialOrder": "follow",
       "onSpawned": [],
       "onDestroyed": []
@@ -30,9 +52,21 @@
     {
       "id": "intel",
       "team": "ally",
-      "units": [{ "template": "radar" }],
-      "spawnPoints": [{ "x": 0, "z": 295 }],
-      "personality": { "aggression": 0.2, "caution": 0.9 },
+      "units": [
+        {
+          "template": "radar"
+        }
+      ],
+      "spawnPoints": [
+        {
+          "x": 0,
+          "z": 295
+        }
+      ],
+      "personality": {
+        "aggression": 0.2,
+        "caution": 0.9
+      },
       "initialOrder": "follow",
       "onSpawned": [],
       "onDestroyed": []
@@ -44,19 +78,42 @@
         {
           "template": "heavy",
           "isLeader": true,
-          "personality": { "aggression": 0.4, "caution": 0.7 }
+          "personality": {
+            "aggression": 0.4,
+            "caution": 0.7
+          }
         },
-        { "template": "medium" },
-        { "template": "medium" },
-        { "template": "light" },
-        { "template": "light" }
+        {
+          "template": "medium"
+        },
+        {
+          "template": "medium"
+        },
+        {
+          "template": "light"
+        },
+        {
+          "template": "light"
+        }
       ],
       "spawnPoints": [
-        { "x": 0, "z": -225 },
-        { "x": -60, "z": -195 },
-        { "x": 60, "z": -195 }
+        {
+          "x": 0,
+          "z": -225
+        },
+        {
+          "x": -60,
+          "z": -195
+        },
+        {
+          "x": 60,
+          "z": -195
+        }
       ],
-      "personality": { "aggression": 0.8, "caution": 0.3 },
+      "personality": {
+        "aggression": 0.8,
+        "caution": 0.3
+      },
       "initialOrder": "patrol",
       "onSpawned": [],
       "onDestroyed": []
@@ -64,13 +121,32 @@
     {
       "id": "reinforcements",
       "team": "enemy",
-      "units": [{ "template": "light" }, { "template": "light" }],
-      "spawnPoints": [
-        { "x": -270, "z": 0 },
-        { "x": 270, "z": 0 }
+      "units": [
+        {
+          "template": "light"
+        },
+        {
+          "template": "light"
+        }
       ],
-      "trigger": { "type": "time", "atSeconds": 270 },
-      "personality": { "aggression": 0.9, "caution": 0.2 },
+      "spawnPoints": [
+        {
+          "x": -270,
+          "z": 0
+        },
+        {
+          "x": 270,
+          "z": 0
+        }
+      ],
+      "trigger": {
+        "type": "time",
+        "atSeconds": 270
+      },
+      "personality": {
+        "aggression": 0.9,
+        "caution": 0.2
+      },
       "initialOrder": "attack",
       "onSpawned": [
         {
@@ -87,26 +163,43 @@
       "id": "kill-leader",
       "title": "Destroy the enemy commander",
       "type": "destroySquad",
-      "params": { "squadId": "warband", "leaderOnly": true }
+      "params": {
+        "squadId": "warband",
+        "leaderOnly": true
+      }
     },
     {
       "id": "support-alive",
       "title": "Keep at least one ally alive",
       "type": "keepAlive",
       "required": false,
-      "params": { "squadId": "support", "minAlive": 1 }
+      "params": {
+        "squadId": "support",
+        "minAlive": 1
+      }
     },
     {
       "id": "kill-warband",
       "title": "Destroy the entire warband",
       "type": "destroySquad",
       "required": false,
-      "params": { "squadId": "warband", "leaderOnly": false }
+      "params": {
+        "squadId": "warband",
+        "leaderOnly": false
+      }
     }
   ],
   "failConditions": [
-    { "type": "playerDestroyed" },
-    { "type": "timeLimit", "seconds": 900 }
+    {
+      "type": "playerDestroyed"
+    },
+    {
+      "type": "timeLimit",
+      "seconds": 900
+    }
   ],
-  "rewards": { "xp": 350, "unlocks": [] }
+  "rewards": {
+    "xp": 350,
+    "unlocks": []
+  }
 }

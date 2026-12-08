@@ -15,6 +15,7 @@ import { TutorialOverlay } from "@/feature/game/components/tutorial-overlay";
 import type { GameState } from "@/feature/game/game.types";
 import { MissionLaunchBridge } from "@/feature/game/components/mission-launch-bridge";
 import { MissionStartToast } from "@/feature/missions/components/mission-overlay";
+import { MissionLocationOverlay } from "@/feature/missions/components/mission-location-overlay";
 import { useGameScreen } from "@/feature/game/hooks/use-game-screen";
 import { useGameShortcuts } from "@/feature/game/hooks/use-game-shortcuts";
 import { useTutorialSquadGates } from "@/store/tutorial/tutorial-gates-selectors";
@@ -186,6 +187,9 @@ export function GameView({
     <>
       {sceneActive ? <Render onSceneReady={onSceneReady} /> : null}
       <MissionLaunchBridge game={game} />
+      <MissionLocationOverlay
+        hidden={screen.kind !== "playing" || flow.phase !== "gameplay"}
+      />
       <MissionStartToast
         hidden={
           screen.kind !== "playing" || flow.phase !== "gameplay" || roamActive

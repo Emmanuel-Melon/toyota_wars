@@ -21,7 +21,21 @@ import {
   type ArenaStructure,
 } from "./structures";
 
-export const ARENA_LEVEL_IDS = ["plains"] as const;
+const PLAINS_LEVEL: ArenaLevel = {
+  terrain: PLAINS_MAP.terrain,
+  chunks: PLAINS_MAP.chunks,
+  roadWidth: 24,
+};
+
+export const ARENA_LEVEL_IDS = [
+  "plains",
+  "checkpoint-07",
+  "forward-post-k12",
+  "jebel-sura",
+  "rabak-crossing",
+  "el-namar",
+  "wadi-kalen",
+] as const;
 
 export type ArenaLevelId = (typeof ARENA_LEVEL_IDS)[number];
 
@@ -32,11 +46,13 @@ type ArenaLevel = {
 };
 
 const ARENA_LEVELS: Record<ArenaLevelId, ArenaLevel> = {
-  plains: {
-    terrain: PLAINS_MAP.terrain,
-    chunks: PLAINS_MAP.chunks,
-    roadWidth: 24,
-  },
+  plains: PLAINS_LEVEL,
+  "checkpoint-07": PLAINS_LEVEL,
+  "forward-post-k12": PLAINS_LEVEL,
+  "jebel-sura": PLAINS_LEVEL,
+  "rabak-crossing": PLAINS_LEVEL,
+  "el-namar": PLAINS_LEVEL,
+  "wadi-kalen": PLAINS_LEVEL,
 };
 
 const DEFAULT_ARENA_LEVEL: ArenaLevelId = "plains";

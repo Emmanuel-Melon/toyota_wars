@@ -1,0 +1,76 @@
+.overlay {
+  position: absolute;
+  left: 50%;
+  top: 112px;
+  z-index: 17;
+  width: min(560px, calc(100vw - 48px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.panel {
+  padding: 14px 18px 12px;
+  text-align: center;
+}
+
+.kicker {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgb(var(--ui-primary-rgb) / 0.9);
+}
+
+.location {
+  margin-top: 6px;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mission {
+  margin-top: 8px;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.meta {
+  margin-top: 8px;
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+@media (max-width: 920px), (pointer: coarse) {
+  .overlay {
+    top: 210px;
+    width: calc(100vw - 24px);
+  }
+
+  .panel {
+    padding: 10px 12px;
+  }
+
+  .location {
+    font-size: 17px;
+  }
+
+  .mission {
+    font-size: 11px;
+  }
+}
