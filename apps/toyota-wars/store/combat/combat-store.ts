@@ -95,6 +95,7 @@ export interface CombatStoreState {
   fireDesignation: FireDesignation | null;
   syncRosterSnapshot: () => void;
   setCurrentAmmo: (currentAmmo: number) => void;
+  setReserveAmmo: (reserveAmmo: number) => void;
   setControlledUnitId: (id: string) => void;
   requestVehicleSwitch: (action: VehicleSwitchAction) => void;
   setPlayerCompanionId: (id: string | null) => void;
@@ -236,9 +237,11 @@ export function createCombatStore() {
 
     stats: {
       enemiesDestroyed: 0,
-      currentAmmo: COMBAT_CONFIG.MAX_AMMO,
+      currentAmmo: 100,
+      reserveAmmo: 300,
     },
-    maxAmmo: COMBAT_CONFIG.MAX_AMMO,
+    maxAmmo: 100,
+    reserveAmmo: 300,
     controlledUnitId: COMBAT_CONFIG.PLAYER_ID,
     vehicleSwitchRequest: null,
     playerCompanionId: null,
@@ -268,6 +271,14 @@ export function createCombatStore() {
         state.stats.currentAmmo === currentAmmo
           ? state
           : { stats: { ...state.stats, currentAmmo } },
+      );
+    },
+
+    setReserveAmmo: (reserveAmmo) => {
+      set((state) =>
+        state.stats.reserveAmmo === reserveAmmo
+          ? state
+          : { stats: { ...state.stats, reserveAmmo } },
       );
     },
 
@@ -428,7 +439,8 @@ export function createCombatStore() {
         ...deriveOutcome(snap.units, snap.health),
         stats: {
           enemiesDestroyed: 0,
-          currentAmmo: COMBAT_CONFIG.MAX_AMMO,
+          currentAmmo: 100,
+          reserveAmmo: 300,
         },
         allyDirective: SQUAD_DIRECTIVE.HOLD,
         allyOrdersIssued: false,

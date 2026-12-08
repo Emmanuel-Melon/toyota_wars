@@ -1,4 +1,3 @@
-// soldier/parts/head.tsx
 import type { SoldierAssets } from "../soldier.assets";
 
 const SIDES = [-1, 1] as const;
@@ -29,20 +28,24 @@ export function SoldierHead({ assets }: Props) {
           </group>
         ))}
 
-        {/* crown + headband */}
+        {/* crown (front edge lifted to the brow so the eyes show) */}
         <mesh
           position={[0, 0.01, 0]}
           geometry={kadamol.geo.crown}
           material={kadamol.mat.cloth}
           castShadow
         />
+
+        {/* headband at the brow */}
         <mesh
-          position={[0, 0.015, 0]}
+          position={[0, 0.05, 0]}
           rotation={[Math.PI / 2, 0, 0]}
           geometry={kadamol.geo.band}
           material={kadamol.mat.trim}
           castShadow
         />
+
+        {/* knot at the back */}
         <mesh
           position={[-0.075, 0.04, -0.09]}
           geometry={kadamol.geo.knot}

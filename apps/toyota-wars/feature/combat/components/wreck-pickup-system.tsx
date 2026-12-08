@@ -20,7 +20,7 @@ export function WreckPickupSystem() {
   useGameFrame(() => {
     const {
       playerBody,
-      playerAmmo,
+      reserveAmmo,
       playerMaxHealth,
       refillAmmo,
       playerControlsLocked,
@@ -49,7 +49,7 @@ export function WreckPickupSystem() {
       (candidate) => {
         if (!candidate.loot) return false;
         return candidate.loot.type === WRECK_LOOT.AMMO
-          ? playerAmmo.current < COMBAT_CONFIG.MAX_AMMO
+          ? reserveAmmo.current < 300
           : healthUseful;
       },
     );

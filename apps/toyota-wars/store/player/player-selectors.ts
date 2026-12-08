@@ -67,9 +67,21 @@ export function usePlayerActions() {
       possessVehicle: state.possessVehicle,
       spendAmmo: state.spendAmmo,
       refillAmmo: state.refillAmmo,
+      startReload: state.startReload,
       designateFireFromAim: state.designateFireFromAim,
       setAimMode: state.setAimMode,
       getCurrentTargetId: state.getCurrentTargetId,
+    })),
+  );
+}
+
+export function usePlayerWeaponStatus() {
+  return usePlayerStore(
+    useShallow((state) => ({
+      reloading: state.reloading,
+      reloadRemaining: state.reloadRemaining,
+      heat: state.heat,
+      overheated: state.overheated,
     })),
   );
 }

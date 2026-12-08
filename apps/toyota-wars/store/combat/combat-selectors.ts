@@ -10,6 +10,7 @@ export function useCombatHud() {
     useShallow((s) => ({
       stats: s.stats,
       currentAmmo: s.stats.currentAmmo,
+      reserveAmmo: s.stats.reserveAmmo,
       maxAmmo: s.maxAmmo,
       enemiesDestroyed: s.stats.enemiesDestroyed,
       controlledUnitId: s.controlledUnitId,

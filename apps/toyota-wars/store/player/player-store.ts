@@ -16,6 +16,15 @@ import {
   type VehicleDamageEffects,
   type WeaponConfig,
 } from "@toyota/combat";
+
+const PLAYER_MAG_SIZE = 100;
+const PLAYER_TOTAL_AMMO = 400;
+const PLAYER_RESERVE_AMMO = PLAYER_TOTAL_AMMO - PLAYER_MAG_SIZE;
+const PLAYER_RELOAD_SECONDS = 2.4;
+const PLAYER_HEAT_PER_SHOT = 0.085;
+const PLAYER_HEAT_DECAY_PER_SEC = 0.28;
+const PLAYER_HEAT_OVERHEAT = 1;
+const PLAYER_HEAT_RECOVER = 0.6;
 import type { ArenaRuntime } from "@/lib/map/arena";
 import { createTankBody } from "@/lib/movement/movement.body";
 import type { DriveCommand } from "@/lib/movement/movement.types";
@@ -69,6 +78,14 @@ export type PlayerStoreState = {
   aimAlignedRef: RefObject<boolean>;
   firingRef: RefObject<boolean>;
   playerAmmo: RefObject<number>;
+  reserveAmmo: RefObject<number>;
+  reloadRemainingRef: RefObject<number>;
+  heatRef: RefObject<number>;
+  overheatedRef: RefObject<boolean>;
+  reloading: boolean;
+  reloadRemaining: number;
+  heat: number;
+  overheated: boolean;
   aimMode: AimingMode;
   paused: boolean;
   roamActive: boolean;
@@ -81,6 +98,8 @@ export type PlayerStoreState = {
   getCurrentTargetId: () => string | null;
   spendAmmo: (cost: number) => boolean;
   refillAmmo: (amount: number) => number;
+  startReload: () => boolean;
+  tickWeaponState: (delta: number, firing: boolean) => void;
   designateFireFromAim: (group: FireDesignationGroup) => void;
   setInputs: (inputs: {
     arena?: ArenaRuntime;
@@ -228,8 +247,14 @@ export function createPlayerStore({
   const aimAlignedRef: RefObject<boolean> = { current: false };
   const firingRef: RefObject<boolean> = { current: false };
   const playerAmmo: RefObject<number> = {
-    current: COMBAT_CONFIG.MAX_AMMO,
+    current: PLAYER_MAG_SIZE,
   };
+  const reserveAmmo: RefObject<number> = {
+    current: PLAYER_RESERVE_AMMO,
+  };
+  const reloadRemainingRef: RefObject<number> = { current: 0 };
+  const heatRef: RefObject<number> = { current: 0 };
+  const overheatedRef: RefObject<boolean> = { current: false };
 
   const store = createStore<PlayerStoreState>()((set, get) => {
     const recompute = () => {
@@ -268,6 +293,14 @@ export function createPlayerStore({
       aimAlignedRef,
       firingRef,
       playerAmmo,
+      reserveAmmo,
+      reloadRemainingRef,
+      heatRef,
+      overheatedRef,
+      reloading: false,
+      reloadRemaining: 0,
+      heat: 0,
+      overheated: false,
       aimMode: "auto",
 
       possessVehicle: (binding) => {
@@ -286,23 +319,92 @@ export function createPlayerStore({
       getCurrentTargetId: () => get().playerAimController.current.getTargetId(),
 
       spendAmmo: (cost) => {
+        if (get().reloading || get().overheated) return false;
         if (playerAmmo.current < cost) return false;
         playerAmmo.current -= cost;
         combatApi.getState().setCurrentAmmo(playerAmmo.current);
+        heatRef.current = Math.min(PLAYER_HEAT_OVERHEAT, heatRef.current + PLAYER_HEAT_PER_SHOT * cost);
+        const overheated = heatRef.current >= PLAYER_HEAT_OVERHEAT ? true : get().overheated;
+        if (overheated !== overheatedRef.current || Math.abs(heatRef.current - get().heat) > 0.001) {
+          overheatedRef.current = overheated;
+          set({ heat: heatRef.current, overheated });
+        }
+        if (playerAmmo.current <= 0 && reserveAmmo.current > 0) {
+          get().startReload();
+        }
         return true;
       },
 
       refillAmmo: (amount) => {
         if (amount <= 0) return 0;
-        const next = Math.min(
-          COMBAT_CONFIG.MAX_AMMO,
-          playerAmmo.current + amount,
-        );
-        const gained = next - playerAmmo.current;
+        const next = Math.min(PLAYER_RESERVE_AMMO, reserveAmmo.current + amount);
+        const gained = next - reserveAmmo.current;
         if (gained <= 0) return 0;
-        playerAmmo.current = next;
-        combatApi.getState().setCurrentAmmo(next);
+        reserveAmmo.current = next;
+        combatApi.getState().setReserveAmmo(next);
+        if (playerAmmo.current <= 0 && !get().reloading) {
+          get().startReload();
+        }
         return gained;
+      },
+
+      startReload: () => {
+        const state = get();
+        if (state.reloading) return false;
+        if (playerAmmo.current >= PLAYER_MAG_SIZE) return false;
+        if (reserveAmmo.current <= 0) return false;
+        reloadRemainingRef.current = PLAYER_RELOAD_SECONDS;
+        set({ reloading: true, reloadRemaining: PLAYER_RELOAD_SECONDS });
+        return true;
+      },
+
+      tickWeaponState: (delta, firing) => {
+        const state = get();
+        let changed = false;
+        let nextHeat = heatRef.current;
+        let nextOverheated = overheatedRef.current;
+        let nextReloading = state.reloading;
+        let nextReloadRemaining = reloadRemainingRef.current;
+
+        if (!firing && !nextReloading) {
+          nextHeat = Math.max(0, nextHeat - PLAYER_HEAT_DECAY_PER_SEC * Math.max(0, delta));
+        } else if (!firing) {
+          nextHeat = Math.max(0, nextHeat - PLAYER_HEAT_DECAY_PER_SEC * 0.5 * Math.max(0, delta));
+        }
+        if (nextOverheated && nextHeat <= PLAYER_HEAT_RECOVER) {
+          nextOverheated = false;
+        }
+
+        if (nextReloading) {
+          nextReloadRemaining = Math.max(0, nextReloadRemaining - Math.max(0, delta));
+          reloadRemainingRef.current = nextReloadRemaining;
+          if (nextReloadRemaining <= 0) {
+            const needed = Math.max(0, PLAYER_MAG_SIZE - playerAmmo.current);
+            const moved = Math.min(needed, reserveAmmo.current);
+            if (moved > 0) {
+              playerAmmo.current += moved;
+              reserveAmmo.current -= moved;
+              combatApi.getState().setCurrentAmmo(playerAmmo.current);
+              combatApi.getState().setReserveAmmo(reserveAmmo.current);
+            }
+            nextReloading = false;
+          }
+        }
+
+        heatRef.current = nextHeat;
+        overheatedRef.current = nextOverheated;
+        if (Math.abs(nextHeat - state.heat) > 0.01) changed = true;
+        if (nextOverheated !== state.overheated) changed = true;
+        if (nextReloading !== state.reloading) changed = true;
+        if (Math.abs(nextReloadRemaining - state.reloadRemaining) > 0.02) changed = true;
+        if (changed) {
+          set({
+            heat: nextHeat,
+            overheated: nextOverheated,
+            reloading: nextReloading,
+            reloadRemaining: nextReloadRemaining,
+          });
+        }
       },
 
       designateFireFromAim: (group) => {
@@ -416,12 +518,21 @@ export function createPlayerStore({
         recoilRef.current = createRecoilState();
         aimAlignedRef.current = false;
         firingRef.current = false;
-        set({ aimMode: "auto" });
+        reloadRemainingRef.current = 0;
+        heatRef.current = 0;
+        overheatedRef.current = false;
+        set({ aimMode: "auto", reloading: false, reloadRemaining: 0, heat: 0, overheated: false });
       },
 
       resetAmmo: () => {
-        playerAmmo.current = COMBAT_CONFIG.MAX_AMMO;
-        combatApi.getState().setCurrentAmmo(COMBAT_CONFIG.MAX_AMMO);
+        playerAmmo.current = PLAYER_MAG_SIZE;
+        reserveAmmo.current = PLAYER_RESERVE_AMMO;
+        reloadRemainingRef.current = 0;
+        heatRef.current = 0;
+        overheatedRef.current = false;
+        combatApi.getState().setCurrentAmmo(PLAYER_MAG_SIZE);
+        combatApi.getState().setReserveAmmo(PLAYER_RESERVE_AMMO);
+        set({ reloading: false, reloadRemaining: 0, heat: 0, overheated: false });
       },
 
       recompute,

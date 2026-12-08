@@ -19,19 +19,19 @@ export interface KadamolStyle {
 }
 
 export const DEFAULT_KADAMOL_STYLE: KadamolStyle = {
-  pattern: "plain",
-  base: "#d6c8a6",
-  accent: "#bfae88",
+  pattern: "check",
+  base: "#a8322d",
+  accent: "#1b1b19",
 };
 
 export const KADAMOL_PRESETS: KadamolStyle[] = [
-  { pattern: "check", base: "#e8e2d0", accent: "#1c1c1a" }, // black/white shemagh
-  { pattern: "check", base: "#e8e2d0", accent: "#a62b2b" }, // red/white shemagh
-  { pattern: "stripes", base: "#cdb78a", accent: "#5a4630" }, // desert tan, brown stripes
-  { pattern: "bordered", base: "#2f3f6b", accent: "#d9d2b8" }, // indigo, pale hems
-  { pattern: "diamond", base: "#c9bd9a", accent: "#4a5239" }, // sand, olive diamonds
-  { pattern: "bordered", base: "#d6c8a6", accent: "#7a2e2e", trim: "#7a2e2e" }, // cream, maroon hems
-  { pattern: "plain", base: "#1d1d1b", accent: "#3a3a36" }, // black
+  { pattern: "check", base: "#a8322d", accent: "#1b1b19" }, // red, black check
+  { pattern: "stripes", base: "#2f5d4a", accent: "#e0c25a" }, // green, gold stripes
+  { pattern: "bordered", base: "#2a3f7a", accent: "#e8d9a0" }, // indigo, pale hems
+  { pattern: "diamond", base: "#8a5a2b", accent: "#e3c27a" }, // brown, sand diamonds
+  { pattern: "check", base: "#c9a44a", accent: "#3a2a12" }, // mustard, brown check
+  { pattern: "stripes", base: "#1f1f1d", accent: "#b3322e" }, // black, red stripes
+  { pattern: "diamond", base: "#4a5239", accent: "#d6c8a6" }, // olive, cream diamonds
 ];
 
 /** Deterministic preset pick so each soldier keeps the same wrap (e.g. pass a spawn index or id hash). */
@@ -87,6 +87,38 @@ function createRibbon(points: THREE.Vector3[], width: number, segments = 28) {
 }
 
 /**
+ * Cap over the skull. The front edge is lifted to the brow so the eyes are
+ * visible; the sides and back still reach down to the veil.
+ */
+function createCrown() {
+  const R = 0.113;
+  const g = new THREE.SphereGeometry(R, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  const pos = g.attributes.position as THREE.BufferAttribute;
+  const nor = g.attributes.normal as THREE.BufferAttribute;
+
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i);
+    let y = pos.getY(i);
+    let z = pos.getZ(i);
+
+    const ang = Math.abs(Math.atan2(x, z)); // 0 = straight ahead (+z)
+    const front = 1 - THREE.MathUtils.smoothstep(ang, 0.7, 1.4);
+    const minY = THREE.MathUtils.lerp(-0.02, 0.03, front); // crown-local y
+
+    if (y < minY) {
+      y = minY;
+      const ring = Math.sqrt(R * R - y * y);
+      const s = ring / (Math.hypot(x, z) || 1);
+      x *= s;
+      z *= s;
+      pos.setXYZ(i, x, y, z);
+      nor.setXYZ(i, x / R, y / R, z / R); // stays on the sphere, so the normal is radial
+    }
+  }
+  return g;
+}
+
+/**
  * Open-ended cloth sleeve covering neck -> jaw -> mouth -> nose, stopping just under the eyes.
  * Coordinates are in the head's inner group space (skull center at the origin).
  */
@@ -112,12 +144,10 @@ function createFaceVeil() {
   return g;
 }
 
-let sharedGeo: ReturnType<typeof createKadamolGeometry> | null = null;
-
 function createKadamolGeometry() {
   return {
-    crown: new THREE.SphereGeometry(0.113, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.55),
-    band: new THREE.TorusGeometry(0.108, 0.014, 10, 40),
+    crown: createCrown(),
+    band: new THREE.TorusGeometry(0.106, 0.013, 10, 40),
     knot: new THREE.SphereGeometry(0.02, 12, 10),
     veil: createFaceVeil(),
     // bunched scarf roll where the wrap meets the neck
@@ -134,6 +164,8 @@ function createKadamolGeometry() {
   };
 }
 
+let sharedGeo: ReturnType<typeof createKadamolGeometry> | null = null;
+
 /* ------------------------------------------------------------------ */
 /* Pattern textures                                                    */
 /* ------------------------------------------------------------------ */
@@ -144,14 +176,14 @@ type Repeat = { crown: [number, number]; veil: [number, number]; tail: [number, 
 
 const REPEAT: Record<KadamolPattern, Repeat> = {
   plain: { crown: [1, 1], veil: [1, 1], tail: [1, 1] },
-  stripes: { crown: [4, 1], veil: [4, 1], tail: [1, 1] },
-  check: { crown: [5, 3], veil: [5, 2], tail: [1, 3] },
-  diamond: { crown: [5, 3], veil: [5, 2], tail: [1, 3] },
+  stripes: { crown: [3, 1], veil: [3, 1], tail: [1, 1] },
+  check: { crown: [3, 1], veil: [3, 1], tail: [1, 2] },
+  diamond: { crown: [3, 1], veil: [3, 1], tail: [1, 2] },
   bordered: { crown: [1, 1], veil: [1, 1], tail: [1, 1] },
 };
 
 function drawPattern(style: KadamolStyle): HTMLCanvasElement | null {
-  // Safe under SSR (React Router v7): no canvas on the server, fall back to flat color.
+  // No canvas during SSR: fall back to flat color.
   if (typeof document === "undefined" || style.pattern === "plain") return null;
 
   const c = document.createElement("canvas");
@@ -167,49 +199,49 @@ function drawPattern(style: KadamolStyle): HTMLCanvasElement | null {
   switch (style.pattern) {
     case "stripes":
       for (let x = 0; x < TEX; x += 64) {
-        g.fillRect(x, 0, 10, TEX);
-        g.fillRect(x + 18, 0, 4, TEX);
+        g.fillRect(x, 0, 26, TEX); // wide stripe
+        g.fillRect(x + 36, 0, 8, TEX); // thin stripe
       }
       break;
 
     case "check":
-      for (let i = 0; i < TEX; i += 32) {
-        g.fillRect(i, 0, 5, TEX);
-        g.fillRect(0, i, TEX, 5);
+      for (let i = 0; i < TEX; i += 64) {
+        g.fillRect(i, 0, 14, TEX);
+        g.fillRect(0, i, TEX, 14);
       }
-      g.globalAlpha = 0.45;
-      for (let i = 16; i < TEX; i += 32) {
-        g.fillRect(i, 0, 2, TEX);
-        g.fillRect(0, i, TEX, 2);
+      g.globalAlpha = 0.5;
+      for (let i = 32; i < TEX; i += 64) {
+        g.fillRect(i, 0, 6, TEX);
+        g.fillRect(0, i, TEX, 6);
       }
       g.globalAlpha = 1;
       break;
 
     case "diamond":
-      g.lineWidth = 5;
+      g.lineWidth = 9;
       for (let x = 0; x < TEX; x += 64) {
         for (let y = 0; y < TEX; y += 64) {
           const cx = x + 32;
           const cy = y + 32;
           g.beginPath();
-          g.moveTo(cx, cy - 24);
-          g.lineTo(cx + 24, cy);
-          g.lineTo(cx, cy + 24);
-          g.lineTo(cx - 24, cy);
+          g.moveTo(cx, cy - 26);
+          g.lineTo(cx + 26, cy);
+          g.lineTo(cx, cy + 26);
+          g.lineTo(cx - 26, cy);
           g.closePath();
           g.stroke();
           g.beginPath();
-          g.arc(cx, cy, 4, 0, Math.PI * 2);
+          g.arc(cx, cy, 7, 0, Math.PI * 2);
           g.fill();
         }
       }
       break;
 
     case "bordered":
-      g.fillRect(0, 0, TEX, 14);
-      g.fillRect(0, TEX - 14, TEX, 14);
-      g.fillRect(0, 22, TEX, 4);
-      g.fillRect(0, TEX - 26, TEX, 4);
+      g.fillRect(0, 0, TEX, 22);
+      g.fillRect(0, TEX - 22, TEX, 22);
+      g.fillRect(0, 34, TEX, 7);
+      g.fillRect(0, TEX - 41, TEX, 7);
       break;
   }
   return c;
@@ -233,7 +265,12 @@ function makeCloth(
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.repeat.set(repeat[0], repeat[1]);
   map.anisotropy = 4;
-  return new THREE.MeshStandardMaterial({ map, roughness: 0.95, side: THREE.DoubleSide });
+  return new THREE.MeshStandardMaterial({
+    map,
+    color: "#dddddd", // slight darkening so bright scene lights don't blow the cloth out to white
+    roughness: 0.95,
+    side: THREE.DoubleSide,
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -249,7 +286,11 @@ function createKadamolMaterials(style: KadamolStyle) {
     cloth: makeCloth(canvas, style.base, r.crown),
     veil: makeCloth(canvas, style.base, r.veil),
     tail: makeCloth(canvas, style.base, r.tail),
-    shade: new THREE.MeshStandardMaterial({ color: shade, roughness: 0.95, side: THREE.DoubleSide }),
+    shade: new THREE.MeshStandardMaterial({
+      color: shade,
+      roughness: 0.95,
+      side: THREE.DoubleSide,
+    }),
     trim: new THREE.MeshStandardMaterial({
       color: style.trim ?? style.accent,
       roughness: 0.9,

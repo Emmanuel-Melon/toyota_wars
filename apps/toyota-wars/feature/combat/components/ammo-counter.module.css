@@ -107,3 +107,41 @@
     animation: none;
   }
 }
+
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  opacity: 0.9;
+}
+.reserve {
+  opacity: 0.72;
+}
+.status {
+  color: #f2d7a0;
+}
+.root[data-state="reload"] .status {
+  color: #ffd06a;
+}
+.root[data-state="overheat"] .status {
+  color: #ff7b5f;
+}
+.heatTrack {
+  position: relative;
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  overflow: hidden;
+}
+.heatFill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #d9b45f, #ff8f4d, #ff5b4a);
+  transition: width 80ms linear;
+}
+.root[data-state="overheat"] .heatFill {
+  background: linear-gradient(90deg, #ff8f4d, #ff4b3a);
+}

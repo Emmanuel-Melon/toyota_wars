@@ -56,7 +56,7 @@ export function PlayerWeapon() {
   const { playerControlsLocked, destroyed } = usePlayerGates();
   const { playerDamageEffects } = usePlayerDamage();
   const { aimMode, setAimMode } = usePlayerAim();
-  const { spendAmmo } = usePlayerActions();
+  const { spendAmmo, startReload } = usePlayerActions();
   const playerApi = usePlayerStoreApi();
 
   const { phase } = useMissionFlow();
@@ -175,6 +175,9 @@ export function PlayerWeapon() {
       if (event.code === "KeyM" && phase === "gameplay" && !roamActiveRef.current) {
         setAimMode(aimMode === "auto" ? "manual" : "auto");
       }
+      if (event.code === "KeyR" && phase === "gameplay" && !roamActiveRef.current) {
+        startReload();
+      }
     };
     const handleKeyUp = (event: KeyboardEvent) => {
       if (event.code === FIRE_KEY_CODE) firingRef.current = false;
@@ -195,18 +198,29 @@ export function PlayerWeapon() {
       window.removeEventListener("blur", handleBlur);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [aimMode, canFire, phase, setAimMode]);
+  }, [aimMode, canFire, phase, setAimMode, startReload]);
 
   useGameFrame((_, delta) => {
     weapon.current.tick(delta);
-    const { playerBody: body } = playerApi.getState();
+    const state = playerApi.getState();
+    const { playerBody: body } = state;
     const canAct =
       canFire && !playerControlsLocked && !playerDamageEffects.weaponDisabled;
     const celebrating = canAct && celebrationRef.current.active;
 
     if (!canAct) {
       firingRef.current = false;
+      state.tickWeaponState(delta, false);
       return;
+    }
+
+    state.tickWeaponState(delta, firingRef.current && !celebrating);
+    const weaponState = playerApi.getState();
+    if (weaponState.reloading || weaponState.overheated) {
+      firingRef.current = false;
+    }
+    if (playerAmmo.current <= 0 && !weaponState.reloading) {
+      state.startReload();
     }
 
     bloom.current.update(delta, firingRef.current && !celebrating);
@@ -341,7 +355,8 @@ export function PlayerWeapon() {
         targetPoint.current,
       );
       aimTargetRef.current = aimPoint.current;
-      if (fired && playerAmmo.current >= playerWeapon.ammoCost) {
+      const ws = playerApi.getState();
+      if (fired && !ws.reloading && !ws.overheated && playerAmmo.current >= playerWeapon.ammoCost) {
         bloom.current.registerShot();
         fireAtTarget(0, 0.35, takeBarrel());
         if (spendAmmo(playerWeapon.ammoCost)) reportShot();
@@ -400,8 +415,11 @@ export function PlayerWeapon() {
     );
     aimTargetRef.current = aimPoint.current;
 
+    const ws = playerApi.getState();
     if (
       firingRef.current &&
+      !ws.reloading &&
+      !ws.overheated &&
       playerAmmo.current >= playerWeapon.ammoCost &&
       weapon.current.tryFire()
     ) {

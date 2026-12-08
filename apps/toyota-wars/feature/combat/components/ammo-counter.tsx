@@ -4,6 +4,11 @@ import styles from "./ammo-counter.module.css";
 type AmmoCounterProps = {
   current: number;
   capacity: number;
+  reserve?: number;
+  heat?: number;
+  reloading?: boolean;
+  overheated?: boolean;
+  reloadRemaining?: number;
   label?: string;
   maxPips?: number;
   compact?: boolean;
@@ -25,6 +30,11 @@ const Pip = memo(function Pip({ fill }: { fill: number }) {
 export function AmmoCounter({
   current,
   capacity,
+  reserve,
+  heat = 0,
+  reloading = false,
+  overheated = false,
+  reloadRemaining = 0,
   label = "AMMO",
   maxPips = 20,
   compact = false,
@@ -32,8 +42,9 @@ export function AmmoCounter({
   const cap = Math.max(1, capacity);
   const pips = Math.max(1, Math.min(maxPips, cap));
   const perPip = cap / pips;
-  const state =
+  const ammoState =
     current <= 0 ? "empty" : current / cap <= LOW_THRESHOLD ? "low" : "ok";
+  const state = overheated ? "overheat" : reloading ? "reload" : ammoState;
 
   return (
     <div
@@ -60,6 +71,24 @@ export function AmmoCounter({
             fill={Math.min(1, Math.max(0, (current - i * perPip) / perPip))}
           />
         ))}
+      </div>
+      <div className={styles.meta}>
+        {typeof reserve === "number" ? (
+          <span className={styles.reserve}>RES {reserve}</span>
+        ) : null}
+        <span className={styles.status}>
+          {overheated
+            ? "OVERHEAT"
+            : reloading
+              ? `GUNNER RELOAD ${reloadRemaining.toFixed(1)}s`
+              : "READY"}
+        </span>
+      </div>
+      <div className={styles.heatTrack} aria-label="Weapon heat">
+        <span
+          className={styles.heatFill}
+          style={{ width: `${Math.min(100, Math.max(0, heat * 100))}%` }}
+        />
       </div>
     </div>
   );
