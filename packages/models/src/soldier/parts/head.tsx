@@ -29,6 +29,7 @@ export function SoldierHead({ assets }: Props) {
           </group>
         ))}
 
+        {/* crown + headband */}
         <mesh
           position={[0, 0.01, 0]}
           geometry={kadamol.geo.crown}
@@ -39,27 +40,28 @@ export function SoldierHead({ assets }: Props) {
           position={[0, 0.015, 0]}
           rotation={[Math.PI / 2, 0, 0]}
           geometry={kadamol.geo.band}
-          material={kadamol.mat.clothShade}
+          material={kadamol.mat.trim}
           castShadow
         />
         <mesh
           position={[-0.075, 0.04, -0.09]}
           geometry={kadamol.geo.knot}
-          material={kadamol.mat.clothShade}
+          material={kadamol.mat.shade}
           castShadow
         />
+
+        {/* face + neck wrap (geometry is already in head-local space, so no transform) */}
+        <mesh geometry={kadamol.geo.veil} material={kadamol.mat.veil} castShadow />
         <mesh
-          position={[0, -0.12, 0]}
+          position={[0, -0.19, -0.01]}
           rotation={[Math.PI / 2, 0, 0]}
-          geometry={kadamol.geo.neckWrap}
-          material={kadamol.mat.clothShade}
+          geometry={kadamol.geo.neckRoll}
+          material={kadamol.mat.shade}
           castShadow
         />
-        <mesh
-          geometry={kadamol.geo.tail}
-          material={kadamol.mat.cloth}
-          castShadow
-        />
+
+        {/* loose tail */}
+        <mesh geometry={kadamol.geo.tail} material={kadamol.mat.tail} castShadow />
       </group>
     </group>
   );

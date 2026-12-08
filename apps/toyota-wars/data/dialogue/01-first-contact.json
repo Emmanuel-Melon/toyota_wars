@@ -3,19 +3,27 @@
   "lines": {
     "fc_brief_01": {
       "speakerId": "idris-kalen",
-      "text": "Scout activity has been reported east of the crossing. Their exact position is unconfirmed. Verify the location before advancing."
+      "text": "We've received reports of suspicious movement east of the crossing. The source is unconfirmed, and we don't have a clear picture of their numbers. Launch your reconnaissance drone and investigate before we move the formation."
+    },
+    "fc_drone_prompt": {
+      "speakerId": "idris-kalen",
+      "text": "Switch to drone view. Search the eastern ridge and identify the vehicles."
     },
     "fc_scout_spotted": {
       "speakerId": "tariq-gathel",
-      "text": "Three vehicles spotted. Moving along the eastern ridge."
+      "text": "Contact. Three vehicles moving along the eastern ridge. They haven't spotted us."
     },
     "fc_scout_confirmed": {
       "speakerId": "idris-kalen",
-      "text": "Confirmed. Mark their position and return to the formation."
+      "text": "Confirmed. Mark their position and transmit the coordinates. We'll hold here until we have their location."
+    },
+    "fc_coordinates_received": {
+      "speakerId": "musa-terek",
+      "text": "Coordinates received. I've marked the position on our map."
     },
     "fc_move_ack": {
       "speakerId": "musa-terek",
-      "text": "You want us moving up?"
+      "text": "Understood. We'll move up once the commander gives the word."
     }
   }
 }

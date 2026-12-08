@@ -1,3 +1,5 @@
+import { KadamolStyle } from "./parts/head.extras";
+
 // soldier/soldier.types.ts
 export type V3 = [number, number, number];
 export type Side = -1 | 1;
@@ -11,6 +13,7 @@ export interface ResolvedSoldierPalette {
   vest: string;
   uniform: string; // NOTE: assumed key, align with your palette
   gear: string;    // NOTE: assumed key (straps, pouches, belt)
+  kadamol?: Partial<KadamolStyle>;
 }
 
 export type SoldierPalette = Partial<ResolvedSoldierPalette>;

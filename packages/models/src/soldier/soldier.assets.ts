@@ -6,7 +6,7 @@ import {
   MeshStandardMaterial,
   SphereGeometry,
 } from "three";
-import { createKadamolAssets, type KadamolAssets } from "./parts/head.extras";
+import { getKadamolAssets, type KadamolAssets } from "./parts/head.extras";
 import type { ResolvedSoldierPalette } from "./soldier.types";
 
 function createGeometries() {
@@ -70,10 +70,11 @@ let sharedGeometries: SoldierGeometries | null = null;
 let sharedKadamol: KadamolAssets | null = null;
 const materialCache = new Map<string, SoldierMaterials>();
 
+
 export function getSoldierAssets(palette: ResolvedSoldierPalette): SoldierAssets {
   const geo = (sharedGeometries ??= createGeometries());
-  const kadamol = (sharedKadamol ??= createKadamolAssets());
-  const key = JSON.stringify(palette); // resolved palettes always have the same key order
+  const kadamol = getKadamolAssets(palette.kadamol); // cached per style internally
+  const key = JSON.stringify(palette);
   let mat = materialCache.get(key);
   if (!mat) {
     mat = createMaterials(palette);
