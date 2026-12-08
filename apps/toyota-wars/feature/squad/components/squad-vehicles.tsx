@@ -95,6 +95,7 @@ export function SquadVehicles({
   const mission = useMission();
   const getPlayerAggro = useCombatStore((state) => state.getPlayerAggro);
   const controlledUnitId = useCombatStore((state) => state.controlledUnitId);
+  const dyingUnits = useCombatStore((state) => state.dyingUnits);
   const directiveView =
     mission.directives.find((directive) => directive.squadId === squad.id) ??
     null;
@@ -211,6 +212,7 @@ export function SquadVehicles({
               health={value}
               maxHealth={unit.maxHealth}
               destroyed={value <= 0}
+              dying={dyingUnits[id] === true}
               controlled={id === controlledUnitId}
               routed={routed}
               partHealth={projectPartHealth(

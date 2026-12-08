@@ -1,5 +1,6 @@
 import type { FlowSnapshot } from "@/lib/mission-flow/mission-flow.types";
 import type {
+  Mission,
   MissionNotice,
   ObjectiveProgressSnapshot,
 } from "@toyota/missions";
@@ -126,6 +127,50 @@ export function objectiveTransmission(
   };
 }
 
+export function missionBriefingTransmission(
+  round: number,
+  mission: Mission,
+): RadioTransmission {
+  return {
+    id: `briefing-${round}`,
+    channel: "command",
+    callsign: "COMMAND",
+    title: mission.title.toUpperCase(),
+    body: mission.briefing,
+    priority: "routine",
+    ttlMs: 14000,
+  };
+}
+
+export function objectiveListTransmission(
+  round: number,
+  objective: ObjectiveProgressSnapshot,
+): RadioTransmission {
+  return {
+    id: `objective-brief-${round}-${objective.id}`,
+    channel: "command",
+    callsign: "COMMAND",
+    title: "OBJECTIVE",
+    body: objective.title,
+    priority: "routine",
+    ttlMs: 12000,
+  };
+}
+
+export function droneCommandTransmission(input: {
+  kind: string;
+  detail: string;
+}): RadioTransmission {
+  return {
+    id: `drone-cmd-${Date.now()}`,
+    channel: "command",
+    callsign: "COMMAND",
+    title: input.kind,
+    body: input.detail,
+    priority: "routine",
+  };
+}
+
 export function directiveTransmission(
   round: number,
   directive: SquadDirective,
@@ -138,6 +183,21 @@ export function directiveTransmission(
     callsign: "ALPHA-1",
     title: copy.title,
     body: copy.body,
+    priority: "routine",
+  };
+}
+
+export function formationTransmission(
+  round: number,
+  formation: string,
+  stamp: number,
+): RadioTransmission {
+  return {
+    id: `formation-${round}-${formation}-${stamp}`,
+    channel: "ally",
+    callsign: "ALPHA-1",
+    title: "FORMATION",
+    body: `Switching to ${formation} formation.`,
     priority: "routine",
   };
 }

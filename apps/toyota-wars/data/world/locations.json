@@ -1,0 +1,138 @@
+{
+  "kordara": {
+    "id": "kordara",
+    "name": "Kordara",
+    "category": "region",
+    "parentId": null,
+    "controllingFactionId": "southern-command",
+    "status": "contested",
+    "mapCoords": { "x": 500, "y": 500 },
+    "terrainProfile": "semi-arid-plains",
+    "summary": "A vast frontier region of scrub plains, seasonal wadis, and basalt ridges linking the southern interior to the eastern border."
+  },
+  "dara-plains": {
+    "id": "dara-plains",
+    "name": "Dara Plains",
+    "category": "naturalFeature",
+    "parentId": "kordara",
+    "controllingFactionId": "southern-command",
+    "status": "contested",
+    "mapCoords": { "x": 740, "y": 460 },
+    "terrainProfile": "open-scrub-boulders",
+    "summary": "Wide, sun-baked flatlands broken by scattered rock outcrops; favors mobile flanking and long-range optics."
+  },
+  "wadi-kalen": {
+    "id": "wadi-kalen",
+    "name": "Wadi Kalen",
+    "category": "naturalFeature",
+    "parentId": "kordara",
+    "controllingFactionId": "frontier-coalition",
+    "status": "hostile",
+    "mapCoords": { "x": 580, "y": 610 },
+    "terrainProfile": "dry-riverbed-ravine",
+    "summary": "A deep seasonal riverbed cutting east-west across central Kordara, offering sunken cover for ambushes and supply convoys."
+  },
+  "jebel-sura": {
+    "id": "jebel-sura",
+    "name": "Jebel Sura",
+    "category": "naturalFeature",
+    "parentId": "kordara",
+    "controllingFactionId": "frontier-coalition",
+    "status": "hostile",
+    "mapCoords": { "x": 310, "y": 290 },
+    "terrainProfile": "rocky-highlands",
+    "summary": "Rugged volcanic tablelands overlooking the northern valleys; houses Coalition radar and long-range air-defense sites."
+  },
+  "mareb": {
+    "id": "mareb",
+    "name": "Mareb",
+    "category": "settlement",
+    "parentId": "dara-plains",
+    "controllingFactionId": "southern-command",
+    "status": "secure",
+    "mapCoords": { "x": 690, "y": 420 },
+    "terrainProfile": "desert-town-outskirts",
+    "summary": "A dusty transit town and fuel depot on the western edge of Dara Plains, serving as the 17th Recon Group's staging base."
+  },
+  "el-namar": {
+    "id": "el-namar",
+    "name": "El Namar",
+    "category": "settlement",
+    "parentId": "kordara",
+    "controllingFactionId": "kordara-civil-guard",
+    "status": "besieged",
+    "mapCoords": { "x": 450, "y": 540 },
+    "terrainProfile": "walled-market-town",
+    "summary": "An agricultural hub and regional water cistern crossroads currently encircled by Frontier Coalition elements."
+  },
+  "terek": {
+    "id": "terek",
+    "name": "Terek",
+    "category": "settlement",
+    "parentId": "wadi-kalen",
+    "controllingFactionId": "frontier-coalition",
+    "status": "occupied",
+    "mapCoords": { "x": 540, "y": 645 },
+    "terrainProfile": "riverbank-village",
+    "summary": "A small farming settlement beside Wadi Kalen converted into a forward logistics cache by El-Marek's forces."
+  },
+  "rabak-crossing": {
+    "id": "rabak-crossing",
+    "name": "Rabak Crossing",
+    "category": "settlement",
+    "parentId": "kordara",
+    "controllingFactionId": "southern-command",
+    "status": "fortified",
+    "mapCoords": { "x": 620, "y": 760 },
+    "terrainProfile": "bridgehead-highway",
+    "summary": "A fortified stone causeway and highway junction anchoring Southern Command's primary supply line into Kordara."
+  },
+  "checkpoint-07": {
+    "id": "checkpoint-07",
+    "name": "Checkpoint 07",
+    "category": "installation",
+    "parentId": "dara-plains",
+    "controllingFactionId": "southern-command",
+    "status": "active",
+    "coordinatesLabel": "SECTOR EAST · GRID 14-08",
+    "mapCoords": { "x": 810, "y": 475 },
+    "terrainProfile": "open-scrub-boulders",
+    "summary": "An eastern early-warning outpost monitoring the border approaches across Dara Plains; site of First Contact."
+  },
+  "forward-post-k12": {
+    "id": "forward-post-k12",
+    "name": "Forward Post K-12",
+    "category": "installation",
+    "parentId": "el-namar",
+    "controllingFactionId": "southern-command",
+    "status": "contested",
+    "coordinatesLabel": "SECTOR CENTRAL · GRID 09-11",
+    "mapCoords": { "x": 485, "y": 525 },
+    "terrainProfile": "ridge-fortification",
+    "summary": "A fortified hilltop relay station guarding the eastern relief road into El Namar."
+  },
+  "sura-radar-array": {
+    "id": "sura-radar-array",
+    "name": "Relay Station Sura-3",
+    "category": "installation",
+    "parentId": "jebel-sura",
+    "controllingFactionId": "frontier-coalition",
+    "status": "hostile",
+    "coordinatesLabel": "SECTOR NORTH · GRID 04-03",
+    "mapCoords": { "x": 295, "y": 265 },
+    "terrainProfile": "rocky-highlands",
+    "summary": "A high-altitude radar and SAM control compound shielding Coalition airspace over northern Kordara."
+  },
+  "sector-east-depot": {
+    "id": "sector-east-depot",
+    "name": "Sector East Supply Yard",
+    "category": "installation",
+    "parentId": "rabak-crossing",
+    "controllingFactionId": "southern-command",
+    "status": "secure",
+    "coordinatesLabel": "SECTOR SOUTH · GRID 12-16",
+    "mapCoords": { "x": 645, "y": 780 },
+    "terrainProfile": "compound-yard",
+    "summary": "Armored maintenance bays and ammunition bunkers supporting Southern Command operations north of Rabak Crossing."
+  }
+}

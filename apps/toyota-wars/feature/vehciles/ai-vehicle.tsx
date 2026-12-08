@@ -77,6 +77,7 @@ type AIVehicleProps = {
   maxHealth?: number;
   partHealth?: VehiclePartHealth;
   destroyed?: boolean;
+  dying?: boolean;
   controlled?: boolean;
   routed?: boolean;
   radius?: number;
@@ -198,6 +199,7 @@ export function AIVehicle({
   maxHealth = COMBAT_CONFIG.MAX_HEALTH,
   partHealth,
   destroyed = false,
+  dying = false,
   controlled = false,
   routed = false,
   radius = MOVEMENT_CONFIG.body.radius,
@@ -627,6 +629,29 @@ export function AIVehicle({
         runtime.decision.current.movement = { type: MovementOrders.Idle };
         runtime.decision.current.weapon = { type: "hold" };
       }
+    }
+
+    if (dying) {
+      let fleeThreats: readonly TankThreat[] = threats;
+      if (fleeThreats.length === 0) {
+        const foeTeam = team === "ally" ? "enemy" : "ally";
+        let nearestDist = Infinity;
+        let nearestPos: THREE.Vector3 | null = null;
+        for (const enemy of registry.byTeam(foeTeam)) {
+          const dist = runtime.body.position.distanceToSquared(enemy.position);
+          if (dist < nearestDist) {
+            nearestDist = dist;
+            nearestPos = enemy.position;
+          }
+        }
+        if (nearestPos) fleeThreats = [{ position: nearestPos }];
+      }
+      runtime.decision.current.movement = {
+        type: MovementOrders.Flee,
+        threats: fleeThreats,
+        speed: MOVEMENT_CONFIG.throttle.flee,
+      };
+      runtime.decision.current.weapon = { type: "hold" };
     }
 
     let command = runtime.resolver.resolve(

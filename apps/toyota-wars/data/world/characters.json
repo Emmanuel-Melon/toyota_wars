@@ -1,0 +1,48 @@
+{
+  "tariq-gathel": {
+    "name": "Tariq Gathel",
+    "rank": "Lieutenant",
+    "role": "Vehicle Commander",
+    "unit": "17th Armored Reconnaissance Group",
+    "callsign": "IRON JACKAL 1",
+    "factionId": "southern-command",
+    "portrait": "portraits/tariq_gathel.png",
+    "isPlayer": true
+  },
+  "idris-kalen": {
+    "name": "Idris Kalen",
+    "rank": "Major",
+    "role": "Detachment Commander",
+    "unit": "17th Armored Reconnaissance Group",
+    "callsign": "IRON JACKAL ACTUAL",
+    "factionId": "southern-command",
+    "portrait": "portraits/idris_kalen.png"
+  },
+  "salma-obeid": {
+    "name": "Salma Obeid",
+    "rank": "Captain",
+    "role": "Intelligence Officer",
+    "unit": "17th Armored Reconnaissance Group",
+    "callsign": "WATCHTOWER",
+    "factionId": "southern-command",
+    "portrait": "portraits/salma_obeid.png"
+  },
+  "musa-terek": {
+    "name": "Musa Terek",
+    "rank": "Sergeant",
+    "role": "Crew Chief",
+    "unit": "17th Armored Reconnaissance Group",
+    "callsign": "IRON JACKAL 1-B",
+    "factionId": "southern-command",
+    "portrait": "portraits/musa_terek.png"
+  },
+  "rayan-el-marek": {
+    "name": "Rayan El-Marek",
+    "rank": "Colonel",
+    "role": "Brigade Commander",
+    "unit": "4th Frontier Mechanized",
+    "callsign": "RED HORIZON",
+    "factionId": "breakaway-command",
+    "portrait": "portraits/rayan_el_marek.png"
+  }
+}

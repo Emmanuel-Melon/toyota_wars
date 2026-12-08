@@ -198,7 +198,7 @@ export function GameView({
         tutorialStep={game.tutorialStep}
       />
       <GameScreenRouter screen={screen} game={game} flow={flow} />
-      {radioActive && !roamActive && <RadioFeed />}
+      {radioActive && <RadioFeed />}
       {isMobile &&
         screen.kind === "playing" &&
         flow.phase === "gameplay" &&

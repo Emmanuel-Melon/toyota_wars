@@ -274,12 +274,13 @@ export class BattleRoster {
     id: string,
     part: VehiclePart,
     damage: number,
+    minHealth = 0,
   ): { health: number; killed: boolean } {
     const unit = this.units.get(id);
     if (!unit) return { health: 0, killed: false };
 
     const previousHealth = this.health[id] ?? unit.maxHealth;
-    const nextHealth = Math.max(0, previousHealth - damage);
+    const nextHealth = Math.max(minHealth, previousHealth - damage);
     const partKey = partId(id, part);
     const previousPartHealth =
       this.partHealth[partKey] ?? partMaxHealth(part, unit.maxHealth);

@@ -11,6 +11,8 @@ import { useTutorialSquadGates } from "@/store/tutorial/tutorial-gates-selectors
 import { useViewport } from "@/context/viewport-context";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { FIRE_DESIGNATION_GROUP } from "@/lib/squad/squad.types";
+import { transmitRadio } from "@/lib/radio/radio.store";
+import { droneCommandTransmission } from "@/feature/radio/radio-copy";
 import { useGameFrame } from "@/render-loop";
 import {
   BACKWARD_KEYS,
@@ -115,6 +117,21 @@ export function DroneRoamController() {
         issueAllyMove(resolved.point);
       }
       reportCommand();
+
+      const grid = `GRID ${Math.round(resolved.point.x)}, ${Math.round(resolved.point.z)}`;
+      const target =
+        resolved.kind === "target" ? `TARGET ${resolved.targetId}` : grid;
+      transmitRadio(
+        droneCommandTransmission({
+          kind:
+            intent === "type63"
+              ? "T63 FIRE"
+              : resolved.kind === "target"
+                ? "ATTACK"
+                : "MOVE",
+          detail: intent === "type63" ? `FIRE MISSION ${target}` : target,
+        }),
+      );
     },
     [
       arena.bound,

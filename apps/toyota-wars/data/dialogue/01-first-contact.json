@@ -1,0 +1,21 @@
+{
+  "missionId": "first-contact",
+  "lines": {
+    "fc_brief_01": {
+      "speakerId": "idris-kalen",
+      "text": "Scout activity has been reported east of the crossing. Their exact position is unconfirmed. Verify the location before advancing."
+    },
+    "fc_scout_spotted": {
+      "speakerId": "tariq-gathel",
+      "text": "Three vehicles spotted. Moving along the eastern ridge."
+    },
+    "fc_scout_confirmed": {
+      "speakerId": "idris-kalen",
+      "text": "Confirmed. Mark their position and return to the formation."
+    },
+    "fc_move_ack": {
+      "speakerId": "musa-terek",
+      "text": "You want us moving up?"
+    }
+  }
+}

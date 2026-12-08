@@ -1,0 +1,44 @@
+{
+  "missionLocations": [
+    {
+      "missionId": "first-contact",
+      "missionName": "First Contact",
+      "locationId": "checkpoint-07",
+      "locationName": "Checkpoint 07"
+    },
+    {
+      "missionId": "hold-the-line",
+      "missionName": "Hold the Line",
+      "locationId": "forward-post-k12",
+      "locationName": "Forward Post K-12"
+    },
+    {
+      "missionId": "cut-the-head",
+      "missionName": "Cut the Head",
+      "locationId": "jebel-sura",
+      "locationName": "Jebel Sura"
+    },
+    {
+      "missionId": "secure-the-crossroads",
+      "missionName": "Secure the Crossroads",
+      "locationId": "rabak-crossing",
+      "locationName": "Rabak Crossing"
+    },
+    {
+      "missionId": "vip-escort",
+      "missionName": "VIP Escort",
+      "locationId": "el-namar",
+      "locationName": "El Namar",
+      "destinationLocationId": "rabak-crossing",
+      "destinationLocationName": "Rabak Crossing"
+    },
+    {
+      "missionId": "stop-the-convoy",
+      "missionName": "Stop the Convoy",
+      "locationId": "wadi-kalen",
+      "locationName": "Wadi Kalen",
+      "destinationLocationId": "sector-east-depot",
+      "destinationLocationName": "Sector East Supply Yard"
+    }
+  ]
+}

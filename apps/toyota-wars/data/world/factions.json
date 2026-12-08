@@ -1,0 +1,90 @@
+{
+  "southern-command": {
+    "id": "southern-command",
+    "name": "Southern Territorial Command",
+    "shortName": "STC",
+    "alignment": "ally",
+    "color": "#3B82F6",
+    "insignia": "insignia/stc_crest.png",
+    "headquartersId": "rabak-crossing",
+    "doctrine": "adaptive",
+    "summary": "Regular frontier defense forces tasked with stabilizing Kordara's supply corridors and border checkpoints.",
+    "notableUnits": [
+      {
+        "id": "17th-armored-recon",
+        "name": "17th Armored Reconnaissance Group",
+        "callsign": "IRON JACKAL",
+        "role": "Mobile reconnaissance, screening, and rapid response"
+      },
+      {
+        "id": "2nd-garrison-battalion",
+        "name": "2nd Frontier Garrison Battalion",
+        "callsign": "IRONWALL",
+        "role": "Static checkpoint defense and convoy security"
+      }
+    ]
+  },
+  "frontier-coalition": {
+    "id": "frontier-coalition",
+    "name": "Kordara Frontier Coalition",
+    "shortName": "KFC",
+    "alignment": "hostile",
+    "color": "#EF4444",
+    "insignia": "insignia/kfc_emblem.png",
+    "headquartersId": "jebel-sura",
+    "doctrine": "offensive",
+    "summary": "Former auxiliary brigades led by Colonel Rayan El-Marek that broke from central command over regional autonomy and supply diversions.",
+    "notableUnits": [
+      {
+        "id": "4th-frontier-mechanized",
+        "name": "4th Frontier Mechanized Brigade",
+        "callsign": "RED HORIZON",
+        "role": "Fast flanking columns, technicals, and medium armor"
+      },
+      {
+        "id": "sura-air-defense",
+        "name": "Sura Mobile Air-Defense Detachment",
+        "callsign": "SKYNETTLE",
+        "role": "Radar-guided anti-air batteries and early-warning pickets"
+      }
+    ]
+  },
+  "border-raiders": {
+    "id": "border-raiders",
+    "name": "Unidentified Cross-Border Scouts",
+    "shortName": "UNID",
+    "alignment": "hostile",
+    "color": "#F59E0B",
+    "insignia": "insignia/unid_recon.png",
+    "headquartersId": null,
+    "doctrine": "adaptive",
+    "summary": "Lightly armored reconnaissance elements probing eastern Kordara ahead of larger Coalition movements.",
+    "notableUnits": [
+      {
+        "id": "eastern-vanguard-scouts",
+        "name": "Eastern Vanguard Scout Detachment",
+        "callsign": "JACKAL-RED",
+        "role": "Long-range patrol and forward observation"
+      }
+    ]
+  },
+  "kordara-civil-guard": {
+    "id": "kordara-civil-guard",
+    "name": "Kordara Municipal Civil Guard",
+    "shortName": "KCG",
+    "alignment": "neutral",
+    "color": "#10B981",
+    "insignia": "insignia/kcg_shield.png",
+    "headquartersId": "el-namar",
+    "doctrine": "defensive",
+    "summary": "Local town defense militias protecting civilian infrastructure and water reserves in besieged settlements.",
+    "notableUnits": [
+      {
+        "id": "el-namar-militia",
+        "name": "El Namar Town Defense Company",
+        "callsign": "WATCHFIRE",
+        "role": "Urban perimeter defense and evacuation escort"
+      }
+    ]
+  }
+}

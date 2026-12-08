@@ -1,6 +1,6 @@
 import type { RadioMessage, RadioTransmission } from "./radio.types";
 
-const MAX_MESSAGES = 3;
+const MAX_MESSAGES = 5;
 const DEFAULT_TTL_MS = 8000;
 const URGENT_TTL_MS = 12000;
 
@@ -24,6 +24,19 @@ export function getRadioSnapshot(): readonly RadioMessage[] {
 
 function removeRadioMessage(id: string) {
   const next = messages.filter((message) => message.id !== id);
+  if (next.length === messages.length) return;
+  messages = next;
+  notify();
+}
+
+export function dismissRadio(ids?: readonly string[]) {
+  if (messages.length === 0) return;
+  if (!ids) {
+    resetRadio();
+    return;
+  }
+  const remove = new Set(ids);
+  const next = messages.filter((message) => !remove.has(message.id));
   if (next.length === messages.length) return;
   messages = next;
   notify();

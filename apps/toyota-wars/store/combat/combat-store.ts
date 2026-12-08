@@ -73,6 +73,7 @@ export interface CombatStoreState {
   events: EventBus<GameEvents>;
   health: HealthMap;
   partHealth: PartHealthMap;
+  dyingUnits: Record<string, true>;
   units: readonly RosterUnit[];
   squads: readonly RosterSquad[];
   resetEpoch: number;
@@ -129,6 +130,7 @@ export function createCombatStore() {
   let fireDesignationTimeout: ReturnType<typeof setTimeout> | null = null;
   let vehicleSwitchSequence = 0;
   const killedIds = new Set<string>();
+  const dyingTimers = new Map<string, ReturnType<typeof setTimeout>>();
   const playerAggro = new Map<string, PlayerAggroEntry>();
   const roster = createSkirmishRoster();
   const events = createGameEventBus();
@@ -145,11 +147,88 @@ export function createCombatStore() {
     }
   };
 
-  const store = createStore<CombatStoreState>()((set, get) => ({
+  const store = createStore<CombatStoreState>()((set, get) => {
+    const finalizeKill = (team: Team, id: string) => {
+      if (killedIds.has(id)) return;
+      const { roster, events, controlledUnitId, fireDesignation } = get();
+      const unit = roster.getUnit(id);
+      if (!unit) return;
+
+      killedIds.add(id);
+      perfMetrics.recordEvent("combat.kill");
+      roster.killUnit(id);
+
+      const shouldClearDesignation = fireDesignation?.targetId === id;
+      if (shouldClearDesignation) {
+        clearDesignationTimer();
+      }
+
+      set((state) => ({
+        fireDesignation: shouldClearDesignation ? null : state.fireDesignation,
+        attackOrder:
+          state.attackOrder?.mode === ALLY_ATTACK_MODE.FOCUS &&
+          state.attackOrder.targetId === id
+            ? { mode: ALLY_ATTACK_MODE.SEEK, issuedAt: performance.now() }
+            : state.attackOrder,
+        stats:
+          team === "ally" && unit.team === "enemy"
+            ? {
+                ...state.stats,
+                enemiesDestroyed: state.stats.enemiesDestroyed + 1,
+              }
+            : state.stats,
+      }));
+
+      if (unit.kind === "player" || id === controlledUnitId) {
+        events.emit("playerDestroyed", {});
+      } else {
+        events.emit("unitDestroyed", {
+          unitId: id,
+          killerTeam: team,
+          victimTeam: unit.team,
+        });
+      }
+    };
+
+    const clearDying = () => {
+      for (const timer of dyingTimers.values()) clearTimeout(timer);
+      dyingTimers.clear();
+      set((state) =>
+        Object.keys(state.dyingUnits).length === 0
+          ? state
+          : { dyingUnits: {} },
+      );
+    };
+
+    const beginDying = (team: Team, id: string) => {
+      if (killedIds.has(id) || dyingTimers.has(id)) return;
+      const unit = get().roster.getUnit(id);
+      if (!unit) return;
+
+      dyingTimers.set(
+        id,
+        setTimeout(() => {
+          dyingTimers.delete(id);
+          set((state) => {
+            if (!(id in state.dyingUnits)) return state;
+            const dyingUnits = { ...state.dyingUnits };
+            delete dyingUnits[id];
+            return { dyingUnits };
+          });
+          finalizeKill(team, id);
+        }, COMBAT_CONFIG.DYING_DURATION_MS),
+      );
+
+      get().roster.setUnitVitals(id, 1, get().partHealth);
+      set((state) => ({ dyingUnits: { ...state.dyingUnits, [id]: true } }));
+    };
+
+    return {
     roster,
     events,
     health: initialSnapshot.health,
     partHealth: initialSnapshot.partHealth,
+    dyingUnits: {},
     units: initialSnapshot.units,
     squads: initialSnapshot.squads,
     resetEpoch: initialSnapshot.resetEpoch,
@@ -296,52 +375,14 @@ export function createCombatStore() {
       const { roster, events, controlledUnitId } = get();
       if (roster.getHealth(id) <= 0) return;
       perfMetrics.recordEvent("combat.hit");
-      roster.damageUnit(id, part, damage);
+      roster.damageUnit(id, part, damage, dyingTimers.has(id) ? 1 : 0);
       if (source !== undefined && id === controlledUnitId && damage > 0) {
         events.emit("takingFire", {});
       }
     },
 
     onKill: (team, id) => {
-      if (killedIds.has(id)) return;
-      const { roster, events, controlledUnitId, fireDesignation } = get();
-      const unit = roster.getUnit(id);
-      if (!unit) return;
-
-      killedIds.add(id);
-      perfMetrics.recordEvent("combat.kill");
-      roster.killUnit(id);
-
-      const shouldClearDesignation = fireDesignation?.targetId === id;
-      if (shouldClearDesignation) {
-        clearDesignationTimer();
-      }
-
-      set((state) => ({
-        fireDesignation: shouldClearDesignation ? null : state.fireDesignation,
-        attackOrder:
-          state.attackOrder?.mode === ALLY_ATTACK_MODE.FOCUS &&
-          state.attackOrder.targetId === id
-            ? { mode: ALLY_ATTACK_MODE.SEEK, issuedAt: performance.now() }
-            : state.attackOrder,
-        stats:
-          team === "ally" && unit.team === "enemy"
-            ? {
-                ...state.stats,
-                enemiesDestroyed: state.stats.enemiesDestroyed + 1,
-              }
-            : state.stats,
-      }));
-
-      if (unit.kind === "player" || id === controlledUnitId) {
-        events.emit("playerDestroyed", {});
-      } else {
-        events.emit("unitDestroyed", {
-          unitId: id,
-          killerTeam: team,
-          victimTeam: unit.team,
-        });
-      }
+      beginDying(team, id);
     },
 
     getHealth: (id) => get().roster.getHealth(id),
@@ -370,6 +411,7 @@ export function createCombatStore() {
     resetBattle: () => {
       resetCombatActivity();
       clearDesignationTimer();
+      clearDying();
       killedIds.clear();
       playerAggro.clear();
 
@@ -396,15 +438,18 @@ export function createCombatStore() {
         controlledUnitId: COMBAT_CONFIG.PLAYER_ID,
         vehicleSwitchRequest: null,
         playerCompanionId: null,
+        dyingUnits: {},
       });
     },
 
     dispose: () => {
       clearDesignationTimer();
+      clearDying();
       killedIds.clear();
       playerAggro.clear();
     },
-  }));
+    };
+  });
 
   return store;
 }

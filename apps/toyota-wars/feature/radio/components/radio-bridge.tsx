@@ -10,7 +10,7 @@ import { usePlayerVitals } from "@/store/player/player-selectors";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { COMBAT_CONFIG } from "@toyota/combat";
 import type { RadioTransmission } from "@/lib/radio/radio.types";
-import { resetRadio, transmitRadio } from "@/lib/radio/radio.store";
+import { dismissRadio, resetRadio, transmitRadio } from "@/lib/radio/radio.store";
 import type { SquadDirective } from "@/lib/squad/squad.types";
 import type { ObjectiveStatus } from "@toyota/missions";
 import {
@@ -19,8 +19,11 @@ import {
   enemyDownTransmission,
   flowOutcomeTransmission,
   flowStepTransmission,
+  formationTransmission,
   hullCriticalTransmission,
+  missionBriefingTransmission,
   missionNoticeTransmission,
+  objectiveListTransmission,
   objectiveTransmission,
   playerDownTransmission,
   takingFireTransmission,
@@ -36,6 +39,7 @@ type Props = {
 
 const ROUTINE_CHATTER_COOLDOWN_MS = 4000;
 const HEALTH_RESET_FRACTION = 0.45;
+const BRIEFING_HIDE_MS = 12000;
 
 export function RadioBridge({
   active,
@@ -43,9 +47,9 @@ export function RadioBridge({
   tutorialActive,
   tutorialStep,
 }: Props) {
-  const { notice, objectives } = useMission();
+  const { mission, notice, objectives } = useMission();
   const flow = useMissionFlow();
-  const { allyDirective } = useSquadOrders();
+  const { allyDirective, allyFormation } = useSquadOrders();
   const { events } = useCombatEvents();
   const { playerHealth, playerMaxHealth } = usePlayerVitals();
 
@@ -62,9 +66,14 @@ export function RadioBridge({
     round: number;
     directive: SquadDirective;
   } | null>(null);
+  const formationStateRef = useRef<{
+    round: number;
+    formation: string;
+  } | null>(null);
   const lowHealthRoundRef = useRef(round);
   const lowHealthRef = useRef(false);
   const lastRoutineChatterAtRef = useRef(0);
+  const briefingSentRef = useRef(false);
 
   const sendAllyChatter = useCallback((transmission: RadioTransmission) => {
     const now = Date.now();
@@ -87,10 +96,31 @@ export function RadioBridge({
     objectiveRoundRef.current = round;
     objectiveStatusesRef.current = {};
     directiveStateRef.current = null;
+    formationStateRef.current = null;
     lowHealthRoundRef.current = round;
     lowHealthRef.current = false;
+    briefingSentRef.current = false;
     resetRadio();
   }, [round]);
+
+  useEffect(() => {
+    if (!active || briefingSentRef.current || !mission) return;
+
+    briefingSentRef.current = true;
+    const briefing = missionBriefingTransmission(round, mission);
+    const objectiveTransmissions = objectives
+      .filter((objective) => !objective.hidden)
+      .map((objective) => objectiveListTransmission(round, objective));
+
+    transmitRadio(briefing);
+    for (const transmission of objectiveTransmissions) {
+      transmitRadio(transmission);
+    }
+
+    const ids = [briefing.id, ...objectiveTransmissions.map((t) => t.id)];
+    const timer = setTimeout(() => dismissRadio(ids), BRIEFING_HIDE_MS);
+    return () => clearTimeout(timer);
+  }, [active, mission, objectives, round]);
 
   useEffect(() => {
     if (!active) return;
@@ -176,6 +206,20 @@ export function RadioBridge({
     directiveStateRef.current = { round, directive: allyDirective };
     sendAllyChatter(directiveTransmission(round, allyDirective, Date.now()));
   }, [active, allyDirective, round, sendAllyChatter]);
+
+  useEffect(() => {
+    if (!active) return;
+
+    const state = formationStateRef.current;
+    if (!state || state.round !== round) {
+      formationStateRef.current = { round, formation: allyFormation };
+      return;
+    }
+    if (state.formation === allyFormation) return;
+
+    formationStateRef.current = { round, formation: allyFormation };
+    sendAllyChatter(formationTransmission(round, allyFormation, Date.now()));
+  }, [active, allyFormation, round, sendAllyChatter]);
 
   useEffect(() => {
     if (!active) return;
