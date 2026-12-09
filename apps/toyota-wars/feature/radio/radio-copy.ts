@@ -138,7 +138,7 @@ export function missionBriefingTransmission(
     title: mission.title.toUpperCase(),
     body: mission.briefing,
     priority: "routine",
-    ttlMs: 14000,
+    ttlMs: 30000,
   };
 }
 
@@ -153,7 +153,7 @@ export function objectiveListTransmission(
     title: "OBJECTIVE",
     body: objective.title,
     priority: "routine",
-    ttlMs: 12000,
+    ttlMs: 28000,
   };
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 
 import { useViewport } from "@/context/viewport-context";
 import type { GameState } from "@/feature/game/game.types";
@@ -78,45 +79,60 @@ export function TutorialOverlay({ game }: { game: GameState }) {
       role="region"
       aria-label="Tutorial"
     >
-      {step && isMobile ? (
-        <div
-          className="absolute left-1/2 top-[58%] w-[calc(100vw-48px)] -translate-x-1/2 text-center font-mono text-[12px] font-bold uppercase leading-[1.5] tracking-[0.14em] text-ui-text/80"
-          aria-hidden="true"
-        >
-          Use the on-screen controls
-        </div>
-      ) : step ? (
-        <div
-          className="absolute left-1/2 top-1/2 flex w-[min(420px,calc(100vw-48px))] -translate-x-1/2 -translate-y-1/2 flex-wrap justify-center gap-[14px]"
-          aria-hidden="true"
-        >
-          {step.keys.map((key) => {
-            const pressed = pressedKey === key.label;
-            return (
-              <kbd
-                key={`${key.label}-${pressed ? pressId : "idle"}`}
-                className={cn(
-                  styles.key,
-                  "grid min-h-16 min-w-16 place-items-center rounded-[10px] border-2 border-ui-secondary/55 bg-ui-panel/90 p-[10px_14px] font-mono text-[28px] font-bold leading-none text-ui-text shadow-[0_6px_0_rgb(var(--ui-panel-rgb)/0.7),0_18px_40px_rgb(var(--ui-panel-rgb)/0.45)] max-[919px]:min-h-[52px] max-[919px]:min-w-[52px] max-[919px]:text-[22px]",
-                  pressed &&
-                    cn(
-                      styles.pressed,
-                      "border-ui-primary bg-ui-primary text-ui-panel shadow-[0_4px_0_rgb(var(--ui-panel-rgb)/0.7),0_0_36px_rgb(var(--ui-primary-rgb)/0.5)]",
-                    ),
-                )}
-              >
-                {key.label}
-              </kbd>
-            );
-          })}
-        </div>
-      ) : null}
+      <AnimatePresence mode="wait">
+        {step && isMobile ? (
+          <motion.div
+            key={`hint-${step.id}`}
+            className="absolute left-1/2 top-[58%] w-[calc(100vw-48px)] -translate-x-1/2 text-center font-mono text-[12px] font-bold uppercase leading-[1.5] tracking-[0.14em] text-ui-text/80"
+            aria-hidden="true"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+          >
+            Use the on-screen controls
+          </motion.div>
+        ) : step ? (
+          <motion.div
+            key={`keys-${step.id}`}
+            className="absolute left-1/2 top-1/2 flex w-[min(420px,calc(100vw-48px))] -translate-x-1/2 -translate-y-1/2 flex-wrap justify-center gap-[14px]"
+            aria-hidden="true"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+          >
+            {step.keys.map((key) => {
+              const pressed = pressedKey === key.label;
+              return (
+                <kbd
+                  key={`${key.label}-${pressed ? pressId : "idle"}`}
+                  className={cn(
+                    styles.key,
+                    "grid min-h-16 min-w-16 place-items-center rounded-[10px] border-2 border-ui-secondary/55 bg-ui-panel/90 p-[10px_14px] font-mono text-[28px] font-bold leading-none text-ui-text shadow-[0_6px_0_rgb(var(--ui-panel-rgb)/0.7),0_18px_40px_rgb(var(--ui-panel-rgb)/0.45)] max-[919px]:min-h-[52px] max-[919px]:min-w-[52px] max-[919px]:text-[22px]",
+                    pressed &&
+                      cn(
+                        styles.pressed,
+                        "border-ui-primary bg-ui-primary text-ui-panel shadow-[0_4px_0_rgb(var(--ui-panel-rgb)/0.7),0_0_36px_rgb(var(--ui-primary-rgb)/0.5)]",
+                      ),
+                  )}
+                >
+                  {key.label}
+                </kbd>
+              );
+            })}
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
-      <div
+      <motion.div
+        key={completed ? "complete" : step?.id}
         className={cn(
           styles.panel,
           "absolute left-1/2 top-8 w-[min(420px,calc(100vw-48px))] -translate-x-1/2 rounded-md border border-ui-secondary/30 px-4 pb-3 pt-[14px] text-center text-ui-text shadow-[0_18px_48px_rgb(var(--ui-panel-rgb)/0.5)] max-[919px]:top-4 max-[919px]:w-[calc(100vw-32px)]",
         )}
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
       >
         <span className="font-mono text-[10px] font-semibold leading-[1.4] tracking-[0.16em] text-ui-primary uppercase">
           {completed
@@ -145,7 +161,7 @@ export function TutorialOverlay({ game }: { game: GameState }) {
             />
           ))}
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

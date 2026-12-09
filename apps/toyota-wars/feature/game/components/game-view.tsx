@@ -15,7 +15,6 @@ import { TutorialOverlay } from "@/feature/game/components/tutorial-overlay";
 import type { GameState } from "@/feature/game/game.types";
 import { MissionLaunchBridge } from "@/feature/game/components/mission-launch-bridge";
 import { MissionObjectiveOverlay } from "@/feature/missions/components/mission-objective-overlay";
-import { MissionLocationOverlay } from "@/feature/missions/components/mission-location-overlay";
 import { MissionObjectiveAnnounce } from "@/feature/missions/components/mission-objective-announce";
 import { DroneReconPrompt } from "@/feature/missions/components/drone-recon-prompt";
 import { useGameScreen } from "@/feature/game/hooks/use-game-screen";
@@ -192,10 +191,6 @@ export function GameView({
     <>
       {sceneActive ? <Render onSceneReady={onSceneReady} /> : null}
       <MissionLaunchBridge game={game} />
-      <MissionLocationOverlay
-        hidden={screen.kind !== "playing"}
-        reveal={introCutsceneDone}
-      />
       <MissionObjectiveAnnounce
         hidden={screen.kind !== "playing"}
         armed={introCutsceneDone}

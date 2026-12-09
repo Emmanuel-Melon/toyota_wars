@@ -68,11 +68,23 @@ export function useTurretAim({
     }
 
     wasCelebrating.current = false;
+    const aimTarget = aimTargetRef?.current ?? null;
+    if (!aimTarget) {
+      const k = Math.min(1, delta * 6);
+      yaw.rotation.y += (0 - yaw.rotation.y) * k;
+      pitch.rotation.x += (0 - pitch.rotation.x) * k;
+      if (aimAlignedRef) aimAlignedRef.current = false;
+      if (slideRef.current && recoilRef) {
+        slideRef.current.position.z =
+          -recoilRef.current.barrel * Vehicle.BARREL_KICK;
+      }
+      return;
+    }
     applyTurretAim(
       yaw,
       pitch,
       vehicleRef?.current?.rotation.y ?? 0,
-      aimTargetRef?.current ?? null,
+      aimTarget,
       aimLimits,
       delta,
       recoilRef?.current.barrel ?? 0,
@@ -82,7 +94,7 @@ export function useTurretAim({
     if (aimAlignedRef) {
       aimAlignedRef.current = isMuzzleAimedAt(
         muzzleRef?.current ?? null,
-        aimTargetRef?.current ?? null,
+        aimTarget,
         undefined,
         aimLimits.ballistic,
       );

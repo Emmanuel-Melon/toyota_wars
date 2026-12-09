@@ -44,7 +44,7 @@ type Props = {
 
 const ROUTINE_CHATTER_COOLDOWN_MS = 4000;
 const HEALTH_RESET_FRACTION = 0.45;
-const BRIEFING_HIDE_MS = 12000;
+const BRIEFING_HIDE_MS = 30000;
 
 export function RadioBridge({
   active,

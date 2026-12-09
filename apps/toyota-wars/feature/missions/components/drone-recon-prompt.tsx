@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import {
   useCameraModeActions,
@@ -7,7 +8,6 @@ import {
 } from "@/store/camera-mode/camera-mode-selectors";
 import { usePlayerGates } from "@/store/player/player-selectors";
 import { useViewport } from "@/context/viewport-context";
-import { HudButton, HudPanel } from "@/feature/hud/components/hud-parts";
 import styles from "./drone-recon-prompt.module.css";
 
 export function DroneReconPrompt({ hidden = false }: { hidden?: boolean }) {
@@ -18,42 +18,53 @@ export function DroneReconPrompt({ hidden = false }: { hidden?: boolean }) {
   const { isTouch } = useViewport();
 
   const task = flow.task;
-  if (hidden || paused || destroyed || flow.phase !== "gameplay" || !task || task.completed) {
-    return null;
-  }
-
-  const isRecon = task.kind === "drone-recon-confirm";
-  const isExit = task.kind === "exit-drone";
-  if (!isRecon && !isExit) return null;
-  if (isRecon && roamActive) return null;
-  if (isExit && !roamActive) return null;
+  const isRecon = task?.kind === "drone-recon-confirm";
+  const isExit = task?.kind === "exit-drone";
+  const show =
+    !hidden &&
+    !paused &&
+    !destroyed &&
+    flow.phase === "gameplay" &&
+    !!task &&
+    !task.completed &&
+    ((isRecon && !roamActive) || (isExit && roamActive));
 
   const title = isExit ? "Coordinates marked" : "Mark enemy coordinates";
-  const action = isExit
-    ? isTouch
-      ? "EXIT DRONE"
-      : "PRESS V TO EXIT DRONE"
-    : isTouch
-      ? "ACTIVATE DRONE"
-      : "PRESS V TO ACTIVATE DRONE";
-  const hint = isExit
-    ? "Returning to vehicle control..."
-    : "Then use M to mark the contact area.";
+  const detail = isExit
+    ? "Return to vehicle control."
+    : "Activate drone recon, then mark the contact area.";
 
   return (
-    <div className={styles.wrap} aria-live="polite">
-      <HudPanel rust="small" className={styles.panel}>
-        <div className={styles.kicker}>RECON TASK</div>
-        <div className={styles.title}>{title}</div>
-        <HudButton
-          className={styles.button}
-          shortcut={isTouch ? undefined : "V"}
-          onClick={cycleMode}
+    <AnimatePresence initial={false}>
+      {show ? (
+        <motion.div
+          key={task?.id ?? "drone-prompt"}
+          className={styles.wrap}
+          aria-live="polite"
+          initial={{ opacity: 0, y: 16, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 12, scale: 0.98 }}
+          transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
         >
-          {action}
-        </HudButton>
-        <div className={styles.hint}>{hint}</div>
-      </HudPanel>
-    </div>
+          <div className={styles.panel}>
+            <span className={styles.kicker}>Recon Task</span>
+            <div className={styles.title}>{title}</div>
+            <p className={styles.detail}>{detail}</p>
+            {isTouch ? (
+              <button type="button" className={styles.action} onClick={cycleMode}>
+                {isExit ? "Exit Drone" : "Activate Drone"}
+              </button>
+            ) : (
+              <div className={styles.keyRow} aria-hidden="true">
+                <kbd className={styles.key}>V</kbd>
+                <span className={styles.keyLabel}>
+                  {isExit ? "Exit drone mode" : "Activate drone mode"}
+                </span>
+              </div>
+            )}
+          </div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
   );
 }

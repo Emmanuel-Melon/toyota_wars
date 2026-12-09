@@ -11,6 +11,7 @@ import {
   calculateBallisticPitch,
   calculatePredictedIntercept,
   createFireRequest,
+  hasLineOfSight,
   solveWeaponAim,
   DefaultWeaponExecutor,
   readMuzzleTransform,
@@ -19,6 +20,7 @@ import {
 } from "@toyota/combat";
 import { AGENT_CONFIG } from "@/lib/agents/agent-runtime.config";
 import { useArenaRuntime } from "@/store/arena/arena-selectors";
+import type { Obstacle } from "@/lib/movement/movement.types";
 
 import {
   useCombatStore,
@@ -381,35 +383,68 @@ export function PlayerWeapon() {
     }
 
     const { fireDesignation } = combatApi.getState();
-    const aiTargetPosition = fireDesignation
-      ? designatedPoint.current.set(
-          fireDesignation.point.x,
-          arena.terrain.getHeight(
+    const range = executor.current.getRange();
+    const canSeePoint = (point: THREE.Vector3, height: number): boolean => {
+      if (origin.distanceTo(point) > range) return false;
+      return hasLineOfSight(
+        origin,
+        point,
+        arena.obstacles as readonly Obstacle[],
+        height,
+      );
+    };
+
+    const designatedTargetId = (() => {
+      if (!fireDesignation?.targetId) return null;
+      const unit = registry.get(fireDesignation.targetId);
+      if (!unit) return null;
+      return canSeePoint(unit.position, playerWeapon.aimTargetHeight)
+        ? fireDesignation.targetId
+        : null;
+    })();
+
+    const aiTargetPosition =
+      fireDesignation && !fireDesignation.targetId
+        ? designatedPoint.current.set(
             fireDesignation.point.x,
+            arena.terrain.getHeight(
+              fireDesignation.point.x,
+              fireDesignation.point.z,
+            ) + playerWeapon.aimTargetHeight,
             fireDesignation.point.z,
-          ) + playerWeapon.aimTargetHeight,
-          fireDesignation.point.z,
-        )
-      : null;
+          )
+        : null;
+    const visibleAiTarget =
+      aiTargetPosition && canSeePoint(aiTargetPosition, 0.5)
+        ? aiTargetPosition
+        : null;
+
+    const visibleEnemies =
+      aimMode === "auto"
+        ? enemies.filter((enemy) =>
+            canSeePoint(
+              { x: enemy.position[0], y: enemy.position[1], z: enemy.position[2] } as THREE.Vector3,
+              0.5,
+            ),
+          )
+        : [];
 
     playerAimController.current.updateTarget(
       camera,
       aimRef.current,
       origin,
       body.heading,
-      aiTargetPosition,
+      aimMode === "auto" ? visibleAiTarget : aiTargetPosition,
       playerWeapon.aimTargetHeight,
       targetPoint.current,
-      enemies,
-      fireDesignation?.targetId ?? null,
+      visibleEnemies,
+      designatedTargetId,
       playerWeapon,
       executor.current,
     );
 
     const targetId =
-      playerAimController.current.getTargetId() ??
-      fireDesignation?.targetId ??
-      null;
+      playerAimController.current.getTargetId() ?? designatedTargetId;
     const targetUnit = targetId ? registry.get(targetId) : undefined;
     if (targetUnit) {
       targetVelocity.current.set(
@@ -420,16 +455,24 @@ export function PlayerWeapon() {
     } else {
       targetVelocity.current.set(0, 0, 0);
     }
-    calculatePredictedIntercept(
-      origin,
-      targetPoint.current,
-      targetVelocity.current,
-      playerWeapon.projectile.speed,
-      aimPoint.current,
-      playerWeapon.projectile.gravity,
-      3,
-    );
-    aimTargetRef.current = aimPoint.current;
+
+    const hasAimTarget =
+      aimMode === "manual" || targetUnit !== undefined || visibleAiTarget !== null;
+
+    if (hasAimTarget) {
+      calculatePredictedIntercept(
+        origin,
+        targetPoint.current,
+        targetVelocity.current,
+        playerWeapon.projectile.speed,
+        aimPoint.current,
+        playerWeapon.projectile.gravity,
+        3,
+      );
+      aimTargetRef.current = aimPoint.current;
+    } else {
+      aimTargetRef.current = null;
+    }
 
     const ws = playerApi.getState();
     if (
