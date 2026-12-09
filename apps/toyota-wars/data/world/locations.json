@@ -134,5 +134,17 @@
     "mapCoords": { "x": 645, "y": 780 },
     "terrainProfile": "compound-yard",
     "summary": "Armored maintenance bays and ammunition bunkers supporting Southern Command operations north of Rabak Crossing."
+  },
+    "el-damazin": {
+    "id": "el-damazin",
+    "name": "El Damazin",
+    "category": "installation",
+    "parentId": "el-damazin",
+    "controllingFactionId": "southern-command",
+    "status": "secure",
+    "coordinatesLabel": "SECTOR SOUTH · GRID 12-16",
+    "mapCoords": { "x": 645, "y": 780 },
+    "terrainProfile": "compound-yard",
+    "summary": "Armored maintenance bays and ammunition bunkers supporting Southern Command operations north of Rabak Crossing."
   }
 }

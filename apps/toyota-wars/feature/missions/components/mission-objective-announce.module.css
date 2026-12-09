@@ -1,0 +1,53 @@
+.overlay {
+  position: absolute;
+  left: 50%;
+  top: 84px;
+  z-index: 16;
+  width: min(560px, calc(100vw - 48px));
+  transform: translateX(-50%);
+  pointer-events: none;
+  text-align: center;
+  color: rgb(var(--ui-text-rgb) / 0.96);
+  text-shadow:
+    0 2px 18px rgb(0 0 0 / 0.85),
+    0 1px 2px rgb(0 0 0 / 0.95);
+}
+
+.kicker {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgb(var(--ui-primary-rgb) / 0.96);
+}
+
+.title {
+  margin-top: 8px;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: clamp(16px, 2.4vw, 24px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.rule {
+  width: min(260px, 60vw);
+  height: 1px;
+  margin: 12px auto 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(var(--ui-primary-rgb) / 0.7),
+    transparent
+  );
+  box-shadow: 0 0 12px rgb(0 0 0 / 0.6);
+}
+
+@media (max-width: 920px), (pointer: coarse) {
+  .overlay {
+    top: 136px;
+    width: calc(100vw - 24px);
+  }
+}

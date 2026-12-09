@@ -24,8 +24,10 @@ function formatMissionTime(date: Date): string {
 
 export function MissionLocationOverlay({
   hidden = false,
+  reveal = true,
 }: {
   hidden?: boolean;
+  reveal?: boolean;
 }) {
   const { status, mission } = useMission();
   const [visible, setVisible] = useState(false);
@@ -43,7 +45,7 @@ export function MissionLocationOverlay({
   const location = mission ? getMissionLocation(mission.id) : undefined;
 
   useEffect(() => {
-    if (hidden || !active || !mission || !location) return;
+    if (hidden || !reveal || !active || !mission || !location) return;
     if (shownRef.current === mission.id) return;
 
     shownRef.current = mission.id;
@@ -54,7 +56,7 @@ export function MissionLocationOverlay({
       () => setVisible(false),
       LOCATION_OVERLAY_MS,
     );
-  }, [active, hidden, location, mission]);
+  }, [active, hidden, location, mission, reveal]);
 
   useEffect(() => {
     if (status === "idle") {

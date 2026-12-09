@@ -39,6 +39,7 @@ type Props = {
   round: number;
   tutorialActive: boolean;
   tutorialStep: number;
+  canTransmitBriefing?: boolean;
 };
 
 const ROUTINE_CHATTER_COOLDOWN_MS = 4000;
@@ -50,6 +51,7 @@ export function RadioBridge({
   round,
   tutorialActive,
   tutorialStep,
+  canTransmitBriefing = true,
 }: Props) {
   const { mission, notice, objectives } = useMission();
   const flow = useMissionFlow();
@@ -108,7 +110,8 @@ export function RadioBridge({
   }, [round]);
 
   useEffect(() => {
-    if (!active || briefingSentRef.current || !mission) return;
+    if (!active || !canTransmitBriefing || briefingSentRef.current || !mission)
+      return;
 
     briefingSentRef.current = true;
     const briefing = missionBriefingTransmission(round, mission);
@@ -124,7 +127,7 @@ export function RadioBridge({
     const ids = [briefing.id, ...objectiveTransmissions.map((t) => t.id)];
     const timer = setTimeout(() => dismissRadio(ids), BRIEFING_HIDE_MS);
     return () => clearTimeout(timer);
-  }, [active, mission, objectives, round]);
+  }, [active, canTransmitBriefing, mission, objectives, round]);
 
   useEffect(() => {
     if (!active) return;

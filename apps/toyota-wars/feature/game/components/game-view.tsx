@@ -14,9 +14,9 @@ import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { TutorialOverlay } from "@/feature/game/components/tutorial-overlay";
 import type { GameState } from "@/feature/game/game.types";
 import { MissionLaunchBridge } from "@/feature/game/components/mission-launch-bridge";
-import { MissionStartToast } from "@/feature/missions/components/mission-overlay";
 import { MissionObjectiveOverlay } from "@/feature/missions/components/mission-objective-overlay";
 import { MissionLocationOverlay } from "@/feature/missions/components/mission-location-overlay";
+import { MissionObjectiveAnnounce } from "@/feature/missions/components/mission-objective-announce";
 import { DroneReconPrompt } from "@/feature/missions/components/drone-recon-prompt";
 import { useGameScreen } from "@/feature/game/hooks/use-game-screen";
 import { useGameShortcuts } from "@/feature/game/hooks/use-game-shortcuts";
@@ -158,6 +158,9 @@ export function GameView({
 
   const screen = useGameScreen(game.mode);
   const radioActive = game.hasActiveRound && screen.kind === "playing";
+  const introCutsceneDone =
+    !flow.sequenceId || flow.phase === "gameplay";
+  const showRadioUi = radioActive && introCutsceneDone;
   const sceneActive =
     screen.kind === "playing" ||
     screen.kind === "mission-result" ||
@@ -189,22 +192,25 @@ export function GameView({
     <>
       {sceneActive ? <Render onSceneReady={onSceneReady} /> : null}
       <MissionLaunchBridge game={game} />
-      <MissionLocationOverlay hidden={screen.kind !== "playing"} />
-      <MissionObjectiveOverlay hidden={screen.kind !== "playing"} />
-      <MissionStartToast
-        hidden={
-          screen.kind !== "playing" || flow.phase !== "gameplay" || roamActive
-        }
+      <MissionLocationOverlay
+        hidden={screen.kind !== "playing"}
+        reveal={introCutsceneDone}
       />
+      <MissionObjectiveAnnounce
+        hidden={screen.kind !== "playing"}
+        armed={introCutsceneDone}
+      />
+      <MissionObjectiveOverlay hidden={screen.kind !== "playing"} />
       <DroneReconPrompt hidden={screen.kind !== "playing"} />
       <RadioBridge
         active={radioActive}
         round={game.round}
         tutorialActive={game.tutorialActive}
         tutorialStep={game.tutorialStep}
+        canTransmitBriefing={introCutsceneDone}
       />
       <GameScreenRouter screen={screen} game={game} flow={flow} />
-      {radioActive && <RadioFeed />}
+      {showRadioUi && <RadioFeed />}
       {isMobile &&
         screen.kind === "playing" &&
         flow.phase === "gameplay" &&
