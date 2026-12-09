@@ -13,6 +13,7 @@ type MenuShellProps = {
   width?: MenuWidth;
   align?: MenuAlign;
   status?: ReactNode;
+  fadeIn?: boolean;
   panelClassName?: string;
 };
 
@@ -29,6 +30,7 @@ export function MenuShell({
   width = "default",
   align = "center",
   status,
+  fadeIn = false,
   panelClassName,
 }: MenuShellProps) {
   const corner = align === "corner";
@@ -37,6 +39,7 @@ export function MenuShell({
     <div
       className={cn(
         styles.overlay,
+        fadeIn && styles.fadeIn,
         "absolute inset-0 z-10 flex overflow-y-auto px-6 pb-[max(24px,env(safe-area-inset-bottom))] min-[920px]:px-8",
         status
           ? "pt-[max(72px,calc(env(safe-area-inset-top)+56px))]"
@@ -50,6 +53,7 @@ export function MenuShell({
       aria-label={label}
     >
       <FeedCorners />
+      {corner && <MenuReticle />}
       {status}
       <div
         className={cn(
@@ -77,7 +81,14 @@ function FeedCorners() {
   );
 }
 
-export function MenuReticle() {
+/** Dissolves the menu backdrop when the pause menu closes into gameplay. */
+export function MenuResumeVeil() {
+  return (
+    <div aria-hidden="true" className={cn(styles.overlay, styles.resumeVeil)} />
+  );
+}
+
+function MenuReticle() {
   return (
     <div
       aria-hidden="true"

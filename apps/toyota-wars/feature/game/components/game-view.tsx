@@ -157,10 +157,12 @@ export function GameView({
 
   const screen = useGameScreen(game.mode);
   const radioActive = game.hasActiveRound && screen.kind === "playing";
-  const introCutsceneDone =
-    !flow.sequenceId || flow.phase === "gameplay";
+  const introCutsceneDone = !flow.sequenceId || flow.phase === "gameplay";
   const showRadioUi = radioActive && introCutsceneDone;
+  // Keep the paused battle rendered behind the pause menu.
+  const pauseMenuOpen = game.hasActiveRound && screen.kind === "main-menu";
   const sceneActive =
+    pauseMenuOpen ||
     screen.kind === "playing" ||
     screen.kind === "mission-result" ||
     screen.kind === "game-over";
