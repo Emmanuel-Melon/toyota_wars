@@ -78,7 +78,7 @@ export const SquadSpawnAnchorSchema = z.object({
   holdPosition: z.boolean().default(true),
 });
 export const SquadFormationSchema = z.enum(["column", "wedge", "line"]);
-export const SquadFireModeSchema = z.enum(["normal", "scripted"]);
+export const SquadFireModeSchema = z.enum(["normal", "scripted", "hold"]);
 
 // ─────────────────────────────────────────────────────────────
 // FORCES

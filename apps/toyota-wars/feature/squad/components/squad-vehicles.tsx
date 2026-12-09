@@ -227,6 +227,11 @@ export function SquadVehicles({
                 barrel,
               ) => {
                 if (shared?.fireMode === "scripted") return;
+                if (
+                  shared?.fireMode === "hold" &&
+                  !(shared?.isExplicitOrder && shared?.directive === SQUAD_DIRECTIVE.ADVANCE)
+                )
+                  return;
                 projectiles.current?.fire(
                   createFireRequest(
                     pos,

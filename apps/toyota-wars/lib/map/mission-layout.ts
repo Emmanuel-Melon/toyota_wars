@@ -76,6 +76,7 @@ function squadSpawnCount(squad: MissionInput["squads"][number]): number {
 }
 
 export function applyMissionLayout(mission: MissionInput): MissionInput {
+  if (mission.arena.layout === "authored") return mission;
   const seed = (hashString(mission.id) ^ mission.arena.seed) >>> 0;
   const rng = createRng(seed);
   const axis = AXES[mission.order % AXES.length];

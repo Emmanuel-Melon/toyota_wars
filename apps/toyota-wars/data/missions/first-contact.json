@@ -13,7 +13,7 @@
     "obstacleDensity": 0.35,
     "playerSpawn": {
       "x": 0,
-      "z": 240
+      "z": 260
     },
     "structures": [
       {
@@ -22,7 +22,7 @@
         "anchor": "spawn",
         "position": {
           "x": 28,
-          "z": 215
+          "z": 235
         },
         "yaw": 3.141592653589793,
         "width": 20,
@@ -31,7 +31,28 @@
       }
     ],
     "levelId": "checkpoint-07",
-    "layout": "authored"
+    "layout": "authored",
+    "roads": {
+      "width": 24,
+      "waypoints": [
+        {
+          "x": 0,
+          "z": 280
+        },
+        {
+          "x": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "z": -400
+        },
+        {
+          "x": 0,
+          "z": -800
+        }
+      ]
+    }
   },
   "squads": [
     {
@@ -47,12 +68,12 @@
       ],
       "spawnPoints": [
         {
-          "x": -36,
-          "z": 258
+          "x": -30,
+          "z": 260
         },
         {
-          "x": 36,
-          "z": 258
+          "x": 30,
+          "z": 260
         }
       ],
       "personality": {
@@ -123,7 +144,25 @@
       },
       "initialOrder": "follow",
       "onSpawned": [],
-      "onDestroyed": []
+      "onDestroyed": [],
+      "route": [
+        {
+          "x": 0,
+          "z": 290
+        },
+        {
+          "x": 0,
+          "z": 40
+        },
+        {
+          "x": 0,
+          "z": -120
+        },
+        {
+          "x": 0,
+          "z": -360
+        }
+      ]
     },
     {
       "id": "scouts",
@@ -141,16 +180,16 @@
       ],
       "spawnPoints": [
         {
-          "x": -120,
-          "z": -180
+          "x": -45,
+          "z": -760
         },
         {
           "x": 0,
-          "z": -210
+          "z": -790
         },
         {
-          "x": 120,
-          "z": -180
+          "x": 45,
+          "z": -760
         }
       ],
       "personality": {
@@ -159,7 +198,22 @@
       },
       "initialOrder": "patrol",
       "onSpawned": [],
-      "onDestroyed": []
+      "onDestroyed": [],
+      "route": [
+        {
+          "x": 0,
+          "z": -760
+        },
+        {
+          "x": 0,
+          "z": -520
+        },
+        {
+          "x": 0,
+          "z": -260
+        }
+      ],
+      "fireMode": "hold"
     }
   ],
   "objectives": [

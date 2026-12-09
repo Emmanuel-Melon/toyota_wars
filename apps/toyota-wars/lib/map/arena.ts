@@ -109,6 +109,7 @@ export const DEFAULT_ARENA: ArenaSource = {
     seed: PLAINS_MAP.terrain.seed,
     size: 600,
     obstacleDensity: 0.3,
+    layout: "generated",
     playerSpawn: {
       x: PLAINS_MAP.player.spawn[0],
       z: PLAINS_MAP.player.spawn[1],
