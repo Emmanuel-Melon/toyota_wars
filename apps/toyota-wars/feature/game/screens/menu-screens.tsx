@@ -43,14 +43,17 @@ export function VehicleSelectScreen({ game }: { game: GameState }) {
 export function MainMenuScreen({
   game,
   subMode,
+  fadeIn,
 }: {
   game: GameState;
   subMode: "menu" | "settings";
+  fadeIn: boolean;
 }) {
   return (
     <GameMenu
       mode={subMode}
       canResume={game.hasActiveRound}
+      fadeIn={fadeIn}
       onPlay={() => game.setMode("playing")}
       onNewGame={game.openNewGame}
       onHowToPlay={game.startTutorial}

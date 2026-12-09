@@ -166,13 +166,17 @@
 }
 
 .preview {
+  border: 1px solid rgb(var(--ui-secondary-rgb) / 0.35);
   background:
+    linear-gradient(rgb(var(--ui-text-rgb) / 0.06) 1px, transparent 1px) 0 0 /
+      48px 48px,
+    linear-gradient(90deg, rgb(var(--ui-text-rgb) / 0.06) 1px, transparent 1px)
+      0 0 / 48px 48px,
     radial-gradient(
       circle at 50% 45%,
       rgb(var(--ui-text-rgb) / 0.1),
-      rgb(var(--ui-panel-rgb) / 0.7) 62%
-    ),
-    rgb(var(--ui-panel-rgb) / 0.55);
+      rgb(var(--ui-panel-rgb) / 0.78) 62%
+    );
 }
 
 .preview canvas {
@@ -208,4 +212,69 @@
     ),
     rgb(var(--ui-panel-rgb) / 0.92);
   box-shadow: inset 3px 0 0 var(--ui-primary);
+}
+
+/* Enter / exit motion */
+.panel {
+  animation: menu-panel-in 240ms ease-out both;
+}
+
+.fadeIn {
+  animation: menu-backdrop-in 260ms ease-out both;
+}
+
+.fadeIn > [aria-hidden="true"] .corner {
+  animation: menu-bracket-in 320ms ease-out both;
+}
+
+/* Plays when the menu closes back into gameplay */
+.resumeVeil {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  animation: menu-backdrop-out 260ms ease-in both;
+}
+
+@keyframes menu-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes menu-backdrop-in {
+  from {
+    opacity: 0;
+    backdrop-filter: blur(0) saturate(1);
+    -webkit-backdrop-filter: blur(0) saturate(1);
+  }
+}
+
+@keyframes menu-backdrop-out {
+  to {
+    opacity: 0;
+    backdrop-filter: blur(0) saturate(1);
+    -webkit-backdrop-filter: blur(0) saturate(1);
+  }
+}
+
+@keyframes menu-bracket-in {
+  from {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .fadeIn,
+  .fadeIn > [aria-hidden="true"] .corner,
+  .resumeVeil {
+    animation: none;
+  }
+
+  .resumeVeil {
+    display: none;
+  }
 }
