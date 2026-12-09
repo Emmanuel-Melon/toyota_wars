@@ -1,17 +1,168 @@
 .overlay {
   cursor: auto;
   color: var(--ui-text);
-  background: radial-gradient(
-    ellipse at center,
-    rgb(var(--ui-panel-rgb) / 0.4),
-    rgb(var(--ui-panel-rgb) / 0.82)
-  );
+  background:
+    linear-gradient(rgb(var(--ui-text-rgb) / 0.05) 1px, transparent 1px) 0 0 /
+      60px 60px,
+    linear-gradient(90deg, rgb(var(--ui-text-rgb) / 0.05) 1px, transparent 1px)
+      0 0 / 60px 60px,
+    radial-gradient(
+      ellipse at center,
+      rgb(var(--ui-panel-rgb) / 0.45),
+      rgb(var(--ui-panel-rgb) / 0.88)
+    );
   backdrop-filter: blur(7px) saturate(0.9);
   -webkit-backdrop-filter: blur(7px) saturate(0.9);
 }
 
 .panel {
   text-shadow: 0 1px 18px rgb(var(--ui-panel-rgb) / 0.6);
+}
+
+/* Drone feed corner brackets, matching drone-roam-overlay.module.css */
+.corner {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-color: rgb(var(--ui-primary-rgb) / 0.85);
+  border-style: solid;
+  border-width: 0;
+  pointer-events: none;
+}
+
+.topLeft {
+  top: 8px;
+  left: 8px;
+  border-top-width: 2px;
+  border-left-width: 2px;
+}
+
+.topRight {
+  top: 8px;
+  right: 8px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+}
+
+.bottomLeft {
+  bottom: 8px;
+  left: 8px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+}
+
+.bottomRight {
+  bottom: 8px;
+  right: 8px;
+  border-bottom-width: 2px;
+  border-right-width: 2px;
+}
+
+.statusBar {
+  border-bottom: 1px solid rgb(var(--ui-secondary-rgb) / 0.35);
+  background: rgb(var(--ui-panel-rgb) / 0.8);
+}
+
+.liveDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(var(--ui-primary-rgb));
+  box-shadow: 0 0 8px rgb(var(--ui-primary-rgb) / 0.7);
+}
+
+.cornerPanel {
+  border: 1px solid rgb(var(--ui-secondary-rgb) / 0.4);
+  background: rgb(var(--ui-panel-rgb) / 0.9);
+}
+
+.menuButton {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 210px;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid rgb(var(--ui-secondary-rgb) / 0.45);
+  background: rgb(var(--ui-panel-rgb) / 0.7);
+  color: var(--hud-bone);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    border-color 120ms,
+    color 120ms;
+}
+
+.menuButton:hover:not(:disabled),
+.menuButton:focus-visible {
+  border-color: rgb(var(--ui-primary-rgb) / 0.8);
+  background: rgb(var(--ui-primary-rgb) / 0.12);
+  color: var(--ui-primary);
+  outline: none;
+}
+
+.menuButton[data-active="true"] {
+  border-color: var(--hud-active-border);
+  background: var(--ui-primary);
+  color: var(--hud-active-fg);
+}
+
+.menuButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.marker {
+  opacity: 0.5;
+}
+
+.menuButton[data-active="true"] .marker,
+.menuButton:hover .marker,
+.menuButton:focus-visible .marker {
+  opacity: 1;
+}
+
+.key {
+  display: inline-block;
+  min-width: 20px;
+  padding: 2px 6px;
+  border: 1px solid rgb(var(--ui-secondary-rgb) / 0.6);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-align: center;
+  color: var(--hud-bone);
+}
+
+.reticle {
+  position: fixed;
+  right: 22%;
+  top: 34%;
+  width: 140px;
+  height: 140px;
+  pointer-events: none;
+}
+
+.reticle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgb(var(--ui-primary-rgb) / 0.5);
+  border-radius: 50%;
+}
+
+.reticle .corner {
+  width: 24px;
+  height: 24px;
 }
 
 .preview {
@@ -28,4 +179,33 @@
   width: 100% !important;
   height: 100% !important;
   pointer-events: none;
+}
+
+.card {
+  border: 1px solid rgb(var(--ui-secondary-rgb) / 0.45);
+  background: rgb(var(--ui-panel-rgb) / 0.8);
+  color: var(--hud-bone);
+  font-family: var(--font-mono);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 120ms,
+    background-color 120ms;
+}
+
+.card:hover,
+.card:focus-visible {
+  border-color: rgb(var(--ui-primary-rgb) / 0.8);
+  outline: none;
+}
+
+.card[data-active="true"] {
+  border-color: var(--ui-primary);
+  background:
+    linear-gradient(
+      rgb(var(--ui-primary-rgb) / 0.12),
+      rgb(var(--ui-primary-rgb) / 0.12)
+    ),
+    rgb(var(--ui-panel-rgb) / 0.92);
+  box-shadow: inset 3px 0 0 var(--ui-primary);
 }

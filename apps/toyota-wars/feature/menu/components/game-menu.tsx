@@ -8,7 +8,11 @@ import {
   MenuButton,
   MenuHeading,
   MenuHint,
+  MenuKey,
+  MenuPanel,
+  MenuReticle,
   MenuShell,
+  MenuStatusBar,
   StatBar,
 } from "@/feature/menu/components/menu-parts";
 import { WEAPONS, type Team, type WeaponConfig } from "@toyota/combat";
@@ -112,12 +116,22 @@ export function GameMenu({
   onOpenSettings: () => void;
   onBack: () => void;
 }) {
-  return (
-    <MenuShell label={mode === "menu" ? "Main menu" : "Settings"}>
-      {mode === "menu" ? (
-        <>
-          <MenuHeading title="Toyota Wars" />
-          <MenuActions>
+  if (mode === "menu") {
+    return (
+      <MenuShell
+        label="Main menu"
+        align="corner"
+        status={
+          <MenuStatusBar items={["UAV link", "Kordara theatre", "Command"]}>
+            <MenuKey keys="Tab">Navigate</MenuKey>
+            <MenuKey keys="Enter">Select</MenuKey>
+          </MenuStatusBar>
+        }
+      >
+        <MenuReticle />
+        <MenuPanel>
+          <MenuHeading kicker="Command" title="Toyota Wars" />
+          <MenuActions stretch>
             {canResume && (
               <MenuButton active onClick={onPlay}>
                 Resume
@@ -129,69 +143,71 @@ export function GameMenu({
             <MenuButton onClick={onHowToPlay}>How to Play</MenuButton>
             <MenuButton onClick={onOpenSettings}>Settings</MenuButton>
           </MenuActions>
-          {canResume && <MenuHint>Press Esc to Resume</MenuHint>}
-        </>
-      ) : (
-        <>
-          <MenuHeading kicker="Settings" title="Controls" small />
-          <table className="mt-3 w-full border-collapse">
-            <tbody>
-              <tr>
-                <th className={CONTROL_TH_CLASS}>Drive</th>
-                <td className={CONTROL_TD_CLASS}>
-                  <kbd className={CONTROL_KEY_CLASS}>W</kbd>
-                  <kbd className={CONTROL_KEY_CLASS}>S</kbd> or{" "}
-                  <kbd className={CONTROL_KEY_CLASS}>Arrows</kbd>
-                </td>
-              </tr>
-              <tr>
-                <th className={CONTROL_TH_CLASS}>Steer</th>
-                <td className={CONTROL_TD_CLASS}>
-                  <kbd className={CONTROL_KEY_CLASS}>A</kbd>
-                  <kbd className={CONTROL_KEY_CLASS}>D</kbd> or{" "}
-                  <kbd className={CONTROL_KEY_CLASS}>Arrows</kbd>
-                </td>
-              </tr>
-              <tr>
-                <th className={CONTROL_TH_CLASS}>Fire</th>
-                <td className={CONTROL_TD_CLASS}>
-                  Hold <kbd className={CONTROL_KEY_CLASS}>Space</kbd>
-                </td>
-              </tr>
-              <tr>
-                <th className={CONTROL_TH_CLASS}>Aim</th>
-                <td className={CONTROL_TD_CLASS}>
-                  Mouse or <kbd className={CONTROL_KEY_CLASS}>I</kbd>
-                  <kbd className={CONTROL_KEY_CLASS}>J</kbd>
-                  <kbd className={CONTROL_KEY_CLASS}>K</kbd>
-                  <kbd className={CONTROL_KEY_CLASS}>L</kbd>
-                </td>
-              </tr>
-              <tr>
-                <th className={CONTROL_TH_CLASS}>Camera</th>
-                <td className={CONTROL_TD_CLASS}>
-                  <kbd className={CONTROL_KEY_CLASS}>V</kbd> to cycle chase /
-                  drone / roam
-                </td>
-              </tr>
-              <tr>
-                <th className={CONTROL_TH_CLASS}>Drone roam</th>
-                <td className={CONTROL_TD_CLASS}>
-                  <kbd className={CONTROL_KEY_CLASS}>W</kbd>
-                  <kbd className={CONTROL_KEY_CLASS}>A</kbd>
-                  <kbd className={CONTROL_KEY_CLASS}>S</kbd>
-                  <kbd className={CONTROL_KEY_CLASS}>D</kbd> move ·{" "}
-                  <kbd className={CONTROL_KEY_CLASS}>Q</kbd>
-                  <kbd className={CONTROL_KEY_CLASS}>E</kbd> altitude
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <MenuActions>
-            <MenuButton onClick={onBack}>Back</MenuButton>
-          </MenuActions>
-        </>
-      )}
+          {canResume && <MenuHint>Esc — resume operation</MenuHint>}
+        </MenuPanel>
+      </MenuShell>
+    );
+  }
+
+  return (
+    <MenuShell label="Settings">
+      <MenuHeading kicker="Settings" title="Controls" small />
+      <table className="mt-3 w-full border-collapse">
+        <tbody>
+          <tr>
+            <th className={CONTROL_TH_CLASS}>Drive</th>
+            <td className={CONTROL_TD_CLASS}>
+              <kbd className={CONTROL_KEY_CLASS}>W</kbd>
+              <kbd className={CONTROL_KEY_CLASS}>S</kbd> or{" "}
+              <kbd className={CONTROL_KEY_CLASS}>Arrows</kbd>
+            </td>
+          </tr>
+          <tr>
+            <th className={CONTROL_TH_CLASS}>Steer</th>
+            <td className={CONTROL_TD_CLASS}>
+              <kbd className={CONTROL_KEY_CLASS}>A</kbd>
+              <kbd className={CONTROL_KEY_CLASS}>D</kbd> or{" "}
+              <kbd className={CONTROL_KEY_CLASS}>Arrows</kbd>
+            </td>
+          </tr>
+          <tr>
+            <th className={CONTROL_TH_CLASS}>Fire</th>
+            <td className={CONTROL_TD_CLASS}>
+              Hold <kbd className={CONTROL_KEY_CLASS}>Space</kbd>
+            </td>
+          </tr>
+          <tr>
+            <th className={CONTROL_TH_CLASS}>Aim</th>
+            <td className={CONTROL_TD_CLASS}>
+              Mouse or <kbd className={CONTROL_KEY_CLASS}>I</kbd>
+              <kbd className={CONTROL_KEY_CLASS}>J</kbd>
+              <kbd className={CONTROL_KEY_CLASS}>K</kbd>
+              <kbd className={CONTROL_KEY_CLASS}>L</kbd>
+            </td>
+          </tr>
+          <tr>
+            <th className={CONTROL_TH_CLASS}>Camera</th>
+            <td className={CONTROL_TD_CLASS}>
+              <kbd className={CONTROL_KEY_CLASS}>V</kbd> to cycle chase / drone
+              / roam
+            </td>
+          </tr>
+          <tr>
+            <th className={CONTROL_TH_CLASS}>Drone roam</th>
+            <td className={CONTROL_TD_CLASS}>
+              <kbd className={CONTROL_KEY_CLASS}>W</kbd>
+              <kbd className={CONTROL_KEY_CLASS}>A</kbd>
+              <kbd className={CONTROL_KEY_CLASS}>S</kbd>
+              <kbd className={CONTROL_KEY_CLASS}>D</kbd> move ·{" "}
+              <kbd className={CONTROL_KEY_CLASS}>Q</kbd>
+              <kbd className={CONTROL_KEY_CLASS}>E</kbd> altitude
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <MenuActions>
+        <MenuButton onClick={onBack}>Back</MenuButton>
+      </MenuActions>
     </MenuShell>
   );
 }
@@ -221,7 +237,7 @@ export function NewGameMenu({
         <button
           type="button"
           data-active="true"
-          className="hud-command hud-command-card flex min-h-[170px] flex-col p-4 text-hud-bone transition duration-150 hover:-translate-y-0.5"
+          className={cn(shellStyles.card, "flex min-h-[170px] flex-col p-4")}
           onClick={onCampaign}
         >
           <span className="text-[11px] font-semibold tracking-[0.22em] opacity-80">
@@ -237,7 +253,7 @@ export function NewGameMenu({
         <button
           type="button"
           data-active="false"
-          className="hud-command hud-command-card flex min-h-[170px] flex-col p-4 text-hud-bone transition duration-150 hover:-translate-y-0.5"
+          className={cn(shellStyles.card, "flex min-h-[170px] flex-col p-4")}
           onClick={onSurvival}
         >
           <span className="text-[11px] font-semibold tracking-[0.22em] opacity-80">
@@ -391,8 +407,8 @@ export function VehicleSelectMenu({
               type="button"
               data-active={active}
               className={cn(
-                "hud-command hud-command-card hud-rust-medium grid grid-cols-[auto_1fr] items-center gap-x-3 p-[10px_12px] text-hud-bone transition duration-150 hover:-translate-y-0.5 max-[919px]:gap-x-1.5 max-[919px]:p-2",
-                active && "text-hud-active-top",
+                shellStyles.card,
+                "grid grid-cols-[auto_1fr] items-center gap-x-3 p-[10px_12px] max-[919px]:gap-x-1.5 max-[919px]:p-2",
               )}
               aria-pressed={active}
               onClick={() => setIndex(optionIndex)}
@@ -418,7 +434,7 @@ export function VehicleSelectMenu({
       </div>
 
       <MenuActions row>
-        <MenuButton rust active onClick={() => onConfirm(chosen)}>
+        <MenuButton active onClick={() => onConfirm(chosen)}>
           Select
         </MenuButton>
         <MenuButton onClick={onBack}>Back</MenuButton>
