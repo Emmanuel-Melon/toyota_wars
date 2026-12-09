@@ -163,28 +163,30 @@ function validateSpawnLayout(m: MissionDraft, report: ReportIssue): void {
   const dx = enemyCenter.x - friendlyCenter.x;
   const dz = enemyCenter.z - friendlyCenter.z;
 
-  const separation = Math.hypot(dx, dz);
-  const isLargeArena = m.arena.size >= LARGE_ARENA_SIZE;
-  const minSeparation = isLargeArena
-    ? MIN_LARGE_ENGAGEMENT_DISTANCE
-    : m.arena.size * MIN_OPPOSING_CENTROID_DISTANCE;
-  const maxSeparation = Math.max(MAX_LARGE_ENGAGEMENT_DISTANCE, m.arena.size);
-  if (separation < minSeparation) {
-    report("opposing spawn centroids are too close together", ["squads"]);
-  }
-  if (isLargeArena && separation > maxSeparation) {
-    report(
-      `opposing spawn centroids are too far apart (max ${maxSeparation}m)`,
-      ["squads"],
-    );
-  }
+  if (m.arena.layout !== "authored") {
+    const separation = Math.hypot(dx, dz);
+    const isLargeArena = m.arena.size >= LARGE_ARENA_SIZE;
+    const minSeparation = isLargeArena
+      ? MIN_LARGE_ENGAGEMENT_DISTANCE
+      : m.arena.size * MIN_OPPOSING_CENTROID_DISTANCE;
+    const maxSeparation = Math.max(MAX_LARGE_ENGAGEMENT_DISTANCE, m.arena.size);
+    if (separation < minSeparation) {
+      report("opposing spawn centroids are too close together", ["squads"]);
+    }
+    if (isLargeArena && separation > maxSeparation) {
+      report(
+        `opposing spawn centroids are too far apart (max ${maxSeparation}m)`,
+        ["squads"],
+      );
+    }
 
-  const axis = Math.abs(dx) >= Math.abs(dz) ? "x" : "z";
-  if (friendlyCenter[axis] * enemyCenter[axis] >= 0) {
-    report(
-      `opposing spawns must be on opposite sides of the arena on ${axis}`,
-      ["squads"],
-    );
+    const axis = Math.abs(dx) >= Math.abs(dz) ? "x" : "z";
+    if (friendlyCenter[axis] * enemyCenter[axis] >= 0) {
+      report(
+        `opposing spawns must be on opposite sides of the arena on ${axis}`,
+        ["squads"],
+      );
+    }
   }
 }
 
