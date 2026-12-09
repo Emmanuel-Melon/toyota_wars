@@ -174,28 +174,25 @@ export function DroneRoamController() {
 
       if (intent === "mark") {
         const task = flowRunner.getSnapshot().task;
-        if (
-          task &&
-          !task.completed &&
-          task.kind === "drone-recon-confirm" &&
-          task.target
-        ) {
-          const radius = task.radius ?? 120;
-          const dx = resolved.point.x - task.target.x;
-          const dz = resolved.point.z - task.target.z;
-          if (dx * dx + dz * dz <= radius * radius) {
+        if (task && !task.completed && task.kind === "drone-recon-confirm") {
+          const isFirstContact = mission?.id === "first-contact";
+          const inRadius = (() => {
+            if (!task.target) return isFirstContact;
+            const radius = task.radius ?? 120;
+            const dx = resolved.point.x - task.target.x;
+            const dz = resolved.point.z - task.target.z;
+            return dx * dx + dz * dz <= radius * radius;
+          })();
+
+          if (isFirstContact || inRadius) {
             addReconMark(resolved.point);
             transmitRadio(droneMarkTransmission(resolved.point));
             transmitRadio(droneCoordinatesReceivedTransmission(resolved.point));
-            if (mission?.id === "first-contact") {
-              setMode("chase");
-              flowRunner.completeTask(task.id);
-              const next = flowRunner.getSnapshot().task;
-              if (next?.kind === "exit-drone" && !next.completed) {
-                flowRunner.completeTask(next.id);
-              }
-            } else {
-              flowRunner.completeTask(task.id);
+            if (isFirstContact) setMode("chase");
+            flowRunner.completeTask(task.id);
+            const next = flowRunner.getSnapshot().task;
+            if (next?.kind === "exit-drone" && !next.completed) {
+              flowRunner.completeTask(next.id);
             }
             return;
           }

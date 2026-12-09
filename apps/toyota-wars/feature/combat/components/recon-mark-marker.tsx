@@ -7,10 +7,10 @@ import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { useReconMarks } from "@/store/combat/combat-selectors";
 import { useGameFrame } from "@/render-loop";
 
-const RING_GEOMETRY = new RingGeometry(2.4, 3.1, 40);
-const BEAM_GEOMETRY = new CylinderGeometry(0.07, 0.07, 12, 8);
+const RING_GEOMETRY = new RingGeometry(2.2, 2.8, 40);
+const BEAM_GEOMETRY = new CylinderGeometry(0.06, 0.06, 10, 8);
 
-function ReconMark({ x, z, index }: { x: number; z: number; index: number }) {
+function ReconMark({ x, z }: { x: number; z: number }) {
   const arena = useArenaRuntime();
   const markerRef = useRef<THREE.Group>(null);
 
@@ -19,7 +19,7 @@ function ReconMark({ x, z, index }: { x: number; z: number; index: number }) {
     if (!marker) return;
     const y = arena.terrain.getHeight(x, z);
     marker.position.set(x, y, z);
-    marker.scale.setScalar(1 + Math.sin(clock.elapsedTime * 3 + index * 0.7) * 0.04);
+    marker.scale.setScalar(1 + Math.sin(clock.elapsedTime * 4) * 0.05);
   }, "presentation");
 
   return (
@@ -31,20 +31,20 @@ function ReconMark({ x, z, index }: { x: number; z: number; index: number }) {
         geometry={RING_GEOMETRY}
       >
         <meshBasicMaterial
-          color="#f97316"
+          color="#ff7a3d"
           transparent
-          opacity={0.92}
+          opacity={0.9}
           toneMapped={false}
           depthWrite={false}
           depthTest={false}
           fog={false}
         />
       </mesh>
-      <mesh position={[0, 6, 0]} renderOrder={12} geometry={BEAM_GEOMETRY}>
+      <mesh position={[0, 5, 0]} renderOrder={12} geometry={BEAM_GEOMETRY}>
         <meshBasicMaterial
-          color="#f97316"
+          color="#ff7a3d"
           transparent
-          opacity={0.35}
+          opacity={0.3}
           toneMapped={false}
           depthWrite={false}
           depthTest={false}
@@ -61,8 +61,8 @@ export function ReconMarkMarkers() {
 
   return (
     <>
-      {marks.map((mark, index) => (
-        <ReconMark key={mark.id} x={mark.x} z={mark.z} index={index} />
+      {marks.map((mark) => (
+        <ReconMark key={mark.id} x={mark.x} z={mark.z} />
       ))}
     </>
   );
