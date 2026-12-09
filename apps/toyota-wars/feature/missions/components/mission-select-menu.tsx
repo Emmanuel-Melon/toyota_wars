@@ -1,20 +1,27 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
-  MenuActions,
   MenuButton,
-  MenuHeading,
+  MenuKey,
   MenuShell,
-  StatBar,
+  MenuStatusBar,
 } from "@/feature/menu/components/menu-parts";
+import { MissionMap } from "@/feature/missions/components/mission-map";
 import type { Mission } from "@toyota/missions";
 import {
   allOrderedMissions,
   tutorialMissionId,
 } from "@/lib/missions/missions.registry";
+import {
+  formatMissionLocationName,
+  getMissionLocation,
+  getWorldLocation,
+} from "@/lib/world/locations";
 import { cn } from "@/lib/utils";
+
+const MAX_DIFFICULTY = 5;
 
 function selectableMissions(): Mission[] {
   const tutorialId = tutorialMissionId();
@@ -35,8 +42,6 @@ export function MissionSelectMenu({
   onBack: () => void;
 }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const thumbRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const shouldFocusThumb = useRef(false);
   const missions = selectableMissions();
   const selected = missions[selectedIndex];
 
@@ -45,7 +50,6 @@ export function MissionSelectMenu({
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
       const direction = event.key === "ArrowRight" ? 1 : -1;
-      shouldFocusThumb.current = true;
       setSelectedIndex(
         (current) => (current + direction + missions.length) % missions.length,
       );
@@ -55,171 +59,154 @@ export function MissionSelectMenu({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  useEffect(() => {
-    if (!shouldFocusThumb.current) return;
-    shouldFocusThumb.current = false;
-    thumbRefs.current[selectedIndex]?.focus();
-  }, [selectedIndex]);
-
   if (!selected) return null;
 
   const hostiles = hostileCount(selected);
   const objectives = selected.objectives.filter(
     (objective) => !objective.hidden,
   );
+  const mapping = getMissionLocation(selected.id);
+  const location = mapping ? getWorldLocation(mapping.locationId) : undefined;
+  const opNumber = String(selectedIndex + 1).padStart(2, "0");
+
   return (
     <MenuShell
       label="Mission selection"
-      width="wide"
-      panelClassName="max-h-[calc(100dvh-80px)] overflow-y-auto"
+      width="map"
+      status={
+        <MenuStatusBar
+          items={[
+            "Campaign",
+            "Choose mission",
+            `Kordara theatre · ${missions.length} operations`,
+          ]}
+        >
+          <MenuKey keys="← →">Browse</MenuKey>
+        </MenuStatusBar>
+      }
     >
-      <MenuHeading
-        kicker="Mission Select"
-        title="Choose Mission"
-        subtitle="Use ← / → or pick a mission below"
-        small
-      />
-
+      <h1 className="sr-only">Choose mission</h1>
       <div className="sr-only" aria-live="polite">
         {`Selected mission: ${selected.title}`}
       </div>
 
-      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-[18px] text-left max-[919px]:grid-cols-1">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(300px,400px)] gap-6 text-left max-[919px]:gap-4 max-[699px]:grid-cols-1">
+        <div className="h-[min(720px,calc(100dvh-112px))] max-[699px]:h-[320px]">
+          <MissionMap
+            missions={missions}
+            selectedIndex={selectedIndex}
+            onSelect={setSelectedIndex}
+          />
+        </div>
+
         <section
           aria-label="Selected mission"
-          className="relative flex min-h-[300px] flex-col justify-between overflow-hidden border border-ui-secondary/30 bg-ui-panel/45 p-[18px] max-[919px]:min-h-[240px]"
+          className="flex max-h-[min(720px,calc(100dvh-112px))] flex-col overflow-y-auto border border-ui-secondary/40 bg-ui-panel/90 max-[699px]:max-h-none"
         >
-          <div>
-            <div className="flex items-start justify-between gap-3">
-              <h2 className="text-[24px] font-bold leading-[1.1] tracking-[0.04em]">
-                {selected.title}
-              </h2>
-              <span className="shrink-0 border border-ui-primary/50 px-2 py-1 font-mono text-[11px] font-semibold text-ui-primary">
-                D{selected.difficulty}
+          <div className="border-b border-ui-secondary/25 px-6 py-5">
+            <div className="flex justify-between gap-3 font-mono text-[11px] font-semibold uppercase tracking-[0.18em]">
+              <span className="text-ui-primary">
+                Op {opNumber}
+                {mapping ? ` · ${formatMissionLocationName(mapping)}` : ""}
               </span>
             </div>
-            <p className="mt-[18px] text-[14px] leading-[1.65] opacity-85">
+            {location ? (
+              <div className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-ui-text/70">
+                {location.coordinatesLabel ?? location.status}
+              </div>
+            ) : null}
+            <h2 className="mt-2.5 text-[42px] font-bold uppercase leading-[0.92] tracking-[0.02em] text-hud-bone">
+              {selected.title}
+            </h2>
+            <div className="mt-3.5 flex items-center gap-2.5 font-mono text-[10px] font-semibold tracking-[0.16em] text-ui-text/70">
+              THREAT
+              <span className="flex gap-[3px]" aria-hidden="true">
+                {Array.from({ length: MAX_DIFFICULTY }, (_, index) => (
+                  <span
+                    key={index}
+                    className={cn(
+                      "h-1.5 w-4",
+                      index < selected.difficulty
+                        ? "bg-ui-primary"
+                        : "bg-ui-secondary/30",
+                    )}
+                  />
+                ))}
+              </span>
+              {selected.difficulty} / {MAX_DIFFICULTY}
+            </div>
+            <p className="mt-3.5 font-mono text-[13px] leading-[1.6] text-ui-text">
               {selected.briefing}
             </p>
           </div>
-          <div className="mt-6 flex flex-wrap gap-x-4 gap-y-1 border-t border-ui-secondary/20 pt-3 font-mono text-[10px] font-semibold uppercase leading-[1.4] tracking-[0.14em] opacity-70">
-            <span>{selected.arena.seed} seed</span>
-            <span>{(selected.arena.size / 1000).toFixed(1)} km arena</span>
-            <span>{selected.failConditions.length} fail conditions</span>
-          </div>
-        </section>
 
-        <section
-          aria-label="Mission stats"
-          className="min-h-[300px] border border-ui-secondary/30 bg-ui-panel/50 p-[18px] max-[919px]:min-h-[220px]"
-        >
-          <h2 className="font-mono text-[11px] font-semibold uppercase leading-none tracking-[0.18em] text-ui-primary">
-            Mission Intel
-          </h2>
-          <div className="mt-5 flex flex-col gap-4">
-            <StatBar
-              label="Difficulty"
-              value={`${selected.difficulty} / 5`}
-              fill={selected.difficulty / 5}
-            />
-            <StatBar
-              label="Objectives"
-              value={`${objectives.length}`}
-              fill={Math.min(objectives.length / 4, 1)}
-            />
-            <StatBar
-              label="Hostiles"
-              value={`${hostiles}`}
-              fill={Math.min(hostiles / 12, 1)}
-            />
-            <StatBar
-              label="Reward"
-              value={`${selected.rewards.xp} XP`}
-              fill={Math.min(selected.rewards.xp / 500, 1)}
-            />
-          </div>
-          <div className="mt-[22px] border-t border-ui-secondary/20 pt-3">
-            <div className="font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.16em] opacity-70">
+          <div className="border-b border-ui-secondary/25 px-6 py-4">
+            <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-ui-text/70">
               Objectives
-            </div>
-            <ul className="mt-2 flex flex-col gap-1.5">
+            </h3>
+            <ul className="mt-3 flex flex-col gap-2.5 font-mono text-[13px]">
               {objectives.length > 0 ? (
                 objectives.map((objective) => (
-                  <li
-                    key={objective.id}
-                    className="flex items-baseline justify-between gap-3 font-mono text-[11px] leading-[1.35]"
-                  >
-                    <span>{objective.title}</span>
-                    <span className="shrink-0 opacity-65">
-                      {objective.required ? "REQ" : "OPT"}
+                  <li key={objective.id} className="flex gap-3">
+                    <span
+                      className={
+                        objective.required
+                          ? "text-ui-primary"
+                          : "text-ui-text/70"
+                      }
+                    >
+                      {objective.required ? "[REQ]" : "[OPT]"}
                     </span>
+                    <span>{objective.title}</span>
                   </li>
                 ))
               ) : (
-                <li className="font-mono text-[11px] opacity-65">
-                  No mission objectives
-                </li>
+                <li className="opacity-65">No mission objectives</li>
               )}
             </ul>
           </div>
+
+          <dl className="grid grid-cols-3 border-b border-ui-secondary/25">
+            <div className="border-r border-ui-secondary/25 px-6 py-4">
+              <dt className="font-mono text-[10px] tracking-[0.16em] text-ui-text/70">
+                HOSTILES
+              </dt>
+              <dd className="mt-1.5 text-[30px] font-bold leading-none text-hud-bone">
+                {hostiles}
+              </dd>
+            </div>
+            <div className="border-r border-ui-secondary/25 px-5 py-4">
+              <dt className="font-mono text-[10px] tracking-[0.16em] text-ui-text/70">
+                ARENA
+              </dt>
+              <dd className="mt-1.5 text-[30px] font-bold leading-none text-hud-bone">
+                {(selected.arena.size / 1000).toFixed(1)} km
+              </dd>
+            </div>
+            <div className="px-5 py-4">
+              <dt className="font-mono text-[10px] tracking-[0.16em] text-ui-text/70">
+                REWARD
+              </dt>
+              <dd className="mt-1.5 text-[30px] font-bold leading-none text-ui-primary">
+                {selected.rewards.xp} XP
+              </dd>
+            </div>
+          </dl>
+
+          <div className="mt-auto flex flex-col gap-2 px-6 py-5">
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ui-text/60">
+              Seed {selected.arena.seed} · {selected.failConditions.length} fail{" "}
+              {selected.failConditions.length === 1
+                ? "condition"
+                : "conditions"}
+            </p>
+            <MenuButton active onClick={() => onLaunch(selected)}>
+              Continue to loadout
+            </MenuButton>
+            <MenuButton onClick={onBack}>Back</MenuButton>
+          </div>
         </section>
       </div>
-
-      <div
-        className="mt-[14px] grid grid-cols-3 gap-2.5 max-[919px]:grid-cols-2 max-[919px]:gap-1.5"
-        role="group"
-        aria-label="Choose mission"
-      >
-        {missions.map((mission, index) => {
-          const active = index === selectedIndex;
-          return (
-            <button
-              key={mission.id}
-              ref={(element) => {
-                thumbRefs.current[index] = element;
-              }}
-              type="button"
-              aria-label={`Select ${mission.title}`}
-              aria-pressed={active}
-              data-active={active}
-              className={cn(
-                "hud-command hud-command-card hud-rust-medium grid grid-cols-[auto_1fr] items-center gap-x-3 p-[10px_12px] text-hud-bone transition duration-150 hover:-translate-y-0.5 max-[919px]:gap-x-1.5 max-[919px]:p-2",
-                active && "text-hud-active-top",
-              )}
-              onClick={() => setSelectedIndex(index)}
-            >
-              <span
-                className={cn(
-                  "text-[16px] font-bold leading-none opacity-70 max-[919px]:text-[13px]",
-                  active && "opacity-100",
-                )}
-              >
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate text-[12px] font-semibold leading-[1.25] max-[919px]:text-[11px]">
-                  {mission.title}
-                </span>
-                <span
-                  className={cn(
-                    "block text-[10px] leading-[1.3] opacity-65",
-                    active && "opacity-90",
-                  )}
-                >
-                  D{mission.difficulty}
-                </span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      <MenuActions row>
-        <MenuButton rust active onClick={() => onLaunch(selected)}>
-          Continue
-        </MenuButton>
-        <MenuButton onClick={onBack}>Back</MenuButton>
-      </MenuActions>
     </MenuShell>
   );
 }
