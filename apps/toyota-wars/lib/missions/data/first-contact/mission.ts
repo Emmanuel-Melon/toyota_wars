@@ -1,7 +1,11 @@
 import type { FlowScript } from "@/lib/mission-flow/mission-flow.types";
 import { loadMissionData } from "../mission-data";
 import type { GameMissionBundle } from "../../missions.registry";
-import { FIRST_CONTACT_FLOW_ID, FIRST_CONTACT_RECON_TASK_ID } from "./ids";
+import {
+  FIRST_CONTACT_EXIT_DRONE_TASK_ID,
+  FIRST_CONTACT_FLOW_ID,
+  FIRST_CONTACT_RECON_TASK_ID,
+} from "./ids";
 import {
   briefingCutscene,
   commandWarningCutscene,
@@ -33,6 +37,17 @@ export const flow: FlowScript = {
         kind: "drone-recon-confirm",
         target: reconTarget,
         radius: 140,
+      },
+    },
+    {
+      type: "task",
+      id: FIRST_CONTACT_EXIT_DRONE_TASK_ID,
+      title: "RECONNAISSANCE",
+      caption: "Coordinates marked. Return to vehicle control.",
+      objective: "Exit drone mode",
+      hint: "Press V to exit drone mode and return to your vehicle.",
+      task: {
+        kind: "exit-drone",
       },
     },
     coordinatesConfirmedCutscene,

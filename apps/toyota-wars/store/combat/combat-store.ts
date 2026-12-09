@@ -68,6 +68,12 @@ function deriveOutcome(units: readonly RosterUnit[], health: HealthMap) {
   return { livingAllies, livingEnemies, winner };
 }
 
+export type ReconMark = {
+  id: string;
+  x: number;
+  z: number;
+};
+
 export interface CombatStoreState {
   roster: BattleRoster;
   events: EventBus<GameEvents>;
@@ -89,8 +95,11 @@ export interface CombatStoreState {
   allyOrdersIssued: boolean;
   attackOrder: AllyAttackOrder | null;
   allyMoveOrder: AllyMoveOrder | null;
+  reconMarks: readonly ReconMark[];
   issueAllyMove: (point: { x: number; z: number }) => void;
   clearAllyMoveOrder: () => void;
+  addReconMark: (point: { x: number; z: number }) => void;
+  clearReconMarks: () => void;
   allyFormation: FormationType;
   fireDesignation: FireDesignation | null;
   syncRosterSnapshot: () => void;
@@ -251,6 +260,7 @@ export function createCombatStore() {
       allyOrdersIssued: false,
       attackOrder: null,
       allyMoveOrder: null,
+      reconMarks: [],
       allyFormation: "wedge",
       fireDesignation: null,
       enemySquadDirectives: {},
@@ -360,6 +370,18 @@ export function createCombatStore() {
         });
       },
       clearAllyMoveOrder: () => set({ allyMoveOrder: null }),
+      addReconMark: (point) =>
+        set((state) => ({
+          reconMarks: [
+            ...state.reconMarks,
+            {
+              id: `recon-mark-${state.reconMarks.length + 1}-${Math.round(point.x)}-${Math.round(point.z)}`,
+              x: point.x,
+              z: point.z,
+            },
+          ],
+        })),
+      clearReconMarks: () => set({ reconMarks: [] }),
 
       onAllyFormationChange: (formation) => set({ allyFormation: formation }),
 
@@ -459,6 +481,7 @@ export function createCombatStore() {
           allyOrdersIssued: false,
           attackOrder: null,
           allyMoveOrder: null,
+          reconMarks: [],
           fireDesignation: null,
           enemySquadDirectives: {},
           controlledUnitId: COMBAT_CONFIG.PLAYER_ID,

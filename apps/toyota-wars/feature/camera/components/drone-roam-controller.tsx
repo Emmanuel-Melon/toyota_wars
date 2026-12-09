@@ -4,7 +4,10 @@ import { useCallback, useEffect, useRef } from "react";
 import { useThree } from "@react-three/fiber";
 import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { useBattle } from "@/store/battle/battle-selectors";
-import { useCameraModeValue } from "@/store/camera-mode/camera-mode-selectors";
+import {
+  useCameraModeActions,
+  useCameraModeValue,
+} from "@/store/camera-mode/camera-mode-selectors";
 import { useCombatStore } from "@/store/combat/combat-store-provider";
 import { useDroneSignal } from "@/store/drone-signal/drone-signal-store";
 import { useMission } from "@/store/missions/mission-selectors";
@@ -90,6 +93,7 @@ export function DroneRoamController() {
   const { camera, size, gl } = useThree();
   const { registry } = useBattle();
   const mode = useCameraModeValue();
+  const { setMode } = useCameraModeActions();
   const { isTouch } = useViewport();
   const { playerBody: body, playerCommand: command } = usePlayerFrameRefs();
   const { paused, destroyed } = usePlayerGates();
@@ -183,7 +187,11 @@ export function DroneRoamController() {
             addReconMark(resolved.point);
             transmitRadio(droneMarkTransmission(resolved.point));
             transmitRadio(droneCoordinatesReceivedTransmission(resolved.point));
-            flowRunner.completeTask(task.id);
+            if (mission?.id === "first-contact") {
+              setMode("chase");
+            } else {
+              flowRunner.completeTask(task.id);
+            }
             return;
           }
         }
@@ -249,9 +257,11 @@ export function DroneRoamController() {
       getHealth,
       issueAllyAttack,
       issueAllyMove,
+      mission?.id,
       registry,
       reportCommand,
       roamActive,
+      setMode,
       size.height,
       size.width,
     ],

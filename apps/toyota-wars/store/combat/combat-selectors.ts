@@ -118,6 +118,10 @@ export function useCombatTargeting() {
   );
 }
 
+export function useReconMarks() {
+  return useCombatStore((s) => s.reconMarks);
+}
+
 export function useCombatRoster() {
   return useCombatStore(
     useShallow((s) => ({

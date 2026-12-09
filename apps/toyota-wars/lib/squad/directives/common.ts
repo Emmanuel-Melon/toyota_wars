@@ -1,3 +1,4 @@
+// apps/toyota-wars/lib/squad/directives/common.ts
 import {
   getFormationOffset,
   type FormationType,

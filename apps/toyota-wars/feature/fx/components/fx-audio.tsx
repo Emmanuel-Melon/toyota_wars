@@ -2,14 +2,19 @@
 "use client";
 
 import { useEffect } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
+import * as THREE from "three";
 import { ProceduralGunshot } from "@/lib/audio/audio.gunshot";
 import { ProceduralAudio } from "@/lib/audio/audio.procedural";
+import { updateAudioListener } from "@/lib/audio/audio.context";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { useFxEvent } from "@/store/fx/fx-selectors";
 
+const listenerForward = new THREE.Vector3();
+
 export function FxAudio() {
   const playerStoreApi = usePlayerStoreApi();
+  const camera = useThree((state) => state.camera);
 
   useEffect(() => {
     ProceduralGunshot.preloadAll();
@@ -17,6 +22,9 @@ export function FxAudio() {
   }, []);
 
   useFrame(() => {
+    camera.getWorldDirection(listenerForward);
+    updateAudioListener(camera.position, listenerForward);
+
     const { playerBody, paused, destroyed, vehicleHalted } =
       playerStoreApi.getState();
     if (paused || destroyed || vehicleHalted) {
@@ -35,19 +43,20 @@ export function FxAudio() {
   });
 
   useFxEvent("shot", (e) => {
-    ProceduralGunshot.play(e.weapon);
+    ProceduralGunshot.play(e.weapon, e.origin);
   });
-  useFxEvent("explosion", () => ProceduralAudio.playExplosion());
-  useFxEvent("vehicleDestroyed", () => ProceduralAudio.playVehicleExplosion());
-  useFxEvent("impact", ({ part }) => {
+  useFxEvent("explosion", (e) => ProceduralAudio.playExplosion(e.position));
+  useFxEvent("vehicleDestroyed", (e) =>
+    ProceduralAudio.playVehicleExplosion(e.position),
+  );
+  useFxEvent("impact", ({ part, point }) => {
     if (part !== "ground" && part !== "rock") {
-      ProceduralAudio.playBulletImpact();
+      ProceduralAudio.playBulletImpact(point);
     }
   });
   useFxEvent("whizz", ({ point }) => {
-    const { playerBody } = playerStoreApi.getState();
-    ProceduralAudio.playBulletWhizz((point.x - playerBody.position.x) / 8);
+    ProceduralAudio.playBulletWhizz(point);
   });
-  useFxEvent("obstacleHit", () => ProceduralAudio.playRockImpact());
+  useFxEvent("obstacleHit", ({ point }) => ProceduralAudio.playRockImpact(point));
   return null;
 }

@@ -18,32 +18,41 @@ export function DroneReconPrompt({ hidden = false }: { hidden?: boolean }) {
   const { isTouch } = useViewport();
 
   const task = flow.task;
-  if (
-    hidden ||
-    paused ||
-    destroyed ||
-    roamActive ||
-    flow.phase !== "gameplay" ||
-    !task ||
-    task.kind !== "drone-recon-confirm" ||
-    task.completed
-  ) {
+  if (hidden || paused || destroyed || flow.phase !== "gameplay" || !task || task.completed) {
     return null;
   }
+
+  const isRecon = task.kind === "drone-recon-confirm";
+  const isExit = task.kind === "exit-drone";
+  if (!isRecon && !isExit) return null;
+  if (isRecon && roamActive) return null;
+  if (isExit && !roamActive) return null;
+
+  const title = isExit ? "Coordinates marked" : "Mark enemy coordinates";
+  const action = isExit
+    ? isTouch
+      ? "EXIT DRONE"
+      : "PRESS V TO EXIT DRONE"
+    : isTouch
+      ? "ACTIVATE DRONE"
+      : "PRESS V TO ACTIVATE DRONE";
+  const hint = isExit
+    ? "Returning to vehicle control..."
+    : "Then use M to mark the contact area.";
 
   return (
     <div className={styles.wrap} aria-live="polite">
       <HudPanel rust="small" className={styles.panel}>
         <div className={styles.kicker}>RECON TASK</div>
-        <div className={styles.title}>Mark enemy coordinates</div>
+        <div className={styles.title}>{title}</div>
         <HudButton
           className={styles.button}
           shortcut={isTouch ? undefined : "V"}
           onClick={cycleMode}
         >
-          {isTouch ? "ACTIVATE DRONE" : "PRESS V TO ACTIVATE DRONE"}
+          {action}
         </HudButton>
-        <div className={styles.hint}>Then use M to mark the contact area.</div>
+        <div className={styles.hint}>{hint}</div>
       </HudPanel>
     </div>
   );

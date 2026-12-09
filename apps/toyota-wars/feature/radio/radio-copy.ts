@@ -203,6 +203,18 @@ export function droneCoordinatesReceivedTransmission(point: {
   };
 }
 
+export function enemyMovementTransmission(): RadioTransmission {
+  return {
+    id: `enemy-movement-${Date.now()}`,
+    channel: "command",
+    callsign: "COMMAND",
+    title: "HOSTILE MOVEMENT",
+    body: "Multiple hostiles moving on our position. Brace for contact.",
+    priority: "urgent",
+    ttlMs: 9000,
+  };
+}
+
 export function directiveTransmission(
   round: number,
   directive: SquadDirective,

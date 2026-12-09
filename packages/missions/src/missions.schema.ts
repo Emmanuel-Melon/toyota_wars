@@ -35,6 +35,11 @@ export const MissionZoneSchema = z.object({
   position: Vec2Schema,
   radius: z.number().positive(),
   captureSeconds: z.number().positive().default(5),
+  /**
+   * Optional drone-signal jamming: peak intensity (0..1) at the zone center,
+   * fading linearly to 0 at the zone edge. Consumed by the host's drone feed.
+   */
+  jamming: z.number().min(0).max(1).optional(),
 });
 
 export const PersonalitySchema = z.object({

@@ -41,6 +41,7 @@ type LiveTask = {
 type MissionFlowHooks = {
   onEffect?: (effect: FlowEffect) => void;
   onTaskComplete?: (taskId: string) => void;
+  onStepEnter?: (step: FlowStep) => void;
 };
 
 export class MissionFlowRunner {
@@ -202,6 +203,8 @@ export class MissionFlowRunner {
       this.qteMachine = createQteMachine(step.qte);
       this.qteState = this.qteMachine.initial();
       this.task = null;
+      this.emit();
+      this.hooks.onStepEnter?.(step);
       this.dispatchQte({ type: "start" });
       return;
     }
@@ -211,6 +214,7 @@ export class MissionFlowRunner {
     this.qteState = null;
     this.task = step.type === "task" ? { id: step.id, completed: false } : null;
     this.emit();
+    this.hooks.onStepEnter?.(step);
   }
 
   private finish() {

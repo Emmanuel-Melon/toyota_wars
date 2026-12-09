@@ -66,7 +66,7 @@ export interface FlowQteStep extends FlowStepBase {
   qte: QteSpec; // replaces { prompt, detail, keys, labels, durationMs }
 }
 
-export type FlowTaskKind = "drone-recon-confirm";
+export type FlowTaskKind = "drone-recon-confirm" | "exit-drone";
 
 export type FlowTaskStep = {
   type: "task";

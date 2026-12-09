@@ -2,6 +2,7 @@
 
 import type { RefObject } from "react";
 import { useCameraModeValue } from "@/store/camera-mode/camera-mode-selectors";
+import { useDroneSignal } from "@/store/drone-signal/drone-signal-store";
 import { useViewport } from "@/context/viewport-context";
 import { DroneRoamOverlay } from "@/feature/camera/components/drone-roam-overlay";
 import { isRoamMode } from "@/feature/camera/camera.types";
@@ -23,8 +24,9 @@ type Props = { game: GameState; shellRef: RefObject<HTMLElement | null> };
 export function PlayingHud({ game, shellRef }: Props) {
   const { isMobile } = useViewport();
   const mode = useCameraModeValue();
+  const jammingLevel = useDroneSignal((s) => s.jammingLevel);
 
-  if (isRoamMode(mode)) return <DroneRoamOverlay />;
+  if (isRoamMode(mode)) return <DroneRoamOverlay jammingLevel={jammingLevel} />;
 
   return (
     <>

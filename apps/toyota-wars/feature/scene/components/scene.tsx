@@ -28,6 +28,7 @@ import { DamageWarningBridge } from "@/feature/combat/components/damage-warning-
 import { PerfScope } from "@/feature/debug/components/perf-scope";
 import { AllyMoveMarker } from "@/feature/combat/components/ally-move-marker";
 import { FireDesignationMarker } from "@/feature/combat/components/fire-designation-marker";
+import { ReconMarkMarkers } from "@/feature/combat/components/recon-mark-marker";
 import { EnemyMarkerUpdater } from "@/feature/combat/components/enemy-marker";
 import { VehicleCollisionSystem } from "@/feature/combat/components/vehicle-collision-system";
 import { WreckMarkers } from "@/feature/combat/components/wreck-markers";
@@ -92,6 +93,7 @@ export function SceneContent() {
       <WreckMarkers />
       <FireDesignationMarker />
       <AllyMoveMarker />
+      <ReconMarkMarkers />
       <PerfScope id="OpponentVehicles">
         <OpponentVehicles />
       </PerfScope>
