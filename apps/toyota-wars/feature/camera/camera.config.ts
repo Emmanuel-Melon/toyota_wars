@@ -37,6 +37,17 @@ export const DRONE_ROAM_CONFIG = {
   fov: 68,
 } as const;
 
+export const DRONE_SIGNAL_CONFIG = {
+  activeThreshold: 0.02,
+  lostThreshold: 0.85,
+  /** Enemy units whose vehicle model matches jam the drone feed. */
+  jammerModelIds: ["radar"] as const,
+  /** Meters — jamming reaches full strength at the jammer and fades to 0 at this range. */
+  jammerRadius: 160,
+  /** Spatial jam recompute rate (Hz). */
+  updateHz: 10,
+} as const;
+
 export const PLAYER_CAMERA_DAMAGE = {
   offsetPenalty: 0.28,
   fovPenalty: 0.18,

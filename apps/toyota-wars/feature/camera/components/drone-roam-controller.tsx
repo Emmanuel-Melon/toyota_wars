@@ -6,6 +6,8 @@ import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { useBattle } from "@/store/battle/battle-selectors";
 import { useCameraModeValue } from "@/store/camera-mode/camera-mode-selectors";
 import { useCombatStore } from "@/store/combat/combat-store-provider";
+import { useDroneSignal } from "@/store/drone-signal/drone-signal-store";
+import { useMission } from "@/store/missions/mission-selectors";
 import {
   usePlayerFrameRefs,
   usePlayerGates,
@@ -17,6 +19,8 @@ import {
   useMissionFlowRunner,
 } from "@/feature/mission-flow/mission-flow.context";
 import { FIRE_DESIGNATION_GROUP } from "@/lib/squad/squad.types";
+import type { UnitRegistry } from "@/lib/squad/squad.registry";
+import type { MissionZone } from "@toyota/missions";
 import { transmitRadio } from "@/lib/radio/radio.store";
 import {
   droneCommandTransmission,
@@ -36,7 +40,7 @@ import {
   LEFT_KEYS,
   RIGHT_KEYS,
 } from "@/feature/controls/keyboard-bindings";
-import { DRONE_ROAM_CONFIG } from "../camera.config";
+import { DRONE_ROAM_CONFIG, DRONE_SIGNAL_CONFIG } from "../camera.config";
 import { isRoamMode } from "../camera.types";
 import { resolveDroneCommand, type DroneCommandIntent } from "../drone-command";
 import { useDroneRoam } from "../drone-roam.context";
@@ -46,6 +50,41 @@ const hasAny = (pressed: ReadonlySet<string>, keys: readonly string[]) =>
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
+
+function computeSpatialJamLevel(
+  registry: UnitRegistry,
+  getHealth: (id: string) => number,
+  zones: readonly MissionZone[] | undefined,
+  x: number,
+  z: number,
+): number {
+  let level = 0;
+  const jammerModelIds: readonly string[] = DRONE_SIGNAL_CONFIG.jammerModelIds;
+
+  for (const unit of registry.byTeam("enemy")) {
+    const model = unit.loadout?.model;
+    if (!model || !jammerModelIds.includes(model)) continue;
+    if (getHealth(unit.id) <= 0) continue;
+    const dx = unit.position.x - x;
+    const dz = unit.position.z - z;
+    const dist = Math.sqrt(dx * dx + dz * dz);
+    level = Math.max(
+      level,
+      clamp(1 - dist / DRONE_SIGNAL_CONFIG.jammerRadius, 0, 1),
+    );
+  }
+
+  for (const zone of zones ?? []) {
+    if (zone.jamming === undefined) continue;
+    const dx = zone.position.x - x;
+    const dz = zone.position.z - z;
+    const dist = Math.sqrt(dx * dx + dz * dz);
+    if (dist >= zone.radius) continue;
+    level = Math.max(level, zone.jamming * (1 - dist / zone.radius));
+  }
+
+  return level;
+}
 
 export function DroneRoamController() {
   const { camera, size, gl } = useThree();
@@ -59,17 +98,27 @@ export function DroneRoamController() {
   const issueAllyAttack = useCombatStore((store) => store.issueAllyAttack);
   const designateFire = useCombatStore((store) => store.designateFire);
   const getHealth = useCombatStore((store) => store.getHealth);
+  const addReconMark = useCombatStore((store) => store.addReconMark);
   const { canCommand, reportCommand } = useTutorialSquadGates();
   const { state, input, reset, rotate, commandRequest, clearCommandRequest } =
     useDroneRoam();
   const flow = useMissionFlow();
   const flowRunner = useMissionFlowRunner();
   const { phase } = flow;
+  const { mission } = useMission();
   const controlsLocked = paused || destroyed || phase !== "gameplay";
   const roamActive = isRoamMode(mode);
   const desktopRoam = !isTouch;
   const pressed = useRef(new Set<string>());
   const modeRef = useRef(mode);
+  const jamUpdateRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      const signal = useDroneSignal.getState();
+      if (signal.spatialJam !== 0) signal.setSpatialJam(0);
+    };
+  }, []);
 
   useEffect(() => {
     modeRef.current = mode;
@@ -93,6 +142,12 @@ export function DroneRoamController() {
   const executeCommand = useCallback(
     (intent: DroneCommandIntent, screenX: number, screenY: number) => {
       if (!roamActive || controlsLocked) return;
+      if (
+        useDroneSignal.getState().jammingLevel >=
+        DRONE_SIGNAL_CONFIG.lostThreshold
+      ) {
+        return;
+      }
       if (intent !== "mark" && !canCommand) return;
 
       const enemies = registry
@@ -125,6 +180,7 @@ export function DroneRoamController() {
           const dx = resolved.point.x - task.target.x;
           const dz = resolved.point.z - task.target.z;
           if (dx * dx + dz * dz <= radius * radius) {
+            addReconMark(resolved.point);
             transmitRadio(droneMarkTransmission(resolved.point));
             transmitRadio(droneCoordinatesReceivedTransmission(resolved.point));
             flowRunner.completeTask(task.id);
@@ -182,6 +238,7 @@ export function DroneRoamController() {
       }
     },
     [
+      addReconMark,
       arena.bound,
       arena.terrain,
       camera,
@@ -294,7 +351,33 @@ export function DroneRoamController() {
   ]);
 
   useGameFrame((_, delta) => {
-    if (!roamActive || controlsLocked) {
+    if (!roamActive) {
+      pressed.current.clear();
+      input.forward = 0;
+      input.strafe = 0;
+      input.lift = 0;
+      const signal = useDroneSignal.getState();
+      if (signal.spatialJam !== 0) signal.setSpatialJam(0);
+      return;
+    }
+
+    jamUpdateRef.current += delta;
+    if (jamUpdateRef.current >= 1 / DRONE_SIGNAL_CONFIG.updateHz) {
+      jamUpdateRef.current = 0;
+      useDroneSignal
+        .getState()
+        .setSpatialJam(
+          computeSpatialJamLevel(
+            registry,
+            getHealth,
+            mission?.zones,
+            state.x,
+            state.z,
+          ),
+        );
+    }
+
+    if (controlsLocked) {
       pressed.current.clear();
       input.forward = 0;
       input.strafe = 0;

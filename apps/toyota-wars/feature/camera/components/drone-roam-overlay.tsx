@@ -2,19 +2,60 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { useViewport } from "@/context/viewport-context";
 import { DroneRoamTouchControls } from "./drone-roam-touch-controls";
 import { DroneRoamReticle } from "./drone-roam-reticle";
 import { DroneRoamStatusBar } from "./drone-roam-status-bar";
 import { DroneRoamSquadDrawer } from "./drone-roam-squad-drawer";
 import { DroneRoamCommandBar } from "./drone-roam-command-bar";
+import { DroneRoamSignalLoss } from "./drone-roam-signal-loss";
 
-export function DroneRoamOverlay() {
+interface DroneRoamOverlayProps {
+  jammingLevel?: number;
+  isJammed?: boolean;
+  acquisitionDurationSec?: number;
+}
+
+const overlayVariants = {
+  initial: {
+    opacity: 0.55,
+    scale: 1.025,
+  },
+  animate: {
+    opacity: 1,
+    scale: 1,
+    transition: {
+      duration: 0.28,
+      ease: [0.16, 1, 0.3, 1] as const,
+    },
+  },
+  exit: {
+    opacity: 0,
+    scale: 0.97,
+    transition: {
+      duration: 0.2,
+      ease: [0.4, 0, 1, 1] as const,
+    },
+  },
+};
+
+export function DroneRoamOverlay({
+  jammingLevel = 0,
+  isJammed = false,
+  acquisitionDurationSec = 0.42,
+}: DroneRoamOverlayProps) {
   const { isTouch } = useViewport();
   const [squadOpen, setSquadOpen] = useState(false);
 
   return (
-    <div className="pointer-events-none fixed top-1/2 left-1/2 z-20 h-[95dvh] w-[95vw] -translate-x-1/2 -translate-y-1/2">
+    <motion.div
+      variants={overlayVariants}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      className="pointer-events-none fixed top-1/2 left-1/2 z-20 h-[95dvh] w-[95vw] -translate-x-1/2 -translate-y-1/2"
+    >
       <DroneRoamReticle />
       <DroneRoamStatusBar />
       <DroneRoamSquadDrawer
@@ -26,6 +67,11 @@ export function DroneRoamOverlay() {
         squadOpen={squadOpen}
         onToggleSquad={() => setSquadOpen((open) => !open)}
       />
-    </div>
+      <DroneRoamSignalLoss
+        jammingLevel={jammingLevel}
+        isJammed={isJammed}
+        acquisitionDurationSec={acquisitionDurationSec}
+      />
+    </motion.div>
   );
 }

@@ -7,12 +7,17 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { useDroneRoam } from "../drone-roam.context";
+import { useDroneSignal } from "@/store/drone-signal/drone-signal-store";
+import { DRONE_SIGNAL_CONFIG } from "../camera.config";
 import styles from "./drone-roam-touch-controls.module.css";
 
 const STICK_RADIUS = 34;
 
 export function DroneRoamTouchControls() {
   const { input, rotate, requestCommand } = useDroneRoam();
+  const signalLost = useDroneSignal(
+    (s) => s.jammingLevel >= DRONE_SIGNAL_CONFIG.lostThreshold,
+  );
   const stickRef = useRef<HTMLDivElement>(null);
   const knobRef = useRef<HTMLDivElement>(null);
   const stickPointer = useRef<number | null>(null);
@@ -164,6 +169,7 @@ export function DroneRoamTouchControls() {
         <button
           type="button"
           className={styles.liftButton}
+          disabled={signalLost}
           onPointerDown={(event) => {
             event.preventDefault();
             requestCommand("mark");

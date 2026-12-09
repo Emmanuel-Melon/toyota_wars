@@ -109,29 +109,6 @@ export function DroneRoamStatusBar({
         </span>
       </div>
 
-      {/* Telemetry & Mode Bar */}
-      <div className={`flex items-center gap-3 px-3 py-1 ${styles.status}`}>
-        <span
-          className={`text-xs font-semibold tracking-wider uppercase ${styles.label}`}
-        >
-          RECON DRONE
-        </span>
-        <span className={`font-mono text-xs tracking-wide ${styles.label}`}>
-          {moveStatus}
-        </span>
-        {!isTouch && (
-          <span className={`text-xs opacity-80 ${styles.label}`}>
-            SPACE CMD · G T63 · M MARK · R ROTATE
-          </span>
-        )}
-        <HudButton
-          className={`pointer-events-auto ${styles.exitButton}`}
-          shortcut="V"
-          onClick={cycleMode}
-        >
-          EXIT
-        </HudButton>
-      </div>
     </div>
   );
 }
