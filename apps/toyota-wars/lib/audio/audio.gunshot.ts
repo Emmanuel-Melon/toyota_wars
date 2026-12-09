@@ -4,37 +4,31 @@ import {
   type ProceduralWeaponAudioKind,
   type WeaponId,
 } from "@toyota/combat";
+import {
+  createSpatialOutput,
+  getAudioContext,
+  type AudioPosition,
+} from "./audio.context";
 
 export class ProceduralGunshot {
-  private static audioCtx: AudioContext | null = null;
   private static sampleBuffers = new Map<string, Promise<AudioBuffer | null>>();
 
   private static getContext(): AudioContext | null {
-    if (typeof window === "undefined") return null;
-
-    if (!this.audioCtx) {
-      const AudioContextClass =
-        window.AudioContext ??
-        (window as unknown as { webkitAudioContext?: typeof AudioContext })
-          .webkitAudioContext;
-      if (!AudioContextClass) return null;
-      this.audioCtx = new AudioContextClass();
-    }
-
-    if (this.audioCtx.state === "suspended") {
-      void this.audioCtx.resume();
-    }
-
-    return this.audioCtx;
+    return getAudioContext();
   }
 
-  public static play(weapon: WeaponId): void {
+  public static play(weapon: WeaponId, position?: AudioPosition): void {
     const audio = WEAPONS[weapon].audio;
     if (audio.kind === "sample") {
-      void this.playSample(audio.src, audio.volume, audio.fallback);
+      void this.playSample(
+        audio.src,
+        audio.volume,
+        audio.fallback,
+        position,
+      );
       return;
     }
-    this.playProcedural(audio.kind);
+    this.playProcedural(audio.kind, position);
   }
 
   public static preloadAll(): void {
@@ -48,16 +42,19 @@ export class ProceduralGunshot {
     }
   }
 
-  private static playProcedural(kind: ProceduralWeaponAudioKind): void {
+  private static playProcedural(
+    kind: ProceduralWeaponAudioKind,
+    position?: AudioPosition,
+  ): void {
     switch (kind) {
       case "heavyMg":
-        this.playHeavyMg();
+        this.playHeavyMg(position);
         break;
       case "autocannon":
-        this.playAutocannon();
+        this.playAutocannon(position);
         break;
       case "rocket":
-        this.playRocket();
+        this.playRocket(position);
         break;
     }
   }
@@ -89,6 +86,7 @@ export class ProceduralGunshot {
     src: string,
     volume = 1,
     fallback?: ProceduralWeaponAudioKind,
+    position?: AudioPosition,
   ): Promise<void> {
     try {
       const ctx = this.getContext();
@@ -96,7 +94,7 @@ export class ProceduralGunshot {
 
       const buffer = await this.loadSample(ctx, src);
       if (!buffer) {
-        if (fallback) this.playProcedural(fallback);
+        if (fallback) this.playProcedural(fallback, position);
         return;
       }
 
@@ -105,11 +103,11 @@ export class ProceduralGunshot {
       const gainNode = ctx.createGain();
       gainNode.gain.value = volume;
       source.connect(gainNode);
-      gainNode.connect(ctx.destination);
+      gainNode.connect(createSpatialOutput(ctx, position));
       source.start();
     } catch (error) {
       console.warn("Weapon audio playback failed:", error);
-      if (fallback) this.playProcedural(fallback);
+      if (fallback) this.playProcedural(fallback, position);
     }
   }
 
@@ -123,11 +121,12 @@ export class ProceduralGunshot {
     return buffer;
   }
 
-  private static playHeavyMg(): void {
+  private static playHeavyMg(position?: AudioPosition): void {
     try {
       const ctx = this.getContext();
       if (!ctx) return;
 
+      const output = createSpatialOutput(ctx, position);
       const now = ctx.currentTime;
       const duration = 0.35;
       const noiseSource = ctx.createBufferSource();
@@ -144,7 +143,7 @@ export class ProceduralGunshot {
 
       noiseSource.connect(filter);
       filter.connect(gainNode);
-      gainNode.connect(ctx.destination);
+      gainNode.connect(output);
 
       noiseSource.start(now);
       noiseSource.stop(now + duration);
@@ -153,11 +152,12 @@ export class ProceduralGunshot {
     }
   }
 
-  private static playAutocannon(): void {
+  private static playAutocannon(position?: AudioPosition): void {
     try {
       const ctx = this.getContext();
       if (!ctx) return;
 
+      const output = createSpatialOutput(ctx, position);
       const now = ctx.currentTime;
       const duration = 0.22;
       const noiseSource = ctx.createBufferSource();
@@ -175,7 +175,7 @@ export class ProceduralGunshot {
 
       noiseSource.connect(filter);
       filter.connect(gainNode);
-      gainNode.connect(ctx.destination);
+      gainNode.connect(output);
 
       noiseSource.start(now);
       noiseSource.stop(now + duration);
@@ -184,11 +184,12 @@ export class ProceduralGunshot {
     }
   }
 
-  private static playRocket(): void {
+  private static playRocket(position?: AudioPosition): void {
     try {
       const ctx = this.getContext();
       if (!ctx) return;
 
+      const output = createSpatialOutput(ctx, position);
       const now = ctx.currentTime;
       const duration = 0.7;
       const noiseSource = ctx.createBufferSource();
@@ -214,9 +215,9 @@ export class ProceduralGunshot {
 
       noiseSource.connect(filter);
       filter.connect(gainNode);
-      gainNode.connect(ctx.destination);
+      gainNode.connect(output);
       thump.connect(thumpGain);
-      thumpGain.connect(ctx.destination);
+      thumpGain.connect(output);
 
       noiseSource.start(now);
       noiseSource.stop(now + duration);

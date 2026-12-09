@@ -1,30 +1,19 @@
 // lib/audio/audio.procedural.ts
 import { MOVEMENT_CONFIG } from "@/lib/movement/movement.config";
+import {
+  createSpatialOutput,
+  getAudioContext,
+  type AudioPosition,
+} from "./audio.context";
 
 export class ProceduralAudio {
-  private static audioCtx: AudioContext | null = null;
   private static sampleBuffers = new Map<string, Promise<AudioBuffer | null>>();
   private static vehicleSource: AudioBufferSourceNode | null = null;
   private static vehicleGain: GainNode | null = null;
   private static vehicleSourcePending = false;
 
   private static getContext(): AudioContext | null {
-    if (typeof window === "undefined") return null;
-
-    if (!this.audioCtx) {
-      const AudioContextClass =
-        window.AudioContext ??
-        (window as unknown as { webkitAudioContext?: typeof AudioContext })
-          .webkitAudioContext;
-      if (!AudioContextClass) return null;
-      this.audioCtx = new AudioContextClass();
-    }
-
-    if (this.audioCtx.state === "suspended") {
-      void this.audioCtx.resume();
-    }
-
-    return this.audioCtx;
+    return getAudioContext();
   }
 
   private static loadSample(
@@ -53,6 +42,7 @@ export class ProceduralAudio {
   private static async playSample(
     src: string,
     fallback?: () => void,
+    position?: AudioPosition,
   ): Promise<void> {
     try {
       const ctx = this.getContext();
@@ -66,7 +56,7 @@ export class ProceduralAudio {
 
       const source = ctx.createBufferSource();
       source.buffer = buffer;
-      source.connect(ctx.destination);
+      source.connect(createSpatialOutput(ctx, position));
       source.start();
     } catch (error) {
       console.warn("Audio sample playback failed:", error);
@@ -74,14 +64,16 @@ export class ProceduralAudio {
     }
   }
 
-  public static playVehicleExplosion(): void {
+  public static playVehicleExplosion(position?: AudioPosition): void {
     void this.playSample("/audio/explosion_car.mp3", () =>
-      this.playExplosion(),
+      this.playExplosion(position),
     );
   }
 
-  public static playBulletImpact(): void {
-    void this.playSample("/audio/bullet.mp3", () => this.playMetalImpact());
+  public static playBulletImpact(position?: AudioPosition): void {
+    void this.playSample("/audio/bullet.mp3", () =>
+      this.playMetalImpact(position),
+    );
   }
 
   private static async startVehicleAudioAsync(): Promise<void> {
@@ -115,7 +107,7 @@ export class ProceduralAudio {
   }
 
   public static setVehicleAudioSpeed(speed: number): void {
-    const ctx = this.audioCtx;
+    const ctx = this.getContext();
     if (!ctx || !this.vehicleGain) return;
 
     const ratio = Math.min(1, Math.abs(speed) / MOVEMENT_CONFIG.body.maxSpeed);
@@ -129,16 +121,17 @@ export class ProceduralAudio {
   }
 
   public static stopVehicleAudio(): void {
-    const ctx = this.audioCtx;
+    const ctx = this.getContext();
     if (!ctx || !this.vehicleGain) return;
     this.vehicleGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
   }
 
-  public static playMetalImpact(): void {
+  public static playMetalImpact(position?: AudioPosition): void {
     try {
       const ctx = this.getContext();
       if (!ctx) return;
 
+      const output = createSpatialOutput(ctx, position);
       const now = ctx.currentTime;
       const duration = 0.15;
       const bufferSize = Math.floor(ctx.sampleRate * duration);
@@ -163,7 +156,7 @@ export class ProceduralAudio {
 
       noiseSource.connect(filter);
       filter.connect(gainNode);
-      gainNode.connect(ctx.destination);
+      gainNode.connect(output);
 
       noiseSource.start(now);
       noiseSource.stop(now + duration);
@@ -172,11 +165,12 @@ export class ProceduralAudio {
     }
   }
 
-  public static playRockImpact(): void {
+  public static playRockImpact(position?: AudioPosition): void {
     try {
       const ctx = this.getContext();
       if (!ctx) return;
 
+      const output = createSpatialOutput(ctx, position);
       const now = ctx.currentTime;
       const duration = 0.14;
       const bufferSize = Math.floor(ctx.sampleRate * duration);
@@ -201,7 +195,7 @@ export class ProceduralAudio {
 
       noiseSource.connect(filter);
       filter.connect(gainNode);
-      gainNode.connect(ctx.destination);
+      gainNode.connect(output);
 
       noiseSource.start(now);
       noiseSource.stop(now + duration);
@@ -210,11 +204,12 @@ export class ProceduralAudio {
     }
   }
 
-  public static playExplosion(): void {
+  public static playExplosion(position?: AudioPosition): void {
     try {
       const ctx = this.getContext();
       if (!ctx) return;
 
+      const output = createSpatialOutput(ctx, position);
       const now = ctx.currentTime;
       const duration = 0.9;
       const bufferSize = Math.floor(ctx.sampleRate * duration);
@@ -240,7 +235,7 @@ export class ProceduralAudio {
 
       noiseSource.connect(filter);
       filter.connect(gainNode);
-      gainNode.connect(ctx.destination);
+      gainNode.connect(output);
 
       noiseSource.start(now);
       noiseSource.stop(now + duration);
@@ -256,7 +251,7 @@ export class ProceduralAudio {
       thumpGain.gain.exponentialRampToValueAtTime(0.001, now + duration * 0.75);
 
       thump.connect(thumpGain);
-      thumpGain.connect(ctx.destination);
+      thumpGain.connect(output);
 
       thump.start(now);
       thump.stop(now + duration);
@@ -265,11 +260,15 @@ export class ProceduralAudio {
     }
   }
 
-  public static playVehicleCollision(closingSpeed = 0): void {
+  public static playVehicleCollision(
+    closingSpeed = 0,
+    position?: AudioPosition,
+  ): void {
     try {
       const ctx = this.getContext();
       if (!ctx) return;
 
+      const output = createSpatialOutput(ctx, position);
       const now = ctx.currentTime;
       const intensity = Math.max(0, Math.min(1, closingSpeed / 20));
       const duration = 0.22 + intensity * 0.12;
@@ -295,7 +294,7 @@ export class ProceduralAudio {
 
       noiseSource.connect(filter);
       filter.connect(gainNode);
-      gainNode.connect(ctx.destination);
+      gainNode.connect(output);
 
       noiseSource.start(now);
       noiseSource.stop(now + duration);
@@ -310,7 +309,7 @@ export class ProceduralAudio {
       thudGain.gain.exponentialRampToValueAtTime(0.001, now + duration * 0.8);
 
       thud.connect(thudGain);
-      thudGain.connect(ctx.destination);
+      thudGain.connect(output);
 
       thud.start(now);
       thud.stop(now + duration);
@@ -319,11 +318,12 @@ export class ProceduralAudio {
     }
   }
 
-  public static playBulletWhizz(pan = 0): void {
+  public static playBulletWhizz(position?: AudioPosition): void {
     try {
       const ctx = this.getContext();
       if (!ctx) return;
 
+      const output = createSpatialOutput(ctx, position);
       const now = ctx.currentTime;
       const duration = 0.24;
       const bufferSize = Math.floor(ctx.sampleRate * duration);
@@ -350,15 +350,7 @@ export class ProceduralAudio {
 
       noiseSource.connect(filter);
       filter.connect(gainNode);
-
-      const stereoPanner = ctx.createStereoPanner?.();
-      if (stereoPanner) {
-        stereoPanner.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), now);
-        gainNode.connect(stereoPanner);
-        stereoPanner.connect(ctx.destination);
-      } else {
-        gainNode.connect(ctx.destination);
-      }
+      gainNode.connect(output);
 
       noiseSource.start(now);
       noiseSource.stop(now + duration);
