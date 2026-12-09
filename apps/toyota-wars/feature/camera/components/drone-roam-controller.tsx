@@ -189,6 +189,11 @@ export function DroneRoamController() {
             transmitRadio(droneCoordinatesReceivedTransmission(resolved.point));
             if (mission?.id === "first-contact") {
               setMode("chase");
+              flowRunner.completeTask(task.id);
+              const next = flowRunner.getSnapshot().task;
+              if (next?.kind === "exit-drone" && !next.completed) {
+                flowRunner.completeTask(next.id);
+              }
             } else {
               flowRunner.completeTask(task.id);
             }
