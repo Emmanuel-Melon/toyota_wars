@@ -175,11 +175,28 @@ export function useSquadOrchestration({
         targetIsObjective: false,
       };
     }
+    const moveOrder = shared?.moveOrder ?? null;
+    if (
+      team === "enemy" &&
+      strategic.directive === null &&
+      shared?.directive === SQUAD_DIRECTIVE.ADVANCE &&
+      !moveOrder &&
+      !strategic.objectiveTarget
+    ) {
+      const playerPos = registry.get(controlledUnitId)?.position;
+      if (playerPos) {
+        strategic = {
+          directive: SQUAD_DIRECTIVE.ADVANCE,
+          objectiveTarget: { x: playerPos.x, z: playerPos.z },
+          targetStopDistance: 0,
+          targetIsObjective: false,
+        };
+      }
+    }
     const holdingPosition = team === "ally" && shared?.holdPosition === true;
     if (holdingPosition) {
       strategic = { directive: null, objectiveTarget: null };
     }
-    const moveOrder = shared?.moveOrder ?? null;
     if (moveOrder && !shared?.attackOrder) {
       strategic = {
         ...strategic,

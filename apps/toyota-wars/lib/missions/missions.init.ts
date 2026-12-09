@@ -24,7 +24,11 @@ const bundles = [
 ];
 
 const missions = MissionCatalogSchema.parse(
-  bundles.map((bundle) => applyMissionLayout(bundle.mission)),
+  bundles.map((bundle) =>
+    bundle.mission.arena?.layout === "authored"
+      ? bundle.mission
+      : applyMissionLayout(bundle.mission),
+  ),
 );
 
 assertMissionTemplates(missions);

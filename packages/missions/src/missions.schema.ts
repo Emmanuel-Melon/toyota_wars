@@ -278,11 +278,14 @@ export const ArenaStructureSchema = z.object({
   height: z.number().positive().default(6),
 });
 
+export const ArenaLayoutSchema = z.enum(["generated", "authored"]);
+
 export const ArenaSchema = z.object({
   levelId: z.string().optional(),
   seed: z.number().int(),
   size: z.number().min(100).max(4000),
   obstacleDensity: z.number().min(0).max(1).default(0.3),
+  layout: ArenaLayoutSchema.default("generated"),
   playerSpawn: Vec2Schema,
   heading: z.number().optional(),
   roads: RoadConfigSchema.optional(),

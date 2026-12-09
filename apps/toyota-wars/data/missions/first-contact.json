@@ -30,7 +30,8 @@
         "height": 3
       }
     ],
-    "levelId": "checkpoint-07"
+    "levelId": "checkpoint-07",
+    "layout": "authored"
   },
   "squads": [
     {
@@ -189,6 +190,8 @@
   ],
   "rewards": {
     "xp": 100,
-    "unlocks": ["hold-the-line"]
+    "unlocks": [
+      "hold-the-line"
+    ]
   }
 }
