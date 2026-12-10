@@ -14,6 +14,7 @@ import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { TutorialOverlay } from "@/feature/game/components/tutorial-overlay";
 import type { GameState } from "@/feature/game/game.types";
 import { MissionLaunchBridge } from "@/feature/game/components/mission-launch-bridge";
+import { MissionAdvanceBridge } from "@/feature/game/components/mission-advance-bridge";
 import { MissionObjectiveOverlay } from "@/feature/missions/components/mission-objective-overlay";
 import { MissionObjectiveAnnounce } from "@/feature/missions/components/mission-objective-announce";
 import { DroneReconPrompt } from "@/feature/drone/components/drone-recon-prompt";
@@ -194,6 +195,7 @@ export function GameView({
     <>
       {sceneActive ? <Render onSceneReady={onSceneReady} /> : null}
       <MissionLaunchBridge game={game} />
+      <MissionAdvanceBridge game={game} />
       <MissionObjectiveAnnounce
         hidden={screen.kind !== "playing"}
         armed={introCutsceneDone}

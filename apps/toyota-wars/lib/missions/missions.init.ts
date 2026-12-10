@@ -1,6 +1,9 @@
 import { MissionCatalogSchema } from "@toyota/missions";
 
-import { applyMissionLayout } from "../map/mission-layout";
+import {
+  applyMissionLayout,
+  resolveMissionSpawnAnchors,
+} from "../map/mission-layout";
 import {
   cutTheHeadBundle,
   firstContactBundle,
@@ -26,7 +29,7 @@ const bundles = [
 const missions = MissionCatalogSchema.parse(
   bundles.map((bundle) =>
     bundle.mission.arena?.layout === "authored"
-      ? bundle.mission
+      ? resolveMissionSpawnAnchors(bundle.mission)
       : applyMissionLayout(bundle.mission),
   ),
 );
@@ -39,6 +42,7 @@ missions.forEach((mission, index) => {
     mission,
     flow: bundle.flow,
     debrief: bundle.debrief,
+    outro: bundle.outro,
     tutorial: bundle.tutorial,
   });
 });

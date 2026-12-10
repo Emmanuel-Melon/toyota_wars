@@ -75,6 +75,81 @@ function squadSpawnCount(squad: MissionInput["squads"][number]): number {
   return Math.max(squad.units.length, squad.spawnPoints.length, 1);
 }
 
+type ArenaStructure = MissionInput["arena"]["structures"][number];
+
+/**
+ * Resolves `spawnAnchor` squads to world-space spawn points on the referenced
+ * checkpoint structure's slots. Shared by the generated-layout pass (which
+ * first repositions `anchor: "spawn"` structures) and authored missions (whose
+ * structures are already final world placements).
+ */
+function resolveAnchoredSquadSpawns(
+  squads: MissionInput["squads"],
+  structures: readonly ArenaStructure[],
+  fallbackPoint: Vec2,
+): MissionInput["squads"] {
+  const structureById = new Map(
+    structures.map((structure) => [structure.id, structure]),
+  );
+
+  return squads.map((squad) => {
+    const anchor = squad.spawnAnchor;
+    if (!anchor) return squad;
+
+    const structure = structureById.get(anchor.structureId);
+    if (!structure || structure.structure !== "checkpoint") return squad;
+
+    const visual = {
+      id: structure.id,
+      structure: structure.structure ?? "building",
+      position: { x: structure.position.x, y: 0, z: structure.position.z },
+      yaw: structure.yaw ?? 0,
+      width: structure.width ?? 12,
+      depth: structure.depth ?? 10,
+      height: structure.height ?? 6,
+    };
+    const slots = Environment.getStructureSlots(visual).filter(
+      (slot) => slot.role === anchor.role,
+    );
+    const points = Array.from(
+      { length: squadSpawnCount(squad) },
+      (_, slotIndex) => {
+        const slot =
+          slots.length > 0 ? slots[slotIndex % slots.length] : undefined;
+        const fallback = squad.spawnPoints[
+          slotIndex % squad.spawnPoints.length
+        ] ?? {
+          x: fallbackPoint.x,
+          z: fallbackPoint.z,
+        };
+        if (!slot) return fallback;
+        const world = Environment.slotToWorld(visual, slot);
+        return { x: world.position.x, z: world.position.z, yaw: world.yaw };
+      },
+    );
+
+    return { ...squad, spawnPoints: points };
+  });
+}
+
+/**
+ * Authored-layout missions skip `applyMissionLayout`, but `spawnAnchor` squads
+ * still need their structure-local spawn points resolved to world space.
+ */
+export function resolveMissionSpawnAnchors(
+  mission: MissionInput,
+): MissionInput {
+  if (mission.arena.layout !== "authored") return mission;
+  return {
+    ...mission,
+    squads: resolveAnchoredSquadSpawns(
+      mission.squads,
+      mission.arena.structures ?? [],
+      mission.arena.playerSpawn,
+    ),
+  };
+}
+
 export function applyMissionLayout(mission: MissionInput): MissionInput {
   if (mission.arena.layout === "authored") return mission;
   const seed = (hashString(mission.id) ^ mission.arena.seed) >>> 0;
@@ -388,47 +463,11 @@ export function applyMissionLayout(mission: MissionInput): MissionInput {
     };
   });
 
-  const structureById = new Map(
-    (structures ?? []).map((structure) => [structure.id, structure]),
+  const resolvedSquads = resolveAnchoredSquadSpawns(
+    squads,
+    structures ?? [],
+    playerPoint,
   );
-  const resolvedSquads = squads.map((squad, index) => {
-    const anchor = squad.spawnAnchor;
-    if (!anchor || !anchoredSquadIndices.has(index)) return squad;
-
-    const structure = structureById.get(anchor.structureId);
-    if (!structure || structure.structure !== "checkpoint") return squad;
-
-    const visual = {
-      id: structure.id,
-      structure: structure.structure ?? "building",
-      position: { x: structure.position.x, y: 0, z: structure.position.z },
-      yaw: structure.yaw ?? 0,
-      width: structure.width ?? 12,
-      depth: structure.depth ?? 10,
-      height: structure.height ?? 6,
-    };
-    const slots = Environment.getStructureSlots(visual).filter(
-      (slot) => slot.role === anchor.role,
-    );
-    const points = Array.from(
-      { length: squadSpawnCount(squad) },
-      (_, slotIndex) => {
-        const slot =
-          slots.length > 0 ? slots[slotIndex % slots.length] : undefined;
-        const fallback = squad.spawnPoints[
-          slotIndex % squad.spawnPoints.length
-        ] ?? {
-          x: playerPoint.x,
-          z: playerPoint.z,
-        };
-        if (!slot) return fallback;
-        const world = Environment.slotToWorld(visual, slot);
-        return { x: world.position.x, z: world.position.z, yaw: world.yaw };
-      },
-    );
-
-    return { ...squad, spawnPoints: points };
-  });
 
   return {
     ...mission,

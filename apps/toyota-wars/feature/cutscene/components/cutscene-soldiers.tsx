@@ -22,7 +22,7 @@ const PALETTE_BY_KEY: Record<FlowActorPalette, Soldier.SoldierPalette> = {
   enemy: ENEMY_SOLDIER_PALETTE,
 };
 
-function anchorXZ(
+export function anchorXZ(
   anchor: FlowActorAnchor,
   spawn: readonly [number, number],
   heading: number,
@@ -116,7 +116,7 @@ export function CutsceneSoldiers() {
   const step = runner.getCurrentStep();
   const actors =
     flow.phase === "cutscene" && step?.type === "cutscene"
-      ? (step.actors ?? [])
+      ? (step.actors ?? []).filter((actor) => !actor.vehicle)
       : [];
 
   const durationMs = step && step.type !== "task" ? step.durationMs : 0;

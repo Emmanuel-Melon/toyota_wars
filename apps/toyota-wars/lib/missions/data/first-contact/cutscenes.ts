@@ -3,6 +3,7 @@ import { createCutscene } from "@/lib/cutscenes/createCutscene";
 import {
   rel,
   onPlayer,
+  atWorld,
   type CameraShotSpec,
 } from "@/lib/mission-flow/camera/camera.types";
 import dialogueData from "@/data/dialogue/01-first-contact.json";
@@ -10,9 +11,15 @@ import {
   FIRST_CONTACT_RECON_IDS,
   FIRST_CONTACT_ENGAGEMENT_IDS,
   FIRST_CONTACT_DEBRIEF_IDS,
+  FIRST_CONTACT_OUTRO_IDS,
 } from "./ids";
 import { createDialogueResolver } from "@/lib/cutscenes/dialogue";
-import { createStandbySquad, relativeActor } from "@/lib/cutscenes/actors";
+import {
+  createStandbySquad,
+  relativeActor,
+} from "@/lib/cutscenes/actors";
+import { ALLY_PALETTES } from "@/lib/palettes";
+import type { FlowCutsceneActor } from "@/lib/cutscenes/cutscene.types";
 
 const line = createDialogueResolver({
   missionKey: "first-contact",
@@ -136,6 +143,57 @@ export const missionCompleteCutscene = createCutscene({
   ],
 });
 
+/* ============================================================================
+- Extraction & Handoff
+- Player returns to the checkpoint; two friendly tanks wait at the base while
+- comms are reported compromised. Plays on mission success, then the campaign
+- advances to the next mission.
+- ========================================================================== */
+
+// Parked south of the checkpoint structure (28,235), facing the approaching
+// player (-z). World anchors keep the shot framed on the base regardless of
+// where inside the return zone the player stopped.
+const extractionVehicles: FlowCutsceneActor[] = [
+  {
+    id: "extraction-vehicle-west",
+    from: { at: "world", position: [12, 0, 222] },
+    to: { at: "world", position: [12, 0, 222] },
+    palette: "ally",
+    heading: Math.PI,
+    vehicle: { model: "land-cruiser", palette: ALLY_PALETTES.tan },
+  },
+  {
+    id: "extraction-vehicle-east",
+    from: { at: "world", position: [44, 0, 222] },
+    to: { at: "world", position: [44, 0, 222] },
+    palette: "ally",
+    heading: Math.PI,
+    vehicle: { model: "land-cruiser", palette: ALLY_PALETTES.terracotta },
+  },
+];
+
+const extractionShot: CameraShotSpec = {
+  from: {
+    position: atWorld([72, 24, 305]),
+    target: atWorld([28, 3, 232]),
+    fov: 55,
+  },
+  to: {
+    position: atWorld([50, 14, 280]),
+    target: atWorld([28, 2, 230]),
+    fov: 50,
+  },
+};
+
+export const extractionCutscene = createCutscene({
+  id: FIRST_CONTACT_OUTRO_IDS.extraction,
+  title: "CHECKPOINT",
+  durationMs: 4200,
+  shot: extractionShot,
+  actors: extractionVehicles,
+  dialogue: [line("fc_extraction_01", 4600), line("fc_extraction_02", 4200)],
+});
+
 /** Canonical cutscene registration list. Add new cutscenes here so the flow
  * registry can assert they are sequenced. */
 export const firstContactCutscenes = [
@@ -144,4 +202,5 @@ export const firstContactCutscenes = [
   enemyApproachCutscene,
   commandWarningCutscene,
   missionCompleteCutscene,
+  extractionCutscene,
 ] as const;

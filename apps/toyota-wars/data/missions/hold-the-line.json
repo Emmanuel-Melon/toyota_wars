@@ -8,14 +8,52 @@
   "timeOfDay": "dawn",
   "requires": ["first-contact"],
   "arena": {
-    "seed": 2002,
+    "seed": 1001,
     "size": 2000,
-    "obstacleDensity": 0.3,
+    "obstacleDensity": 0.35,
     "playerSpawn": {
-      "x": 0,
-      "z": 240
+      "x": 28,
+      "z": 272
     },
-    "levelId": "forward-post-k12"
+    "heading": 3.141592653589793,
+    "levelId": "forward-post-k12",
+    "layout": "authored",
+    "structures": [
+      {
+        "id": "hold-the-line-checkpoint",
+        "structure": "checkpoint",
+        "anchor": "spawn",
+        "position": {
+          "x": 28,
+          "z": 235
+        },
+        "yaw": 3.141592653589793,
+        "width": 20,
+        "depth": 16,
+        "height": 3
+      }
+    ],
+    "roads": {
+      "width": 24,
+      "waypoints": [
+        {
+          "x": 0,
+          "z": 280
+        },
+        {
+          "x": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "z": -400
+        },
+        {
+          "x": 0,
+          "z": -800
+        }
+      ]
+    }
   },
   "squads": [
     {
@@ -31,14 +69,25 @@
       ],
       "spawnPoints": [
         {
-          "x": -36,
-          "z": 255
+          "x": -6.5,
+          "z": -1.6,
+          "yaw": 0.3
         },
         {
-          "x": 36,
-          "z": 255
+          "x": 6.5,
+          "z": -1.6,
+          "yaw": -0.3
         }
       ],
+      "spawnLayout": "authored",
+      "spawnAnchor": {
+        "structureId": "hold-the-line-checkpoint",
+        "role": "vehicle",
+        "holdPosition": false
+      },
+      "formation": "line",
+      "spacing": 13,
+      "holdFormation": true,
       "personality": {
         "aggression": 0.5,
         "caution": 0.6
@@ -58,9 +107,10 @@
       "spawnPoints": [
         {
           "x": 0,
-          "z": 290
+          "z": 300
         }
       ],
+      "spawnLayout": "authored",
       "personality": {
         "aggression": 0.2,
         "caution": 0.9
@@ -188,14 +238,23 @@
       ],
       "spawnPoints": [
         {
-          "x": -210,
-          "z": -120
+          "x": -215,
+          "z": -115
         },
         {
-          "x": 210,
-          "z": -120
+          "x": -195,
+          "z": -135
+        },
+        {
+          "x": 215,
+          "z": -115
+        },
+        {
+          "x": 195,
+          "z": -135
         }
       ],
+      "spawnLayout": "authored",
       "trigger": {
         "type": "squadDestroyed",
         "squadId": "opening-vanguard",

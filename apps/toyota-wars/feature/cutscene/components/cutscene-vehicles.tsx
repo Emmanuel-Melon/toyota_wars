@@ -1,0 +1,175 @@
+"use client";
+
+import { useMemo, useRef } from "react";
+import type { Group } from "three";
+import { Vehicle } from "@toyota/models";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
+import { VEHICLE_MODELS } from "@/lib/vehicles/vehicle.config";
+import { hashUnitId } from "@/lib/vehicle-identity";
+import {
+  ALLY_PALETTES,
+  ENEMY_PALETTES,
+  type VehiclePalette,
+} from "@/lib/palettes";
+import type { FlowActorAnchor } from "@/lib/mission-flow/mission-flow.types";
+import { useGameFrame } from "@/render-loop";
+import { useMissionFlow, useMissionFlowRunner } from "../../mission-flow/mission-flow.context";
+import type { MissionFlowRunner } from "../../mission-flow/mission-flow.store";
+import type { FlowCutsceneActor } from "@/lib/cutscenes/cutscene.types";
+import { anchorXZ } from "./cutscene-soldiers";
+
+// Matches feature/vehciles/components/wheels/index.tsx
+const TRACK_INWARD_FACTOR = 0.86;
+
+function paletteFor(actor: FlowCutsceneActor): VehiclePalette {
+  return (
+    actor.vehicle?.palette ??
+    (actor.palette === "ally" ? ALLY_PALETTES.tan : ENEMY_PALETTES.slate)
+  );
+}
+
+function vehiclePoint(
+  anchor: FlowActorAnchor,
+  spawn: readonly [number, number],
+  heading: number,
+  terrain: {
+    getVehicleHeight: (x: number, z: number) => number;
+  },
+): [number, number, number] {
+  const [x, z] = anchorXZ(anchor, spawn, heading);
+  return [x, terrain.getVehicleHeight(x, z), z];
+}
+
+function CutsceneVehicleModel({
+  actor,
+  spec,
+}: {
+  actor: FlowCutsceneActor;
+  spec: NonNullable<FlowCutsceneActor["vehicle"]>;
+}) {
+  const frame = VEHICLE_MODELS[spec.model].frame;
+  const palette = paletteFor(actor);
+  const materials = Vehicle.useVehicleMaterials(
+    palette,
+    false,
+    hashUnitId(`${actor.id}:paint`),
+  );
+
+  return (
+    <>
+      {frame.axles.flatMap(({ z }) =>
+        [-1, 1].map((side) => (
+          <group
+            key={`${side}:${z}`}
+            position={[
+              side * frame.trackHalfWidth * TRACK_INWARD_FACTOR,
+              frame.axleY,
+              z,
+            ]}
+          >
+            <Vehicle.WheelVisual side={side} showSuspension={false} />
+          </group>
+        )),
+      )}
+      <group position={[0, Vehicle.PICKUP.baseY, 0]}>
+        <Vehicle.PickupCab materials={materials} />
+        <Vehicle.HoodPanelVisual paintMat={materials.paint} />
+        <Vehicle.PickupShell materials={materials}>
+          <Vehicle.PickupBed materials={materials} />
+        </Vehicle.PickupShell>
+      </group>
+    </>
+  );
+}
+
+type CutsceneVehicleProps = {
+  actor: FlowCutsceneActor;
+  from: [number, number, number];
+  to: [number, number, number];
+  durationMs: number;
+  stepId: string;
+  runner: MissionFlowRunner;
+};
+
+function ParkedVehicle({
+  actor,
+  from,
+  to,
+  durationMs,
+  stepId,
+  runner,
+}: CutsceneVehicleProps) {
+  const groupRef = useRef<Group>(null);
+  const deltaX = to[0] - from[0];
+  const deltaY = to[1] - from[1];
+  const deltaZ = to[2] - from[2];
+  const travel = Math.hypot(deltaX, deltaZ);
+  const heading =
+    actor.heading ?? (travel > 0.001 ? Math.atan2(deltaX, deltaZ) : 0);
+
+  useGameFrame(() => {
+    const runtime = runner.getRuntime();
+    const progress =
+      runtime.stepId === stepId && durationMs > 0
+        ? Math.min(Math.max(runtime.elapsedMs / durationMs, 0), 1)
+        : 1;
+    const group = groupRef.current;
+    if (group) {
+      group.position.set(
+        from[0] + deltaX * progress,
+        from[1] + deltaY * progress,
+        from[2] + deltaZ * progress,
+      );
+      group.rotation.y = heading;
+    }
+  }, "presentation");
+
+  return (
+    <group ref={groupRef} position={from} rotation={[0, heading, 0]}>
+      {actor.vehicle && (
+        <CutsceneVehicleModel actor={actor} spec={actor.vehicle} />
+      )}
+    </group>
+  );
+}
+
+export function CutsceneVehicles() {
+  const flow = useMissionFlow();
+  const runner = useMissionFlowRunner();
+  const arena = useArenaRuntime();
+  const step = runner.getCurrentStep();
+  const actors = useMemo(
+    () =>
+      flow.phase === "cutscene" && step?.type === "cutscene"
+        ? (step.actors ?? []).filter((actor) => actor.vehicle)
+        : [],
+    [flow.phase, step],
+  );
+
+  const durationMs = step && step.type !== "task" ? step.durationMs : 0;
+  return (
+    <>
+      {actors.map((actor) => (
+        <ParkedVehicle
+          key={actor.id}
+          actor={actor}
+          from={vehiclePoint(
+            actor.from,
+            arena.playerSpawn,
+            arena.playerHeading,
+            arena.terrain,
+          )}
+          to={vehiclePoint(
+            actor.to,
+            arena.playerSpawn,
+            arena.playerHeading,
+            arena.terrain,
+          )}
+          durationMs={durationMs}
+          stepId={step?.id ?? ""}
+          runner={runner}
+        />
+      ))}
+    </>
+  );
+}

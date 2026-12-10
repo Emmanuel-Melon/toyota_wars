@@ -97,7 +97,8 @@ export class MissionFlowRunner {
   }
 
   startDebrief(script: FlowScript) {
-    if (this.debrief !== "idle" || script.steps.length === 0) return;
+    // "done" is allowed so a mission can chain end scenes (debrief → outro).
+    if (this.debrief === "active" || script.steps.length === 0) return;
     this.clearScriptState();
     this.debrief = "active";
     this.beginScript(script);

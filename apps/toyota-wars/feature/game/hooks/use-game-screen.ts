@@ -3,7 +3,12 @@
 import { useMission } from "@/store/missions/mission-selectors";
 import { useCombatOutcome } from "@/store/combat/combat-selectors";
 import type { FlowSnapshot } from "@/lib/mission-flow/mission-flow.types";
-import { getMissionDebrief } from "@/lib/missions/missions.registry";
+import {
+  allOrderedMissions,
+  getMissionDebrief,
+  getMissionOutro,
+} from "@/lib/missions/missions.registry";
+import { getNextMission } from "@toyota/missions";
 import type { GameMode, GameScreen } from "../game.types";
 
 /**
@@ -26,8 +31,17 @@ export function useGameScreen(
       mission !== null &&
       getMissionDebrief(mission.id) !== undefined &&
       flow.debrief !== "done";
+    // Missions with an outro auto-advance to the next mission once the end
+    // scene finishes — stay on "playing" until MissionAdvanceBridge restarts.
+    const advancePending =
+      status === "success" &&
+      mission !== null &&
+      (getMissionOutro(mission.id)?.steps.length ?? 0) > 0 &&
+      getNextMission(allOrderedMissions(), mission) !== null;
 
-    return { kind: debriefPending ? "playing" : "mission-result" };
+    return {
+      kind: debriefPending || advancePending ? "playing" : "mission-result",
+    };
   }
 
   const missionActive = status === "briefing" || status === "active";

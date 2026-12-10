@@ -1,6 +1,5 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import {
   useCameraModeActions,
@@ -8,7 +7,7 @@ import {
 } from "@/store/camera-mode/camera-mode-selectors";
 import { usePlayerGates } from "@/store/player/player-selectors";
 import { useViewport } from "@/context/viewport-context";
-import styles from "./drone-recon-prompt.module.css";
+import { ActionPromptCard } from "@/feature/drone/components/action-prompt-card";
 
 export function DroneReconPrompt({ hidden = false }: { hidden?: boolean }) {
   const flow = useMissionFlow();
@@ -33,38 +32,26 @@ export function DroneReconPrompt({ hidden = false }: { hidden?: boolean }) {
   const detail = isExit
     ? "Return to vehicle control."
     : "Activate drone recon, then mark the contact area.";
+  const actionText = isExit ? "Exit Drone" : "Activate Drone";
+  const keyActionLabel = isExit ? "Exit drone mode" : "Activate drone mode";
 
   return (
-    <AnimatePresence initial={false}>
-      {show ? (
-        <motion.div
-          key={task?.id ?? "drone-prompt"}
-          className={styles.wrap}
-          aria-live="polite"
-          initial={{ opacity: 0, y: 16, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 12, scale: 0.98 }}
-          transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <div className={styles.panel}>
-            <span className={styles.kicker}>Recon Task</span>
-            <div className={styles.title}>{title}</div>
-            <p className={styles.detail}>{detail}</p>
-            {isTouch ? (
-              <button type="button" className={styles.action} onClick={cycleMode}>
-                {isExit ? "Exit Drone" : "Activate Drone"}
-              </button>
-            ) : (
-              <div className={styles.keyRow} aria-hidden="true">
-                <kbd className={styles.key}>V</kbd>
-                <span className={styles.keyLabel}>
-                  {isExit ? "Exit drone mode" : "Activate drone mode"}
-                </span>
-              </div>
-            )}
-          </div>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+    <ActionPromptCard
+      visible={show}
+      promptKey={task?.id ?? "drone-prompt"}
+      kicker="Recon Task"
+      title={title}
+      detail={detail}
+      isTouch={isTouch}
+      keys={[
+        {
+          id: task?.id ?? "drone-key-v",
+          label: "V",
+          actionLabel: keyActionLabel,
+          buttonLabel: actionText,
+          onPress: isTouch ? cycleMode : undefined,
+        },
+      ]}
+    />
   );
 }

@@ -15,12 +15,14 @@ import {
   FIRST_CONTACT_RECON_IDS,
   FIRST_CONTACT_ENGAGEMENT_IDS,
   FIRST_CONTACT_DEBRIEF_IDS,
+  FIRST_CONTACT_OUTRO_IDS,
 } from "./ids";
 import {
   briefingCutscene,
   commandWarningCutscene,
   coordinatesConfirmedCutscene,
   enemyApproachCutscene,
+  extractionCutscene,
   firstContactCutscenes,
   missionCompleteCutscene,
 } from "./cutscenes";
@@ -72,6 +74,7 @@ export const firstContactSteps = createStepRegistry([
   acknowledgeContactQte,
   commandWarningCutscene,
   missionCompleteCutscene,
+  extractionCutscene,
 ]);
 
 export const firstContactFlow = createMissionSequence({
@@ -121,6 +124,11 @@ export const firstContactFlow = createMissionSequence({
       firstContactSteps.get(FIRST_CONTACT_DEBRIEF_IDS.complete),
       autoNext(),
     ),
+    [FIRST_CONTACT_OUTRO_IDS.extraction]: node(
+      "outro",
+      firstContactSteps.get(FIRST_CONTACT_OUTRO_IDS.extraction),
+      autoNext(),
+    ),
   },
 });
 
@@ -148,12 +156,16 @@ for (const cutscene of firstContactCutscenes) {
 const debriefStepIds = new Set(
   firstContactFlow.getByBeat("debrief").map((entry) => entry.step.id),
 );
+const outroStepIds = new Set(
+  firstContactFlow.getByBeat("outro").map((entry) => entry.step.id),
+);
+const endStepIds = new Set([...debriefStepIds, ...outroStepIds]);
 
 export const flow: FlowScript = {
   id: FIRST_CONTACT_FLOW_IDS.flow,
   steps: firstContactFlow
     .getSteps()
-    .filter((step) => !debriefStepIds.has(step.id)),
+    .filter((step) => !endStepIds.has(step.id)),
 };
 
 export const debrief: FlowScript = {
@@ -163,8 +175,16 @@ export const debrief: FlowScript = {
     .filter((step) => debriefStepIds.has(step.id)),
 };
 
+export const outro: FlowScript = {
+  id: `${FIRST_CONTACT_FLOW_IDS.flow}-outro`,
+  steps: firstContactFlow
+    .getSteps()
+    .filter((step) => outroStepIds.has(step.id)),
+};
+
 export const firstContactBundle: GameMissionBundle = {
   mission: firstContact,
   flow,
   debrief,
+  outro,
 };

@@ -9,6 +9,9 @@ export type GameMissionEntry = {
   mission: Mission;
   flow?: FlowScript;
   debrief?: FlowScript;
+  /** End-of-mission cinematic played on success; missions with an outro
+   *  auto-advance to the next mission once it finishes. */
+  outro?: FlowScript;
   tutorial?: boolean;
 };
 
@@ -16,6 +19,7 @@ export type GameMissionBundle = {
   mission: MissionInput;
   flow?: FlowScript;
   debrief?: FlowScript;
+  outro?: FlowScript;
   tutorial?: boolean;
 };
 
@@ -47,6 +51,10 @@ export function getMissionFlow(id: string): FlowScript | undefined {
 
 export function getMissionDebrief(id: string): FlowScript | undefined {
   return missionRegistry.get(id)?.debrief;
+}
+
+export function getMissionOutro(id: string): FlowScript | undefined {
+  return missionRegistry.get(id)?.outro;
 }
 
 export function tutorialMissionId(): string {

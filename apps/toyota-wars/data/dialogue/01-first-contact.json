@@ -45,6 +45,14 @@
     "fc_post_battle_03": {
       "speakerId": "idris-kalen",
       "text": "Sector is clear for now, but this wasn't an isolated patrol. Stay sharp—we're moving out."
+    },
+    "fc_extraction_01": {
+      "speakerId": "idris-kalen",
+      "text": "Our comms are compromised — the enemy is tracking our transmissions. Fall back to the checkpoint."
+    },
+    "fc_extraction_02": {
+      "speakerId": "idris-kalen",
+      "text": "Two friendly tanks are holding at the base. Regroup with them and prepare for contact."
     }
   }
 }

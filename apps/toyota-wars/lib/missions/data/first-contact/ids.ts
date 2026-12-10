@@ -22,6 +22,10 @@ export const FIRST_CONTACT_DEBRIEF_IDS = {
   complete: "first-contact-complete",
 } as const;
 
+export const FIRST_CONTACT_OUTRO_IDS = {
+  extraction: "first-contact-extraction",
+} as const;
+
 export const FIRST_CONTACT_OBJECTIVE_IDS = {
   clearScouts: "clear-scouts",
 } as const;

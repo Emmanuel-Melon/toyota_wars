@@ -21,6 +21,7 @@ import type { FlowSnapshot } from "@/lib/mission-flow/mission-flow.types";
 import {
   getMissionDebrief,
   getMissionFlow,
+  getMissionOutro,
 } from "@/lib/missions/missions.registry";
 import { transmitRadio } from "@/lib/radio/radio.store";
 import { enemyMovementTransmission } from "@/feature/radio/radio-copy";
@@ -72,6 +73,7 @@ function MissionFlowBridge({ runner }: { runner: MissionFlowRunner }) {
   const missionId = mission?.id ?? null;
   const startedMissionId = useRef<string | null>(missionId);
   const startedDebriefFor = useRef<string | null>(null);
+  const startedFinishFor = useRef<string | null>(null);
 
   useEffect(() => {
     if (!missionId) {
@@ -96,10 +98,14 @@ function MissionFlowBridge({ runner }: { runner: MissionFlowRunner }) {
     runner.start(script);
   }, [combatApi, missionId, runner, status]);
 
+  // Mission-success end scene: play the debrief (unless the mid-mission
+  // trigger already ran it) followed by the mission's outro, if any. Missions
+  // with an outro auto-advance to the next mission once it finishes.
   useEffect(() => {
     if (status !== "success" && status !== "failed") {
       if (status === "idle" || status === "briefing") {
         startedDebriefFor.current = null;
+        startedFinishFor.current = null;
       }
       return;
     }
@@ -109,20 +115,30 @@ function MissionFlowBridge({ runner }: { runner: MissionFlowRunner }) {
 
     if (status === "failed") {
       startedDebriefFor.current = null;
+      startedFinishFor.current = null;
       runner.reset();
       return;
     }
 
-    if (!missionId || startedDebriefFor.current === missionId) return;
+    if (!missionId || startedFinishFor.current === missionId) return;
+
+    const snapshot = runner.getSnapshot();
+    if (snapshot.debrief === "active") return;
 
     const debrief = getMissionDebrief(missionId);
-    if (!debrief || debrief.steps.length === 0) {
-      if (runner.getSnapshot().phase !== "gameplay") runner.reset();
+    const outro = getMissionOutro(missionId);
+    const steps = [
+      ...(snapshot.debrief === "done" ? [] : (debrief?.steps ?? [])),
+      ...(outro?.steps ?? []),
+    ];
+
+    if (steps.length === 0) {
+      if (snapshot.phase !== "gameplay") runner.reset();
       return;
     }
 
-    startedDebriefFor.current = missionId;
-    runner.startDebrief(debrief);
+    startedFinishFor.current = missionId;
+    runner.startDebrief({ id: `${missionId}-end`, steps });
   }, [combatApi, missionId, runner, status]);
 
   // Post-combat debrief: once the scouts are wiped while the mission is still

@@ -9,6 +9,8 @@ import type {
 } from "../mission-flow/mission-flow.types";
 import type { CameraShotSpec } from "../mission-flow/camera/camera.types";
 import type { QteOutcome } from "../mission-flow/mission-flow.types";
+import type { VehiclePalette } from "../palettes";
+import type { VehicleModelId } from "../vehicles/vehicle.types";
 
 export type DialogueLine = FlowDialogueLine;
 
@@ -22,6 +24,14 @@ export type FlowCutsceneActor = {
   from: FlowActorAnchor;
   to: FlowActorAnchor;
   palette: FlowActorPalette;
+  /** Facing override in radians. Defaults to the from→to movement direction;
+   *  set it for parked actors (e.g. vehicles) whose anchors coincide. */
+  heading?: number;
+  /** When set, the actor renders as a vehicle instead of a soldier. */
+  vehicle?: {
+    model: VehicleModelId;
+    palette?: VehiclePalette;
+  };
 };
 
 export type FlowCutsceneStep = FlowStepBase & {
@@ -48,7 +58,12 @@ export interface CutsceneSpec {
 }
 
 /** Narrative grouping for organizing mission steps (distinct from runtime FlowPhase) */
-export type MissionBeat = "briefing" | "recon" | "engagement" | "debrief";
+export type MissionBeat =
+  | "briefing"
+  | "recon"
+  | "engagement"
+  | "debrief"
+  | "outro";
 
 export type FlowTransition =
   | { type: "auto"; nextStepId?: string }
