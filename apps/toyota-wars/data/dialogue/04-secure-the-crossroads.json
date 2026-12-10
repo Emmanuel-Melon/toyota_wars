@@ -1,0 +1,67 @@
+{
+  "missionId": "secure-the-crossroads",
+  "speakers": {
+    "idris-kalen": "CPT. IDRIS KALEN",
+    "tariq-gathel": "LT. TARIQ GATHEL",
+    "musa-terek": "SGT. MUSA TEREK",
+    "salma-obeid": "CAPT. SALMA OBEID"
+  },
+  "lines": {
+    "sc_brief_01": {
+      "speakerId": "idris-kalen",
+      "text": "An enemy detachment took the crossroads north of Rabak Crossing overnight. Every road south runs through that junction. We take it back today."
+    },
+    "sc_brief_02": {
+      "speakerId": "idris-kalen",
+      "text": "The Guard section will make the assault, and you'll command them. Send them up the road, and keep their flank covered. Don't let them go in alone."
+    },
+    "sc_order_prompt": {
+      "speakerId": "musa-terek",
+      "text": "Open Battlefield Command, Lieutenant. Order the Guard section up the road to the junction, and we'll follow them in."
+    },
+    "sc_advance_01": {
+      "speakerId": "salma-obeid",
+      "text": "Watchtower to Jackal One. Three light vehicles on the junction, spread between the west tower, the depot, and the road. They're guarding something."
+    },
+    "sc_contact_01": {
+      "speakerId": "tariq-gathel",
+      "text": "Guard section is engaging. Stay on their flank and watch the tower."
+    },
+    "sc_captured_01": {
+      "speakerId": "idris-kalen",
+      "text": "The junction is ours. Now hold it. Watchtower reports a counterattack moving in from the north."
+    },
+    "sc_captured_02": {
+      "speakerId": "salma-obeid",
+      "text": "Contacts closing from the northeast along the old trade track. They'll be on you within the minute."
+    },
+    "sc_captured_03": {
+      "speakerId": "musa-terek",
+      "text": "Dig in, Lieutenant. Keep the Guard section between us and that track, and cover their flank."
+    },
+    "sc_post_01": {
+      "speakerId": "tariq-gathel",
+      "text": "Junction held. Sergeant, take a look inside that depot."
+    },
+    "sc_post_02": {
+      "speakerId": "musa-terek",
+      "text": "Fuel, ammunition, spare parts, all stacked and labeled. Foreign stencils on every crate. Sir, this was stocked weeks ago."
+    },
+    "sc_post_03": {
+      "speakerId": "idris-kalen",
+      "text": "Weeks of preparation. They were here long before the first shot. We aren't answering a border skirmish, Lieutenant. We're late to a plan."
+    },
+    "sc_post_04": {
+      "speakerId": "salma-obeid",
+      "text": "The manifests show this depot was a transfer point. The stock was moving east, toward Wadi Kalen."
+    },
+    "sc_extraction_01": {
+      "speakerId": "idris-kalen",
+      "text": "Secure the depot and bring in everything you can carry. Intelligence wants every crate and every manifest."
+    },
+    "sc_extraction_02": {
+      "speakerId": "idris-kalen",
+      "text": "If they stocked this junction, they're moving more through Wadi Kalen. Resupply and rest. We go after it next."
+    }
+  }
+}

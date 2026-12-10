@@ -58,7 +58,12 @@ export interface FlowQteStep extends FlowStepBase {
   qte: QteSpec; // replaces { prompt, detail, keys, labels, durationMs }
 }
 
-export type FlowTaskKind = "drone-recon-confirm" | "exit-drone";
+export type FlowTaskKind =
+  | "drone-recon-confirm"
+  | "exit-drone"
+  | "reach-zone"
+  | "capture-zone"
+  | "hold-zone";
 
 export type FlowTaskStep = {
   type: "task";
@@ -71,6 +76,8 @@ export type FlowTaskStep = {
     kind: FlowTaskKind;
     target?: { x: number; z: number };
     radius?: number;
+    /** hold-zone: how long the zone must be held. */
+    seconds?: number;
   };
 };
 

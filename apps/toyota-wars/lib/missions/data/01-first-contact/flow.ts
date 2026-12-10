@@ -1,3 +1,4 @@
+// apps/toyota-wars/lib/missions/data/01-first-contact/flow.ts
 import { createMissionSequence } from "@/lib/cutscenes/flow-registry";
 import {
   autoNext,

@@ -1,4 +1,4 @@
-// apps/toyota-wars/lib/missions/data/stop-the-convoy/ids.ts
+// apps/toyota-wars/lib/missions/data/06-stop-the-convoy/ids.ts
 export const STOP_THE_CONVOY_MISSION_ID = "stop-the-convoy";
 
 export const CONVOY_SQUAD_IDS = {

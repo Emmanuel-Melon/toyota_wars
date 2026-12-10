@@ -1,4 +1,4 @@
-// apps/toyota-wars/lib/missions/data/vip-escort/ids.ts
+// apps/toyota-wars/lib/missions/data/05-vip-escort/ids.ts
 export const VIP_ESCORT_MISSION_ID = "vip-escort";
 
 export const VIP_ESCORT_SQUAD_IDS = {

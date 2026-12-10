@@ -21,7 +21,7 @@ import { rosterUnitId } from "@/lib/squad/squad.roster";
 import {
   ARTILLERY_SQUAD_ID,
   HOLD_THE_LINE_MISSION_ID,
-} from "@/lib/missions/data/hold-the-line/ids";
+} from "@/lib/missions/data/02-hold-the-line/ids";
 import { useGameFrame } from "@/render-loop";
 
 const SHOTS = [

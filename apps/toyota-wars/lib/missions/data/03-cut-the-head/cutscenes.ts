@@ -1,4 +1,3 @@
-// apps/toyota-wars/lib/missions/data/first-contact/cutscenes.ts
 import { createCutscene } from "@/lib/cutscenes/createCutscene";
 import {
   rel,
@@ -6,33 +5,25 @@ import {
   atWorld,
   type CameraShotSpec,
 } from "@/lib/mission-flow/camera/camera.types";
-import dialogueData from "@/data/dialogue/01-first-contact.json";
+import dialogueData from "@/data/dialogue/03-cut-the-head.json";
 import {
-  FIRST_CONTACT_RECON_IDS,
-  FIRST_CONTACT_ENGAGEMENT_IDS,
-  FIRST_CONTACT_DEBRIEF_IDS,
-  FIRST_CONTACT_OUTRO_IDS,
+  CUT_THE_HEAD_RECON_IDS,
+  CUT_THE_HEAD_ENGAGEMENT_IDS,
+  CUT_THE_HEAD_DEBRIEF_IDS,
+  CUT_THE_HEAD_OUTRO_IDS,
 } from "./ids";
 import { createDialogueResolver } from "@/lib/cutscenes/dialogue";
-import {
-  createStandbySquad,
-  relativeActor,
-} from "@/lib/cutscenes/actors";
+import { createStandbySquad, relativeActor } from "@/lib/cutscenes/actors";
 import { ALLY_PALETTES } from "@/lib/palettes";
 import type { FlowCutsceneActor } from "@/lib/cutscenes/cutscene.types";
 
 const line = createDialogueResolver({
-  missionKey: "first-contact",
+  missionKey: "cut-the-head",
   data: dialogueData,
-  audioDir: "/audio/dialog/f01-first-contact",
+  audioDir: "/audio/dialog/f03-cut-the-head",
 });
 
 const standbyActors = createStandbySquad();
-
-/* ============================================================================
-- Recon & Briefing
-- Initial mission setup, drone deployment prompt, and target confirmation.
-- ========================================================================== */
 
 const chaseCamFrom = {
   position: rel(0, -9, 5.5),
@@ -40,18 +31,27 @@ const chaseCamFrom = {
   fov: 58,
 } as const;
 
+/* ============================================================================
+- Recon & Briefing
+- Watchtower's trace points at one command vehicle. Drone marks the target.
+- ========================================================================== */
+
 const briefingShot: CameraShotSpec = {
   from: chaseCamFrom,
   to: { position: rel(-14, -16, 9), target: onPlayer(2.2), fov: 48 },
 };
 
 export const briefingCutscene = createCutscene({
-  id: FIRST_CONTACT_RECON_IDS.briefing,
+  id: CUT_THE_HEAD_RECON_IDS.briefing,
   title: "MISSION BRIEFING",
   durationMs: 4200,
   shot: briefingShot,
   actors: standbyActors,
-  dialogue: [line("fc_brief_01", 6200), line("fc_drone_prompt", 4200)],
+  dialogue: [
+    line("ch_brief_01", 6200),
+    line("ch_brief_02", 6200),
+    line("ch_drone_prompt", 6200),
+  ],
 });
 
 const confirmationShot: CameraShotSpec = {
@@ -59,57 +59,68 @@ const confirmationShot: CameraShotSpec = {
   to: { position: rel(10, -14, 8), target: onPlayer(2.2), fov: 48 },
 };
 
-export const coordinatesConfirmedCutscene = createCutscene({
-  id: FIRST_CONTACT_RECON_IDS.confirmation,
-  title: "COORDINATES RECEIVED",
+export const targetConfirmedCutscene = createCutscene({
+  id: CUT_THE_HEAD_RECON_IDS.confirmation,
+  title: "COMMAND VEHICLE MARKED",
   durationMs: 4200,
   shot: confirmationShot,
   actors: standbyActors,
   dialogue: [
-    line("fc_scout_spotted", 4200),
-    line("fc_scout_confirmed", 4200),
-    line("fc_coordinates_received", 4200),
+    line("ch_leader_spotted", 4200),
+    line("ch_target_confirmed", 6200),
   ],
 });
 
 /* ============================================================================
-- Hostile Contact & Engagement
-- Enemy approach from the eastern ridge and final call to engage.
+- Warband Advance & Engagement
+- The warband moves on the player; command orders the strike on the heavy.
 - ========================================================================== */
 
-const enemyApproachActors = [
+const warbandAdvanceActors = [
   relativeActor(
-    "enemy-approach-1",
+    "warband-advance-1",
     "enemy",
-    { side: -24, forward: -210 },
-    { side: -18, forward: -120 },
+    { side: -50, forward: -230 },
+    { side: -40, forward: -130 },
   ),
   relativeActor(
-    "enemy-approach-2",
+    "warband-advance-2",
     "enemy",
-    { side: 0, forward: -240 },
-    { side: 0, forward: -140 },
+    { side: -24, forward: -250 },
+    { side: -20, forward: -145 },
   ),
   relativeActor(
-    "enemy-approach-3",
+    "warband-advance-3",
     "enemy",
-    { side: 24, forward: -210 },
-    { side: 18, forward: -120 },
+    { side: 0, forward: -270 },
+    { side: 0, forward: -160 },
+  ),
+  relativeActor(
+    "warband-advance-4",
+    "enemy",
+    { side: 24, forward: -250 },
+    { side: 20, forward: -145 },
+  ),
+  relativeActor(
+    "warband-advance-5",
+    "enemy",
+    { side: 50, forward: -230 },
+    { side: 40, forward: -130 },
   ),
 ];
 
-const enemyApproachShot: CameraShotSpec = {
+const warbandAdvanceShot: CameraShotSpec = {
   from: chaseCamFrom,
-  to: { position: rel(18, -28, 11), target: rel(0, -120, 3), fov: 50 },
+  to: { position: rel(20, -30, 12), target: rel(0, -140, 3), fov: 52 },
 };
 
-export const enemyApproachCutscene = createCutscene({
-  id: FIRST_CONTACT_ENGAGEMENT_IDS.enemyApproach,
-  title: "HOSTILE MOVEMENT",
+export const warbandAdvanceCutscene = createCutscene({
+  id: CUT_THE_HEAD_ENGAGEMENT_IDS.warbandAdvance,
+  title: "WARBAND ADVANCING",
   durationMs: 5200,
-  shot: enemyApproachShot,
-  actors: enemyApproachActors,
-  dialogue: [line("fc_enemy_approach", 5200)],
+  shot: warbandAdvanceShot,
+  actors: warbandAdvanceActors,
+  dialogue: [line("ch_warband_advance", 4400)],
 });
 
 const commandWarningShot: CameraShotSpec = {
@@ -118,16 +129,17 @@ const commandWarningShot: CameraShotSpec = {
 };
 
 export const commandWarningCutscene = createCutscene({
-  id: FIRST_CONTACT_ENGAGEMENT_IDS.commandWarning,
+  id: CUT_THE_HEAD_ENGAGEMENT_IDS.commandWarning,
   title: "ENGAGE",
-  durationMs: 3200,
+  durationMs: 3600,
   shot: commandWarningShot,
   actors: standbyActors,
+  dialogue: [line("ch_engage_01", 5400)],
 });
 
 /* ============================================================================
 - Mission Completion
-- Post-combat debrief covering how the enemy detected the squad.
+- Post-combat debrief: the jamming drops and a relay burst is intercepted.
 - ========================================================================== */
 
 const missionCompleteShot: CameraShotSpec = {
@@ -136,42 +148,39 @@ const missionCompleteShot: CameraShotSpec = {
 };
 
 export const missionCompleteCutscene = createCutscene({
-  id: FIRST_CONTACT_DEBRIEF_IDS.complete,
-  title: "SECTOR SECURED",
-  caption: "Hostile patrol neutralized. Debriefing contact signature.",
+  id: CUT_THE_HEAD_DEBRIEF_IDS.complete,
+  title: "COMMAND SEVERED",
+  caption: "Enemy commander destroyed. Intercepting relay burst.",
   durationMs: 4200,
   shot: missionCompleteShot,
   actors: standbyActors,
   dialogue: [
-    line("fc_post_battle_01", 4400),
-    line("fc_post_battle_02", 6200),
-    line("fc_post_battle_03", 5200),
+    line("ch_post_01", 5200),
+    line("ch_post_02", 8200),
+    line("ch_post_03", 6200),
   ],
 });
 
 /* ============================================================================
 - Extraction & Handoff
-- Player returns to the checkpoint; two friendly tanks wait at the base while
-- comms are reported compromised. Plays on mission success, then the campaign
-- advances to the next mission.
+- Player regroups at the rally point; the next target is pointed out.
+- Plays on mission success, then the campaign advances.
 - ========================================================================== */
 
-// Parked south of the checkpoint structure (28,235), facing the approaching
-// player (-z). World anchors keep the shot framed on the base regardless of
-// where inside the return zone the player stopped.
+// Parked at the rally point (0, 240), facing the returning player (-z).
 const extractionVehicles: FlowCutsceneActor[] = [
   {
     id: "extraction-vehicle-west",
-    from: { at: "world", position: [12, 0, 222] },
-    to: { at: "world", position: [12, 0, 222] },
+    from: { at: "world", position: [-16, 0, 228] },
+    to: { at: "world", position: [-16, 0, 228] },
     palette: "ally",
     heading: Math.PI,
     vehicle: { model: "land-cruiser", palette: ALLY_PALETTES.tan },
   },
   {
     id: "extraction-vehicle-east",
-    from: { at: "world", position: [44, 0, 222] },
-    to: { at: "world", position: [44, 0, 222] },
+    from: { at: "world", position: [16, 0, 228] },
+    to: { at: "world", position: [16, 0, 228] },
     palette: "ally",
     heading: Math.PI,
     vehicle: { model: "land-cruiser", palette: ALLY_PALETTES.terracotta },
@@ -181,27 +190,30 @@ const extractionVehicles: FlowCutsceneActor[] = [
 const extractionShot: CameraShotSpec = {
   from: chaseCamFrom,
   to: {
-    position: atWorld([50, 14, 280]),
-    target: atWorld([28, 2, 230]),
+    position: atWorld([34, 14, 288]),
+    target: atWorld([0, 2, 232]),
     fov: 50,
   },
 };
 
 export const extractionCutscene = createCutscene({
-  id: FIRST_CONTACT_OUTRO_IDS.extraction,
-  title: "CHECKPOINT",
+  id: CUT_THE_HEAD_OUTRO_IDS.extraction,
+  title: "RALLY POINT",
   durationMs: 4200,
   shot: extractionShot,
   actors: extractionVehicles,
-  dialogue: [line("fc_extraction_01", 4600), line("fc_extraction_02", 4200)],
+  dialogue: [
+    line("ch_extraction_01", 5200),
+    line("ch_extraction_02", 6200),
+  ],
 });
 
 /** Canonical cutscene registration list. Add new cutscenes here so the flow
  * registry can assert they are sequenced. */
-export const firstContactCutscenes = [
+export const cutTheHeadCutscenes = [
   briefingCutscene,
-  coordinatesConfirmedCutscene,
-  enemyApproachCutscene,
+  targetConfirmedCutscene,
+  warbandAdvanceCutscene,
   commandWarningCutscene,
   missionCompleteCutscene,
   extractionCutscene,

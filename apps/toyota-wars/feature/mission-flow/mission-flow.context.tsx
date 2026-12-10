@@ -28,7 +28,7 @@ import { enemyMovementTransmission } from "@/feature/radio/radio-copy";
 import {
   FIRST_CONTACT_ENGAGEMENT_IDS,
   FIRST_CONTACT_OBJECTIVE_IDS,
-} from "@/lib/missions/data/first-contact/ids";
+} from "@/lib/missions/data/01-first-contact/ids";
 import { MissionFlowRunner } from "./mission-flow.store";
 
 const MissionFlowContext = createContext<MissionFlowRunner | null>(null);

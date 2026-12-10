@@ -19,7 +19,7 @@ Most of the skeleton is in place — this is mostly wiring, not new systems.
 
 ### Flow script
 
-`lib/missions/data/first-contact/mission.ts` already defines the beats:
+`lib/missions/data/01-first-contact/mission.ts` already defines the beats:
 
 - `briefingCutscene` — includes `fc_drone_prompt` dialogue.
 - Task step `first-contact-recon` (`kind: "drone-recon-confirm"`,
@@ -158,7 +158,7 @@ transmission. To get actual radio chatter when enemies start moving:
 | File | Change |
 |---|---|
 | `lib/mission-flow/mission-flow.types.ts` | add `"exit-drone"` task kind |
-| `lib/missions/data/first-contact/mission.ts` | insert exit-drone step; adjust hints |
+| `lib/missions/data/01-first-contact/mission.ts` | insert exit-drone step; adjust hints |
 | `feature/mission-flow/mission-flow.context.tsx` | (optional) step-enter hook for radio |
 | `feature/mission-flow/mission-flow.store.ts` | (optional) `onStepEnter` hook if needed |
 | `feature/camera/components/drone-roam-controller.tsx` | persist marks; maybe force-exit on mark |

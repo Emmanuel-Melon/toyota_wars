@@ -1,0 +1,31 @@
+{
+  "id": "counterattack",
+  "team": "enemy",
+  "units": [
+    { "template": "medium" },
+    { "template": "medium" },
+    { "template": "light" },
+    { "template": "light" }
+  ],
+  "spawnPoints": [
+    { "x": 260, "z": -520 },
+    { "x": 300, "z": -540 },
+    { "x": 220, "z": -540 },
+    { "x": 340, "z": -510 }
+  ],
+  "trigger": {
+    "type": "objectiveComplete",
+    "objectiveId": "take-crossroads",
+    "delayMs": 15000
+  },
+  "personality": { "aggression": 0.7, "caution": 0.3 },
+  "initialOrder": "attack",
+  "onSpawned": [
+    {
+      "type": "notice",
+      "title": "COUNTERATTACK INBOUND",
+      "detail": "{count} HOSTILES"
+    }
+  ],
+  "onDestroyed": []
+}

@@ -1,4 +1,4 @@
-// apps/toyota-wars/lib/missions/data/first-contact/ids.ts
+// apps/toyota-wars/lib/missions/data/01-first-contact/ids.ts
 export const FIRST_CONTACT_FLOW_IDS = {
   flow: "first-contact-intro",
   patrolOpening: "first-contact-briefing",
