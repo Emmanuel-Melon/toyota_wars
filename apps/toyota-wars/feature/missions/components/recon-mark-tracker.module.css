@@ -1,0 +1,51 @@
+.tracker {
+  position: absolute;
+  left: 50%;
+  top: 250px;
+  z-index: 16;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border: 1px solid rgb(var(--ui-primary-rgb) / 0.35);
+  background: rgb(0 0 0 / 0.45);
+  color: rgb(var(--ui-text-rgb) / 0.96);
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.8);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.label {
+  color: rgb(var(--ui-primary-rgb) / 0.96);
+}
+
+.arrowWrap {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.arrow {
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-bottom: 10px solid rgb(var(--ui-primary-rgb) / 0.96);
+  filter: drop-shadow(0 0 4px rgb(0 0 0 / 0.8));
+  transform-origin: 50% 60%;
+}
+
+@media (max-width: 920px), (pointer: coarse) {
+  .tracker {
+    top: 56px;
+    font-size: 10px;
+  }
+}

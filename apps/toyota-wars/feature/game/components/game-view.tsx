@@ -17,6 +17,7 @@ import { MissionLaunchBridge } from "@/feature/game/components/mission-launch-br
 import { MissionObjectiveOverlay } from "@/feature/missions/components/mission-objective-overlay";
 import { MissionObjectiveAnnounce } from "@/feature/missions/components/mission-objective-announce";
 import { DroneReconPrompt } from "@/feature/missions/components/drone-recon-prompt";
+import { ReconMarkTracker } from "@/feature/missions/components/recon-mark-tracker";
 import { useGameScreen } from "@/feature/game/hooks/use-game-screen";
 import { useGameShortcuts } from "@/feature/game/hooks/use-game-shortcuts";
 import { useTutorialSquadGates } from "@/store/tutorial/tutorial-gates-selectors";
@@ -199,6 +200,7 @@ export function GameView({
       />
       <MissionObjectiveOverlay hidden={screen.kind !== "playing"} />
       <DroneReconPrompt hidden={screen.kind !== "playing"} />
+      <ReconMarkTracker hidden={screen.kind !== "playing"} />
       <RadioBridge
         active={radioActive}
         round={game.round}

@@ -6,6 +6,7 @@ import { usePlayerBody } from "@/store/player/player-selectors";
 import {
   useCombatHealth,
   useCombatRadarOnline,
+  useReconMarks,
 } from "@/store/combat/combat-selectors";
 import { useAllyTargets, useEnemies } from "@/store/targets/targets-selectors";
 import { useMission } from "@/store/missions/mission-selectors";
@@ -23,6 +24,7 @@ export function useMinimapState() {
   const { health } = useCombatHealth();
   const radarOnline = useCombatRadarOnline();
   const { activeObjective, objectives } = useMission();
+  const reconMarks = useReconMarks();
 
   const stateRef = useRef<MinimapState>({
     objective: activeObjective,
@@ -32,6 +34,7 @@ export function useMinimapState() {
     enemiesVisible: radarOnline,
     health,
     arena,
+    reconMarks,
   });
   stateRef.current = {
     objective: activeObjective,
@@ -41,6 +44,7 @@ export function useMinimapState() {
     enemiesVisible: radarOnline,
     health,
     arena,
+    reconMarks,
   };
 
   return { stateRef, activeObjective, objectives };

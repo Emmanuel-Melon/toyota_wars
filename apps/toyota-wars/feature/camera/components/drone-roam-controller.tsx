@@ -47,6 +47,7 @@ import { DRONE_ROAM_CONFIG, DRONE_SIGNAL_CONFIG } from "../camera.config";
 import { isRoamMode } from "../camera.types";
 import { resolveDroneCommand, type DroneCommandIntent } from "../drone-command";
 import { useDroneRoam } from "../drone-roam.context";
+import { useDroneFlightSound } from "@/feature/audio/use-drone-flight-sound";
 
 const hasAny = (pressed: ReadonlySet<string>, keys: readonly string[]) =>
   keys.some((key) => pressed.has(key));
@@ -116,6 +117,7 @@ export function DroneRoamController() {
   const pressed = useRef(new Set<string>());
   const modeRef = useRef(mode);
   const jamUpdateRef = useRef(0);
+  useDroneFlightSound();
 
   useEffect(() => {
     return () => {
@@ -198,6 +200,7 @@ export function DroneRoamController() {
           }
         }
 
+        addReconMark(resolved.point);
         transmitRadio(droneMarkTransmission(resolved.point));
         return;
       }

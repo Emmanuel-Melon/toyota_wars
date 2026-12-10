@@ -371,11 +371,10 @@ export function createCombatStore() {
       },
       clearAllyMoveOrder: () => set({ allyMoveOrder: null }),
       addReconMark: (point) =>
-        set((state) => ({
+        set(() => ({
           reconMarks: [
-            ...state.reconMarks,
             {
-              id: `recon-mark-${state.reconMarks.length + 1}-${Math.round(point.x)}-${Math.round(point.z)}`,
+              id: "R1",
               x: point.x,
               z: point.z,
             },
