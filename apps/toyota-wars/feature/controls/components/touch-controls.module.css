@@ -91,6 +91,11 @@
   border-color: rgb(var(--ui-primary-rgb));
 }
 
+.textButton:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .fire {
   width: 80px;
   height: 80px;

@@ -80,6 +80,8 @@ export type PlayerStoreState = {
   playerAmmo: RefObject<number>;
   reserveAmmo: RefObject<number>;
   reloadRemainingRef: RefObject<number>;
+  reloadTotalRef: RefObject<number>;
+  reloadMovedRef: RefObject<number>;
   heatRef: RefObject<number>;
   overheatedRef: RefObject<boolean>;
   reloading: boolean;
@@ -253,6 +255,8 @@ export function createPlayerStore({
     current: PLAYER_RESERVE_AMMO,
   };
   const reloadRemainingRef: RefObject<number> = { current: 0 };
+  const reloadTotalRef: RefObject<number> = { current: 0 };
+  const reloadMovedRef: RefObject<number> = { current: 0 };
   const heatRef: RefObject<number> = { current: 0 };
   const overheatedRef: RefObject<boolean> = { current: false };
 
@@ -295,6 +299,8 @@ export function createPlayerStore({
       playerAmmo,
       reserveAmmo,
       reloadRemainingRef,
+      reloadTotalRef,
+      reloadMovedRef,
       heatRef,
       overheatedRef,
       reloading: false,
@@ -364,6 +370,11 @@ export function createPlayerStore({
         if (playerAmmo.current >= PLAYER_MAG_SIZE) return false;
         if (reserveAmmo.current <= 0) return false;
         reloadRemainingRef.current = PLAYER_RELOAD_SECONDS;
+        reloadTotalRef.current = Math.min(
+          PLAYER_MAG_SIZE - playerAmmo.current,
+          reserveAmmo.current,
+        );
+        reloadMovedRef.current = 0;
         set({ reloading: true, reloadRemaining: PLAYER_RELOAD_SECONDS });
         return true;
       },
@@ -397,15 +408,26 @@ export function createPlayerStore({
             nextReloadRemaining - Math.max(0, delta),
           );
           reloadRemainingRef.current = nextReloadRemaining;
-          if (nextReloadRemaining <= 0) {
-            const needed = Math.max(0, PLAYER_MAG_SIZE - playerAmmo.current);
-            const moved = Math.min(needed, reserveAmmo.current);
+
+          const progress =
+            1 - nextReloadRemaining / PLAYER_RELOAD_SECONDS;
+          const targetMoved = Math.min(
+            reloadTotalRef.current,
+            Math.floor(progress * reloadTotalRef.current),
+          );
+          const wanted = targetMoved - reloadMovedRef.current;
+          if (wanted > 0) {
+            const moved = Math.min(wanted, reserveAmmo.current);
             if (moved > 0) {
               playerAmmo.current += moved;
               reserveAmmo.current -= moved;
+              reloadMovedRef.current += moved;
               combatApi.getState().setCurrentAmmo(playerAmmo.current);
               combatApi.getState().setReserveAmmo(reserveAmmo.current);
             }
+          }
+
+          if (nextReloadRemaining <= 0) {
             nextReloading = false;
           }
         }
@@ -539,6 +561,8 @@ export function createPlayerStore({
         aimAlignedRef.current = false;
         firingRef.current = false;
         reloadRemainingRef.current = 0;
+        reloadTotalRef.current = 0;
+        reloadMovedRef.current = 0;
         heatRef.current = 0;
         overheatedRef.current = false;
         set({
@@ -554,6 +578,8 @@ export function createPlayerStore({
         playerAmmo.current = PLAYER_MAG_SIZE;
         reserveAmmo.current = PLAYER_RESERVE_AMMO;
         reloadRemainingRef.current = 0;
+        reloadTotalRef.current = 0;
+        reloadMovedRef.current = 0;
         heatRef.current = 0;
         overheatedRef.current = false;
         combatApi.getState().setCurrentAmmo(PLAYER_MAG_SIZE);

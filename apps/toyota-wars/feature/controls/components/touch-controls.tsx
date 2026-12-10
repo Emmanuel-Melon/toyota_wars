@@ -7,10 +7,13 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
+  usePlayerActions,
   usePlayerAim,
   usePlayerFrameRefs,
   usePlayerGates,
+  usePlayerWeaponStatus,
 } from "@/store/player/player-selectors";
+import { useCombatHud } from "@/store/combat/combat-selectors";
 import type { GameState } from "@/feature/game/game.types";
 import { useTutorialDriveGate } from "@/store/tutorial/tutorial-gates-selectors";
 import { TUTORIAL_STEP_COUNT } from "@/feature/game/tutorial/tutorial-steps";
@@ -24,6 +27,9 @@ export function TouchControls({ game }: { game: GameState }) {
   const { playerCommand, aimRef, firingRef } = usePlayerFrameRefs();
   const { aimMode } = usePlayerAim();
   const { playerControlsLocked } = usePlayerGates();
+  const { startReload } = usePlayerActions();
+  const { reloading } = usePlayerWeaponStatus();
+  const { currentAmmo, maxAmmo, reserveAmmo } = useCombatHud();
   const { forwardOnly, reportForward } = useTutorialDriveGate();
 
   const driveRef = useRef<HTMLDivElement>(null);
@@ -212,6 +218,16 @@ export function TouchControls({ game }: { game: GameState }) {
               Continue
             </button>
           )}
+          <button
+            type="button"
+            className={styles.textButton}
+            onClick={startReload}
+            disabled={
+              reloading || currentAmmo >= maxAmmo || reserveAmmo <= 0
+            }
+          >
+            {reloading ? "Reloading" : "Reload"}
+          </button>
           <button
             type="button"
             className={styles.fire}

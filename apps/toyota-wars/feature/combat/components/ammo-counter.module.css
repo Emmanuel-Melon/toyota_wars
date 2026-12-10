@@ -94,7 +94,6 @@
     var(--tip) 0 38%,
     var(--case) 38% 100%
   ); /* copper tip, brass case */
-  transition: clip-path 90ms linear;
 }
 
 @keyframes blink {

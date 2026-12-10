@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { motion } from "framer-motion";
 import styles from "./ammo-counter.module.css";
 
 type AmmoCounterProps = {
@@ -19,9 +20,12 @@ const LOW_THRESHOLD = 0.25;
 const Pip = memo(function Pip({ fill }: { fill: number }) {
   return (
     <span className={styles.pip} aria-hidden="true">
-      <span
+      <motion.span
         className={styles.pipFill}
-        style={{ clipPath: `inset(${(1 - fill) * 100}% 0 0 0)` }}
+        initial={false}
+        animate={{ scaleY: Math.min(1, Math.max(0, fill)) }}
+        transition={{ duration: 0.12, ease: "linear" }}
+        style={{ transformOrigin: "bottom" }}
       />
     </span>
   );
