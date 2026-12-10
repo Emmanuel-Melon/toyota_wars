@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useMissionFlow, useMissionFlowRunner } from "../mission-flow.context";
 
@@ -10,35 +10,13 @@ interface CutsceneCaptionBlockProps {
   caption?: string | null;
 }
 
-const CHAR_INTERVAL_MS = 22;
-
 function CutsceneCaptionBlock({
   title,
   speaker,
   caption,
 }: CutsceneCaptionBlockProps) {
-  const [visibleChars, setVisibleChars] = useState(0);
-  const dialogKey = `${speaker ?? ""}::${caption ?? ""}`;
   const safeCaption = caption ?? "";
-
-  useEffect(() => {
-    setVisibleChars(0);
-    if (!safeCaption) return;
-
-    let current = 0;
-    const timer = window.setInterval(() => {
-      current += 1;
-      setVisibleChars(current);
-      if (current >= safeCaption.length) {
-        window.clearInterval(timer);
-      }
-    }, CHAR_INTERVAL_MS);
-
-    return () => window.clearInterval(timer);
-  }, [dialogKey, safeCaption]);
-
-  const typedCaption = safeCaption.slice(0, visibleChars);
-  const isTyping = visibleChars < safeCaption.length;
+  const dialogKey = `${speaker ?? ""}::${safeCaption}`;
 
   return (
     <div className="absolute bottom-[6%] left-1/2 w-[min(720px,calc(100vw-48px))] -translate-x-1/2 text-center">
@@ -51,28 +29,39 @@ function CutsceneCaptionBlock({
       <AnimatePresence mode="wait">
         <motion.div
           key={dialogKey}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.22, ease: "easeOut" }}
-          className="mt-3 text-[clamp(14px,2vw,20px)] font-bold leading-[1.5] tracking-[0.04em] text-ui-text"
+          initial={{ opacity: 0, y: 8, x: -6 }}
+          animate={{ opacity: 1, y: 0, x: 0 }}
+          exit={{ opacity: 0, y: -6, x: 6 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          className="relative mt-3 inline-block max-w-full overflow-hidden px-1 text-[clamp(14px,2vw,20px)] font-bold leading-[1.5] tracking-[0.04em] text-ui-text"
         >
+          {/* Telemetry scan sweep across each incoming line */}
+          <motion.span
+            aria-hidden="true"
+            initial={{ x: "-100%", opacity: 0.85 }}
+            animate={{ x: "220%", opacity: 0 }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-ui-primary/35 to-transparent"
+          />
+
           {speaker ? (
-            <>
-              <span className="text-ui-primary">{speaker}: </span>
-              <span>{typedCaption}</span>
-            </>
-          ) : (
-            <span>{typedCaption}</span>
-          )}
-          {isTyping ? (
             <motion.span
-              aria-hidden="true"
-              animate={{ opacity: [1, 0, 1] }}
-              transition={{ duration: 0.7, repeat: Infinity, ease: "linear" }}
-              className="ml-0.5 inline-block h-[0.95em] w-[2px] translate-y-[0.1em] bg-ui-primary align-baseline"
-            />
+              initial={{ opacity: 0.4 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.2 }}
+              className="text-ui-primary"
+            >
+              {speaker}:{" "}
+            </motion.span>
           ) : null}
+
+          <motion.span
+            initial={{ opacity: 0.35 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.24, delay: 0.05 }}
+          >
+            {safeCaption}
+          </motion.span>
         </motion.div>
       </AnimatePresence>
     </div>
