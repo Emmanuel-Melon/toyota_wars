@@ -20,7 +20,6 @@ import { TEAM } from "@toyota/missions";
 import { rosterUnitId } from "@/lib/squad/squad.roster";
 import {
   ARTILLERY_SQUAD_ID,
-  EVADE_QTE_ID,
   HOLD_THE_LINE_MISSION_ID,
 } from "@/lib/missions/data/hold-the-line/ids";
 import { useGameFrame } from "@/render-loop";
@@ -34,7 +33,7 @@ const SHOTS = [
 
 export function Mission2OpeningDirector() {
   const mission = useMission();
-  const { phase, qteOutcomes } = useMissionFlow();
+  const { phase } = useMissionFlow();
   const { registry } = useBattle();
   const combatApi = useCombatStoreApi();
   const projectiles = useProjectileSystem();
@@ -79,7 +78,7 @@ export function Mission2OpeningDirector() {
     const forwardX = Math.sin(heading);
     const forwardZ = Math.cos(heading);
     const weapon = WEAPONS.type63;
-    const damageScale = qteOutcomes[EVADE_QTE_ID] === "success" ? 0.05 : 0.15;
+    const damageScale = 0.15;
 
     for (let index = 0; index < SHOTS.length; index += 1) {
       const shot = SHOTS[index];

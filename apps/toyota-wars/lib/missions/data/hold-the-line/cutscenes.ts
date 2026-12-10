@@ -12,11 +12,6 @@ const wideShot: CameraShotSpec = {
   to: { position: rel(-24, -26, 12), target: onPlayer(2.4), fov: 52 },
 };
 
-export const evadeShot: CameraShotSpec = {
-  from: { position: rel(14, -10, 5.5), target: rel(-8, 14, 2), fov: 54 },
-  to: { position: rel(-12, -8, 5), target: onPlayer(2.2), fov: 48 },
-};
-
 export const flankCutscene = createCutscene({
   id: FLANK_CUTSCENE_ID,
   title: "FLANKING FIRE",
@@ -24,3 +19,7 @@ export const flankCutscene = createCutscene({
   durationMs: 3600,
   shot: wideShot,
 });
+
+/** Canonical cutscene registration list. Add new cutscenes here so the flow
+ * registry can assert they are sequenced. */
+export const holdTheLineCutscenes = [flankCutscene] as const;

@@ -1,8 +1,2 @@
-import { loadMissionData } from "../mission-data";
-import type { GameMissionBundle } from "../../missions.registry";
-
-export const stopTheConvoy = loadMissionData("stop-the-convoy");
-
-export const stopTheConvoyBundle: GameMissionBundle = {
-  mission: stopTheConvoy,
-};
+// apps/toyota-wars/lib/missions/data/stop-the-convoy/mission.ts
+export { stopTheConvoy, stopTheConvoyBundle } from "./flow";
