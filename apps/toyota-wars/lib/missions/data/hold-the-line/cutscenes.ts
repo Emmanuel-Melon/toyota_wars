@@ -7,8 +7,13 @@ import {
 } from "@/lib/mission-flow/camera/camera.types";
 import { FLANK_CUTSCENE_ID } from "./ids";
 
+// Opens on the gameplay chase camera, then sweeps out to the flank view.
 const wideShot: CameraShotSpec = {
-  from: { position: rel(-52, -48, 28), target: rel(-72, -112, 2), fov: 58 },
+  from: {
+    position: rel(0, -9, 5.5),
+    target: rel(0, 6, 1.2),
+    fov: 58,
+  },
   to: { position: rel(-24, -26, 12), target: onPlayer(2.4), fov: 52 },
 };
 

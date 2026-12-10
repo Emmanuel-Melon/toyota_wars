@@ -34,8 +34,14 @@ const standbyActors = createStandbySquad();
 - Initial mission setup, drone deployment prompt, and target confirmation.
 - ========================================================================== */
 
+const chaseCamFrom = {
+  position: rel(0, -9, 5.5),
+  target: rel(0, 6, 1.2),
+  fov: 58,
+} as const;
+
 const briefingShot: CameraShotSpec = {
-  from: { position: rel(-42, -32, 20), target: rel(-8, 10, 2), fov: 58 },
+  from: chaseCamFrom,
   to: { position: rel(-14, -16, 9), target: onPlayer(2.2), fov: 48 },
 };
 
@@ -49,7 +55,7 @@ export const briefingCutscene = createCutscene({
 });
 
 const confirmationShot: CameraShotSpec = {
-  from: { position: rel(26, -34, 16), target: rel(0, -120, 4), fov: 56 },
+  from: chaseCamFrom,
   to: { position: rel(10, -14, 8), target: onPlayer(2.2), fov: 48 },
 };
 
@@ -93,7 +99,7 @@ const enemyApproachActors = [
 ];
 
 const enemyApproachShot: CameraShotSpec = {
-  from: { position: rel(34, -70, 24), target: rel(0, -170, 3), fov: 60 },
+  from: chaseCamFrom,
   to: { position: rel(18, -28, 11), target: rel(0, -120, 3), fov: 50 },
 };
 
@@ -107,7 +113,7 @@ export const enemyApproachCutscene = createCutscene({
 });
 
 const commandWarningShot: CameraShotSpec = {
-  from: { position: rel(-20, -24, 10), target: onPlayer(2.2), fov: 52 },
+  from: chaseCamFrom,
   to: { position: rel(-10, -14, 7), target: onPlayer(2.2), fov: 46 },
 };
 
@@ -125,7 +131,7 @@ export const commandWarningCutscene = createCutscene({
 - ========================================================================== */
 
 const missionCompleteShot: CameraShotSpec = {
-  from: { position: rel(-16, -18, 10), target: onPlayer(2.2), fov: 50 },
+  from: chaseCamFrom,
   to: { position: rel(24, -42, 22), target: rel(0, -130, 3), fov: 58 },
 };
 
@@ -173,11 +179,7 @@ const extractionVehicles: FlowCutsceneActor[] = [
 ];
 
 const extractionShot: CameraShotSpec = {
-  from: {
-    position: atWorld([72, 24, 305]),
-    target: atWorld([28, 3, 232]),
-    fov: 55,
-  },
+  from: chaseCamFrom,
   to: {
     position: atWorld([50, 14, 280]),
     target: atWorld([28, 2, 230]),

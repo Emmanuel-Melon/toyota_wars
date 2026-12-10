@@ -14,7 +14,6 @@ export const FIRST_CONTACT_RECON_IDS = {
 
 export const FIRST_CONTACT_ENGAGEMENT_IDS = {
   enemyApproach: "first-contact-enemy-approach",
-  acknowledgeContactQte: "acknowledge-contact",
   commandWarning: "first-contact-command-warning",
 } as const;
 

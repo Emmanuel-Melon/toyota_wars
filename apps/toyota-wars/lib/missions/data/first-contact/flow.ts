@@ -6,7 +6,6 @@ import {
   createStepRegistry,
   node,
   onEvent,
-  onQte,
 } from "@/lib/cutscenes/utils";
 import { loadMissionData } from "../mission-data";
 import type { GameMissionBundle } from "../../missions.registry";
@@ -26,7 +25,6 @@ import {
   firstContactCutscenes,
   missionCompleteCutscene,
 } from "./cutscenes";
-import { acknowledgeContactQte } from "./qtes";
 import type { FlowTaskStep } from "@/lib/mission-flow/mission-flow.types";
 
 export const firstContact = loadMissionData("first-contact");
@@ -71,7 +69,6 @@ export const firstContactSteps = createStepRegistry([
   exitDroneTask,
   coordinatesConfirmedCutscene,
   enemyApproachCutscene,
-  acknowledgeContactQte,
   commandWarningCutscene,
   missionCompleteCutscene,
   extractionCutscene,
@@ -104,15 +101,7 @@ export const firstContactFlow = createMissionSequence({
     [FIRST_CONTACT_ENGAGEMENT_IDS.enemyApproach]: node(
       "engagement",
       firstContactSteps.get(FIRST_CONTACT_ENGAGEMENT_IDS.enemyApproach),
-      autoNext(FIRST_CONTACT_ENGAGEMENT_IDS.acknowledgeContactQte),
-    ),
-    [FIRST_CONTACT_ENGAGEMENT_IDS.acknowledgeContactQte]: node(
-      "engagement",
-      firstContactSteps.get(FIRST_CONTACT_ENGAGEMENT_IDS.acknowledgeContactQte),
-      onQte({
-        success: FIRST_CONTACT_ENGAGEMENT_IDS.commandWarning,
-        failure: FIRST_CONTACT_ENGAGEMENT_IDS.commandWarning,
-      }),
+      autoNext(FIRST_CONTACT_ENGAGEMENT_IDS.commandWarning),
     ),
     [FIRST_CONTACT_ENGAGEMENT_IDS.commandWarning]: node(
       "engagement",
