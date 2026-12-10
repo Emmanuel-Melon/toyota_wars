@@ -1,7 +1,7 @@
 "use client";
 
 import { useGameFrame } from "@/render-loop";
-import { useMissionFlowRunner } from "./mission-flow.context";
+import { useMissionFlowRunner } from "../mission-flow.context";
 
 export function MissionFlowClock() {
   const runner = useMissionFlowRunner();

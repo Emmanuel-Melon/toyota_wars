@@ -10,7 +10,7 @@ import {
 } from "@/store/combat/combat-selectors";
 import { useAllyTargets, useEnemies } from "@/store/targets/targets-selectors";
 import { useMission } from "@/store/missions/mission-selectors";
-import type { MinimapState } from "./types";
+import type { MinimapState } from "./minimap.types";
 
 /**
  * Reads the five contexts the minimap depends on and keeps a per-frame

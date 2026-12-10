@@ -16,7 +16,7 @@ import type { GameState } from "@/feature/game/game.types";
 import { MissionLaunchBridge } from "@/feature/game/components/mission-launch-bridge";
 import { MissionObjectiveOverlay } from "@/feature/missions/components/mission-objective-overlay";
 import { MissionObjectiveAnnounce } from "@/feature/missions/components/mission-objective-announce";
-import { DroneReconPrompt } from "@/feature/missions/components/drone-recon-prompt";
+import { DroneReconPrompt } from "@/feature/drone/components/drone-recon-prompt";
 import { ReconMarkTracker } from "@/feature/missions/components/recon-mark-tracker";
 import { useGameScreen } from "@/feature/game/hooks/use-game-screen";
 import { useGameShortcuts } from "@/feature/game/hooks/use-game-shortcuts";

@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 import type { FlowSnapshot } from "@/lib/mission-flow/mission-flow.types";
-import { CutsceneScreen } from "@/feature/mission-flow/components/cutscene-screen";
-import { QteOverlay } from "@/feature/mission-flow/components/qte-overlay";
+import { CutsceneScreen } from "@/feature/cutscene/cutscene-screen";
+import { QteOverlay } from "@/feature/qte/components/qte-overlay";
 import type { GameState, GameScreen } from "../game.types";
 import { MenuResumeVeil } from "@/feature/menu/components/menu-parts";
 import { PlayingHud } from "./playing-hud";

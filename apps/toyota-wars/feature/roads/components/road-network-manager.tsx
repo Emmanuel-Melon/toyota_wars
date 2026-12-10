@@ -7,6 +7,7 @@ import { perfMetrics } from "@/feature/debug/perf-metrics";
 import * as THREE from "three";
 import type { RoadNetwork } from "@/lib/map/map.network";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
+import type { LocationId } from "@/lib/map/map.world";
 
 interface Props {
   focus: { readonly x: number; readonly z: number };
@@ -72,7 +73,7 @@ export const RoadNetworkManager = memo(function RoadNetworkManager({
   );
 
   const previousChunkKeys = useRef<Set<string>>(new Set());
-  const previousSiteIds = useRef<Set<string>>(new Set());
+  const previousSiteIds = useRef<Set<LocationId>>(new Set());
   useEffect(() => {
     const nextChunkKeys = new Set(view.chunks.map((chunk) => chunk.key));
     const nextSiteIds = new Set(view.sites.map((site) => site.id));

@@ -1,5 +1,5 @@
 import { getMissionUnitPositions } from "@toyota/missions";
-import type { DrawContext } from "../types";
+import type { DrawContext } from "../minimap.types";
 import { ALLY_COLOR, ENEMY_COLOR, TAU } from "../colors";
 
 export function drawUnits({ ctx, state, projection }: DrawContext): void {

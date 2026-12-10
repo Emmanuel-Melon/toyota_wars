@@ -1,4 +1,4 @@
-// apps/toyota-wars/feature/mission-flow/components/flow-camera-controller.tsx
+// apps/toyota-wars/feature/qte/components/flow-camera-controller.tsx
 "use client";
 
 import { useRef } from "react";
@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { useGameFrame } from "@/render-loop";
-import { useMissionFlowRunner } from "../mission-flow.context";
+import { useMissionFlowRunner } from "../../mission-flow/mission-flow.context";
 
 function easeInOut(value: number) {
   return value < 0.5 ? 2 * value * value : 1 - Math.pow(-2 * value + 2, 2) / 2;

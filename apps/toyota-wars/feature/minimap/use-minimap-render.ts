@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, type RefObject } from "react";
-import type { DrawContext, MinimapState } from "./types";
+import type { DrawContext, MinimapState } from "./minimap.types";
 import { createProjection } from "./projection";
 import {
   drawBackground,

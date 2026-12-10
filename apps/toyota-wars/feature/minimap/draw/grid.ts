@@ -1,4 +1,4 @@
-import type { DrawContext } from "../types";
+import type { DrawContext } from "../minimap.types";
 
 export function drawGrid({ ctx, size }: DrawContext): void {
   ctx.strokeStyle = "rgba(247, 237, 218, 0.08)";

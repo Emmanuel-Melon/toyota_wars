@@ -24,7 +24,7 @@ export function DroneRoamSquadDrawer({
         aria-label="Squad controls"
       >
         <span
-          className={`text-xs font-semibold tracking-wider uppercase ${styles.squadTitle}`}
+          className={`text-xs font-semibold tracking-wider ${styles.squadTitle}`}
         >
           SQUAD CONTROLS
         </span>
@@ -44,7 +44,7 @@ export function DroneRoamSquadDrawer({
       aria-label="Squad controls"
     >
       <div
-        className={`flex items-center justify-between border-b px-3 py-2 text-xs font-semibold tracking-wider uppercase ${styles.squadSheetHeader}`}
+        className={`flex items-center justify-between border-b px-3 py-2 text-xs font-semibold tracking-wider ${styles.squadSheetHeader}`}
       >
         <span>SQUAD CONTROLS</span>
         <HudButton className={styles.squadClose} onClick={onClose}>

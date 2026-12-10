@@ -1,4 +1,4 @@
-import type { DrawContext } from "../types";
+import type { DrawContext } from "../minimap.types";
 import { PLAYER_COLOR } from "../colors";
 
 export function drawPlayer({ ctx, state, projection }: DrawContext): void {

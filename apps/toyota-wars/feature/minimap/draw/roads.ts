@@ -1,4 +1,4 @@
-import type { DrawContext } from "../types";
+import type { DrawContext } from "../minimap.types";
 
 export function drawRoads({ ctx, state, projection }: DrawContext): void {
   const { toX, toY, scale } = projection;

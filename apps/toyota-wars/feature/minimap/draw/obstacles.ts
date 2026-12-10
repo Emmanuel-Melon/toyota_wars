@@ -1,4 +1,4 @@
-import type { DrawContext } from "../types";
+import type { DrawContext } from "../minimap.types";
 import { TAU } from "../colors";
 
 export function drawObstacles({ ctx, state, projection }: DrawContext): void {

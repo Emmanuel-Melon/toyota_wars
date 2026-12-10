@@ -32,6 +32,7 @@ import { createSkirmishRoster } from "@/feature/vehciles/spawns";
 export type CombatStatsState = {
   enemiesDestroyed: number;
   currentAmmo: number;
+  reserveAmmo: number;
 };
 
 type PlayerAggroEntry = {

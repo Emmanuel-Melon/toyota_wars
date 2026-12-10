@@ -1,5 +1,5 @@
 import { cardinalBearing, distance2D, formatDistance } from "@toyota/missions";
-import type { MinimapState } from "./types";
+import type { MinimapState } from "./minimap.types";
 
 /** Writes distance/bearing into the header spans. Called once per frame. */
 export function updateNav(

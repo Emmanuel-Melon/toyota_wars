@@ -1,4 +1,4 @@
-import type { DrawContext } from "../types";
+import type { DrawContext } from "../minimap.types";
 import { OBJECTIVE_COLOR, TAU } from "../colors";
 
 export function drawObjective({

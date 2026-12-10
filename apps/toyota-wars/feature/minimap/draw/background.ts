@@ -1,4 +1,4 @@
-import type { DrawContext } from "../types";
+import type { DrawContext } from "../minimap.types";
 
 export function drawBackground({ ctx, size }: DrawContext): void {
   ctx.clearRect(0, 0, size, size);

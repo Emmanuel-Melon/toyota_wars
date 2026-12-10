@@ -384,13 +384,12 @@ export function PlayerWeapon() {
 
     const { fireDesignation } = combatApi.getState();
     const range = executor.current.getRange();
-    const canSeePoint = (point: THREE.Vector3, height: number): boolean => {
+    const canSeePoint = (point: THREE.Vector3): boolean => {
       if (origin.distanceTo(point) > range) return false;
       return hasLineOfSight(
         origin,
         point,
         arena.obstacles as readonly Obstacle[],
-        height,
       );
     };
 
@@ -398,9 +397,7 @@ export function PlayerWeapon() {
       if (!fireDesignation?.targetId) return null;
       const unit = registry.get(fireDesignation.targetId);
       if (!unit) return null;
-      return canSeePoint(unit.position, playerWeapon.aimTargetHeight)
-        ? fireDesignation.targetId
-        : null;
+      return canSeePoint(unit.position) ? fireDesignation.targetId : null;
     })();
 
     const aiTargetPosition =
@@ -415,17 +412,16 @@ export function PlayerWeapon() {
           )
         : null;
     const visibleAiTarget =
-      aiTargetPosition && canSeePoint(aiTargetPosition, 0.5)
-        ? aiTargetPosition
-        : null;
+      aiTargetPosition && canSeePoint(aiTargetPosition) ? aiTargetPosition : null;
 
     const visibleEnemies =
       aimMode === "auto"
         ? enemies.filter((enemy) =>
-            canSeePoint(
-              { x: enemy.position[0], y: enemy.position[1], z: enemy.position[2] } as THREE.Vector3,
-              0.5,
-            ),
+            canSeePoint({
+              x: enemy.position[0],
+              y: enemy.position[1],
+              z: enemy.position[2],
+            } as THREE.Vector3),
           )
         : [];
 

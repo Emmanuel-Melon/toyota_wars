@@ -5,8 +5,8 @@ import { PerfScope } from "@/feature/debug/components/perf-scope";
 import { HudPanel } from "@/feature/hud/components/hud-parts";
 import { MinimapCanvas } from "./minimap-canvas";
 import { MinimapHeader } from "./minimap-header";
-import { useMinimapRender } from "./use-minimap-render";
-import { useMinimapState } from "./use-minimap-state";
+import { useMinimapRender } from "../use-minimap-render";
+import { useMinimapState } from "../use-minimap-state";
 
 export function MissionMinimap() {
   const { stateRef, activeObjective, objectives } = useMinimapState();

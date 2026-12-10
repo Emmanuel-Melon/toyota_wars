@@ -12,7 +12,7 @@ import { DamageIndicatorHud } from "@/feature/combat/components/damage-indicator
 import { PlayerHealthBar } from "@/feature/combat/components/player-health-bar";
 import type { GameState } from "@/feature/game/game.types";
 import { TacticalDrawer } from "@/feature/game/components/tactical-drawer";
-import { MissionMinimap } from "@/feature/missions/components/mission-minimap";
+import { MissionMinimap } from "@/feature/minimap/components/mission-minimap";
 import { SceneReticle } from "@/feature/scene/components/scene-reticle";
 import { Speedometer } from "@/feature/vehciles/components/speedometer";
 import { VehicleStatusPanel } from "@/feature/vehciles/components/vehicle-status-panel";
