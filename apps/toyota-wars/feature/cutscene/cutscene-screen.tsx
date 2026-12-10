@@ -3,10 +3,18 @@
 import { useEffect } from "react";
 import { useMissionFlow, useMissionFlowRunner } from "../mission-flow/mission-flow.context";
 import { CutsceneCaptionBlock } from "./components/CutsceneCaptionBlock";
+import { playDialogueLine, stopDialogueLine } from "@/lib/audio/dialogue-audio";
 
 export function CutsceneScreen() {
   const flow = useMissionFlow();
   const runner = useMissionFlowRunner();
+  const dialogueAudio = flow.dialogueAudio ?? null;
+
+  const handleLineEnter = () => {
+    if (dialogueAudio) playDialogueLine(dialogueAudio);
+  };
+
+  useEffect(() => () => stopDialogueLine(), []);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -39,6 +47,7 @@ export function CutsceneScreen() {
         title={flow.title}
         speaker={flow.speaker}
         caption={flow.caption}
+        onLineEnter={handleLineEnter}
       />
     </div>
   );

@@ -6,12 +6,14 @@ interface CutsceneCaptionBlockProps {
   title?: string | null;
   speaker?: string | null;
   caption?: string | null;
+  onLineEnter?: () => void;
 }
 
 export function CutsceneCaptionBlock({
   title,
   speaker,
   caption,
+  onLineEnter,
 }: CutsceneCaptionBlockProps) {
   const safeCaption = caption ?? "";
   const dialogKey = `${speaker ?? ""}::${safeCaption}`;
@@ -31,6 +33,7 @@ export function CutsceneCaptionBlock({
           animate={{ opacity: 1, y: 0, x: 0 }}
           exit={{ opacity: 0, y: -6, x: 6 }}
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          onAnimationStart={onLineEnter}
           className="relative mt-3 inline-block max-w-full overflow-hidden px-1 text-[clamp(14px,2vw,20px)] font-bold leading-[1.5] tracking-[0.04em] text-ui-text"
         >
           {/* Telemetry scan sweep across each incoming line */}

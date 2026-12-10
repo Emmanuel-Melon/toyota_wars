@@ -291,16 +291,28 @@ export class MissionFlowRunner {
   private currentDialogue(step: FlowStep | null): {
     speaker: string | null;
     caption: string | undefined;
+    dialogueId: string | null;
+    dialogueAudio: string | null;
   } {
     if (!step || step.type !== "cutscene" || !step.dialogue?.length) {
-      return { speaker: null, caption: step?.caption ?? undefined };
+      return {
+        speaker: null,
+        caption: step?.caption ?? undefined,
+        dialogueId: null,
+        dialogueAudio: null,
+      };
     }
 
     let cursor = 0;
     for (const line of step.dialogue) {
       const duration = line.durationMs ?? DEFAULT_DIALOGUE_LINE_MS;
       if (this.elapsedMs < cursor + duration || duration <= 0) {
-        return { speaker: line.speaker, caption: line.text };
+        return {
+          speaker: line.speaker,
+          caption: line.text,
+          dialogueId: line.id ?? null,
+          dialogueAudio: line.audio ?? null,
+        };
       }
       cursor += duration;
     }
@@ -308,6 +320,8 @@ export class MissionFlowRunner {
     return {
       speaker: last?.speaker ?? null,
       caption: last?.text ?? step.caption,
+      dialogueId: last?.id ?? null,
+      dialogueAudio: last?.audio ?? null,
     };
   }
 
@@ -347,6 +361,8 @@ export class MissionFlowRunner {
       title: step?.title ?? null,
       caption: dialogue.caption,
       speaker: dialogue.speaker,
+      dialogueId: dialogue.dialogueId,
+      dialogueAudio: dialogue.dialogueAudio,
       camera: this.camera,
       cameraEpoch: this.cameraEpoch,
       qte,

@@ -41,9 +41,12 @@ export type FlowCutsceneActor = {
 };
 
 export type FlowDialogueLine = {
+  id?: string;
   speaker: string;
   text: string;
   durationMs?: number;
+  /** Public path to a voice-over file, e.g. "/audio/dialog/<folder>/<id>.mp3". */
+  audio?: string;
 };
 
 type FlowStepBase = {
@@ -114,6 +117,8 @@ export type FlowSnapshot = {
   title: string | null;
   caption?: string;
   speaker?: string | null;
+  dialogueId?: string | null;
+  dialogueAudio?: string | null;
   camera: FlowCameraMode;
   cameraEpoch: number;
   qte: FlowQteSnapshot | null;
