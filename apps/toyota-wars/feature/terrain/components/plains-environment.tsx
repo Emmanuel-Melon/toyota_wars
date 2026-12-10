@@ -64,6 +64,11 @@ export function PlainsEnvironment() {
     arena.chunks.size * (arena.chunks.renderRadius + 0.5),
   );
 
+  const solidObstacles = useMemo(
+    () => arena.obstacles.filter((obstacle) => !obstacle.foliage),
+    [arena.obstacles],
+  );
+
   const isOffRoad = useCallback(
     (x: number, z: number) =>
       arena.roads.distanceToRoad(x, z) > arena.roadWidth / 2 + 2,
@@ -157,7 +162,7 @@ export function PlainsEnvironment() {
       </PerfScope>
 
       <Environment.ArenaObstacles
-        obstacles={arena.obstacles}
+        obstacles={solidObstacles}
         terrain={arena.terrain}
         focus={focusPoint}
         visibleRadius={visibleRadius}
@@ -182,7 +187,7 @@ export function PlainsEnvironment() {
         <TreePatches
           playerBody={focus}
           terrain={arena.terrain}
-          obstacles={arena.obstacles}
+          obstacles={solidObstacles}
           roads={arena.roads}
           roadWidth={arena.roadWidth}
           bound={arena.bound}

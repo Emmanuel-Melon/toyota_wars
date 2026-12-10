@@ -5,6 +5,7 @@ export function drawObstacles({ ctx, state, projection }: DrawContext): void {
   const { toX, toY, scale } = projection;
   ctx.fillStyle = "rgba(27, 26, 22, 0.42)";
   for (const obstacle of state.arena.obstacles) {
+    if (obstacle.foliage) continue;
     const x = toX(obstacle.position.x);
     const y = toY(obstacle.position.z);
 

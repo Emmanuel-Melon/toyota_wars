@@ -11,6 +11,8 @@ export type Obstacle = {
   height?: number;
   structure?: "building" | "watchtower" | "checkpoint" | "base";
   locationId?: string;
+  /** Soft cover (e.g. tree trunk): blocks vehicle movement, never blocks shots or LOS. */
+  foliage?: boolean;
 };
 
 export type ObstacleSurface = {

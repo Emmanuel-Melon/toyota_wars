@@ -79,6 +79,7 @@ export type Obstacle = Disc & {
   height?: number;
   structure?: "building" | "watchtower" | "checkpoint" | "base";
   locationId?: string;
+  foliage?: boolean;
 };
 
 export type TankLeader = {

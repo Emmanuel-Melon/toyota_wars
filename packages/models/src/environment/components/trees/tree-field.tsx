@@ -14,17 +14,16 @@ import type {
 } from "../../types";
 import { getObstacleXZRadius } from "../obstacle-utils";
 import type { CircleXZ } from "../obstacle-utils";
-import { placeTrees, TREE_DEFAULTS } from "./tree-placement";
+import {
+  placeTrees,
+  TREE_DEFAULTS,
+  TREE_FIELD_CLEARANCE,
+} from "./tree-placement";
 import { TREE_SPECIES, TREE_SPECIES_IDS } from "./tree-species";
 import type { TreeSpeciesId } from "./tree-species";
 import { createTreeTextures } from "./tree-textures";
 import type { TreeGeometry } from "../../geometry/tree-geometry";
 
-const ROAD_EDGE_MARGIN = 2;
-const ROAD_CANOPY_MARGIN = 3; // keeps canopies from hanging over the road
-const BOUND_MARGIN = 4;
-const BLOCKER_PAD = 2.5;
-const MIN_GROUND_NORMAL_Y = 0.8;
 const EMPTY: readonly never[] = [];
 
 // Tints multiply the textures, so keep them light. Tune CANOPY_TINTS to your lighting/season.
@@ -130,12 +129,15 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
       return [...fromObstacles, ...clearings];
     }, [obstacles, clearings]);
 
-    const roadClearance = roadWidth / 2 + ROAD_EDGE_MARGIN + ROAD_CANOPY_MARGIN;
+    const roadClearance =
+      roadWidth / 2 +
+      TREE_FIELD_CLEARANCE.roadEdgeMargin +
+      TREE_FIELD_CLEARANCE.roadCanopyMargin;
 
     const scatterAround = (centerX: number, centerZ: number) => {
       centerRef.current = { x: centerX, z: centerZ };
 
-      const eps = 1.0;
+      const eps = TREE_FIELD_CLEARANCE.normalEpsilon;
       const normal = new THREE.Vector3();
       const dummy = new THREE.Object3D();
       const trunkColor = new THREE.Color();
@@ -143,12 +145,13 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
 
       const accept = (x: number, z: number, trunkRadius: number) => {
         if (bound !== undefined) {
-          const limit = bound - BOUND_MARGIN - trunkRadius;
+          const limit =
+            bound - TREE_FIELD_CLEARANCE.boundMargin - trunkRadius;
           if (Math.abs(x) > limit || Math.abs(z) > limit) return false;
         }
         if (roads && roads.distanceToRoad(x, z) < roadClearance) return false;
         for (const b of blockers) {
-          const pad = b.radius + BLOCKER_PAD;
+          const pad = b.radius + TREE_FIELD_CLEARANCE.blockerPad;
           const dx = x - b.x;
           const dz = z - b.z;
           if (dx * dx + dz * dz < pad * pad) return false;
@@ -160,7 +163,7 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
             terrain.getHeight(x, z - eps) - terrain.getHeight(x, z + eps),
           )
           .normalize();
-        return normal.y >= MIN_GROUND_NORMAL_Y;
+        return normal.y >= TREE_FIELD_CLEARANCE.minGroundNormalY;
       };
 
       const placements = placeTrees({

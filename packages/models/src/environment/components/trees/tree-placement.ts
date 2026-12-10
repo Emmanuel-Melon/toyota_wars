@@ -12,6 +12,19 @@ export const TREE_DEFAULTS = {
 /** The window re-centers every 4 cells, so cell boundaries always line up. */
 export const getTreeSnapStep = (cellSize: number) => cellSize * 4;
 
+/**
+ * Clearance rules TreeField applies when accepting a placement. Shared with
+ * the app's tree-obstacle generator so colliders match rendered trees exactly.
+ */
+export const TREE_FIELD_CLEARANCE = {
+  boundMargin: 4,
+  blockerPad: 2.5,
+  roadEdgeMargin: 2,
+  roadCanopyMargin: 3,
+  minGroundNormalY: 0.8,
+  normalEpsilon: 1.0,
+} as const;
+
 export type TreePlacement = {
   x: number;
   z: number;

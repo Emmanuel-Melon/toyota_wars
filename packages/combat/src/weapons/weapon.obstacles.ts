@@ -23,6 +23,7 @@ export function intersectSegmentRock(
   to: Readonly<THREE.Vector3>,
   obstacle: Obstacle,
 ): number | null {
+  if (obstacle.foliage) return null;
   const boxT = intersectSegmentBox(from, to, obstacle);
   if (boxT !== null) return boxT;
   if (obstacle.shape === "box") return null;

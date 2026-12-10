@@ -9,6 +9,7 @@ import { createArenaWorld } from "./map.world";
 import { createSpawns } from "./map.spawns";
 import { createTerrainSampler, type TerrainSampler } from "./map.terrain";
 import { createCheckpointObstacles } from "./checkpoint.collision";
+import { createTreeObstacles } from "./tree-obstacles";
 import type {
   MapChunkConfig,
   MapPosition,
@@ -71,6 +72,7 @@ export type ArenaObstacle = {
   height?: number;
   structure?: "building" | "watchtower" | "checkpoint" | "base";
   locationId?: string;
+  foliage?: boolean;
 };
 
 export type ArenaRuntime = {
@@ -372,6 +374,14 @@ export function createArenaRuntime(source: ArenaSource): ArenaRuntime {
         ? createCheckpointObstacles(structure, terrain)
         : [structure],
   );
+  const solidObstacles = [...structureObstacles, ...obstacles];
+  const treeObstacles = createTreeObstacles(
+    source.arena.size / 2,
+    roadWidth,
+    roads,
+    terrain,
+    solidObstacles,
+  );
 
   return {
     levelId,
@@ -383,7 +393,7 @@ export function createArenaRuntime(source: ArenaSource): ArenaRuntime {
     roads,
     roadWidth,
     chunks: chunkConfig(source.arena.size, level.chunks),
-    obstacles: [...structureObstacles, ...obstacles],
+    obstacles: [...solidObstacles, ...treeObstacles],
     structures,
     playerSpawn,
     playerHeading:

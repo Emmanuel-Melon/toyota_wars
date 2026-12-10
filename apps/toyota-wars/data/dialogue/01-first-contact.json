@@ -8,7 +8,7 @@
   "lines": {
     "fc_brief_01": {
       "speakerId": "idris-kalen",
-      "text": "We've received reports of suspicious movement east of the crossing. The source is unconfirmed, and we don't have a clear picture of their numbers. Launch your reconnaissance drone and investigate before we move the formation."
+      "text": "We've received reports of suspicious movement east of the crossing.Launch your reconnaissance drone and investigate before we move the formation."
     },
     "fc_drone_prompt": {
       "speakerId": "idris-kalen",
@@ -16,7 +16,7 @@
     },
     "fc_scout_spotted": {
       "speakerId": "tariq-gathel",
-      "text": "Contact. Three vehicles moving along the eastern ridge. They haven't spotted us."
+      "text": "Contact. Three vehicles moving along the eastern ridge."
     },
     "fc_scout_confirmed": {
       "speakerId": "idris-kalen",
