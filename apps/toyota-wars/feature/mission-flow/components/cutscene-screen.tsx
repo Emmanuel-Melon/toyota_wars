@@ -1,7 +1,83 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useMissionFlow, useMissionFlowRunner } from "../mission-flow.context";
+
+interface CutsceneCaptionBlockProps {
+  title?: string | null;
+  speaker?: string | null;
+  caption?: string | null;
+}
+
+const CHAR_INTERVAL_MS = 22;
+
+function CutsceneCaptionBlock({
+  title,
+  speaker,
+  caption,
+}: CutsceneCaptionBlockProps) {
+  const [visibleChars, setVisibleChars] = useState(0);
+  const dialogKey = `${speaker ?? ""}::${caption ?? ""}`;
+  const safeCaption = caption ?? "";
+
+  useEffect(() => {
+    setVisibleChars(0);
+    if (!safeCaption) return;
+
+    let current = 0;
+    const timer = window.setInterval(() => {
+      current += 1;
+      setVisibleChars(current);
+      if (current >= safeCaption.length) {
+        window.clearInterval(timer);
+      }
+    }, CHAR_INTERVAL_MS);
+
+    return () => window.clearInterval(timer);
+  }, [dialogKey, safeCaption]);
+
+  const typedCaption = safeCaption.slice(0, visibleChars);
+  const isTyping = visibleChars < safeCaption.length;
+
+  return (
+    <div className="absolute bottom-[6%] left-1/2 w-[min(720px,calc(100vw-48px))] -translate-x-1/2 text-center">
+      {title ? (
+        <div className="text-[10px] font-semibold tracking-[0.24em] text-ui-primary">
+          {title}
+        </div>
+      ) : null}
+
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={dialogKey}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.22, ease: "easeOut" }}
+          className="mt-3 text-[clamp(14px,2vw,20px)] font-bold leading-[1.5] tracking-[0.04em] text-ui-text"
+        >
+          {speaker ? (
+            <>
+              <span className="text-ui-primary">{speaker}: </span>
+              <span>{typedCaption}</span>
+            </>
+          ) : (
+            <span>{typedCaption}</span>
+          )}
+          {isTyping ? (
+            <motion.span
+              aria-hidden="true"
+              animate={{ opacity: [1, 0, 1] }}
+              transition={{ duration: 0.7, repeat: Infinity, ease: "linear" }}
+              className="ml-0.5 inline-block h-[0.95em] w-[2px] translate-y-[0.1em] bg-ui-primary align-baseline"
+            />
+          ) : null}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
 
 export function CutsceneScreen() {
   const flow = useMissionFlow();
@@ -25,28 +101,20 @@ export function CutsceneScreen() {
       role="region"
       aria-label="Cutscene"
     >
-      <div className="absolute inset-x-0 top-0 h-[12%] bg-black/80" />
-      <div className="absolute inset-x-0 bottom-0 h-[24%] bg-black/80" />
+      <div className="absolute inset-x-0 top-0 h-[12%]" />
+      <div className="absolute inset-x-0 bottom-0 h-[24%]" />
       <button
         type="button"
-        className="pointer-events-auto absolute right-6 top-6 border border-ui-secondary/40 bg-ui-panel/70 px-3 py-2 font-mono text-[10px] font-semibold tracking-[0.16em] text-ui-text/80 uppercase"
+        className="pointer-events-auto absolute right-6 top-6 border border-ui-secondary/40 bg-ui-panel/70 px-3 py-2 text-[10px] font-semibold tracking-[0.16em] text-ui-text/80"
         onClick={() => runner.skip()}
       >
         Skip · Esc
       </button>
-      <div className="absolute bottom-[6%] left-1/2 w-[min(720px,calc(100vw-48px))] -translate-x-1/2 text-center">
-        <div className="font-mono text-[10px] font-semibold tracking-[0.24em] text-ui-primary uppercase">
-          {flow.title}
-        </div>
-        {flow.speaker ? (
-          <div className="mt-3 font-mono text-[10px] font-semibold tracking-[0.18em] text-ui-text/75 uppercase">
-            {flow.speaker}
-          </div>
-        ) : null}
-        <p className="mt-3 font-mono text-[clamp(14px,2vw,20px)] font-bold leading-[1.5] tracking-[0.04em] uppercase">
-          {flow.caption}
-        </p>
-      </div>
+      <CutsceneCaptionBlock
+        title={flow.title}
+        speaker={flow.speaker}
+        caption={flow.caption}
+      />
     </div>
   );
 }

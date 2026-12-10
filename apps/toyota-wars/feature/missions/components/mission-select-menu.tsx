@@ -20,6 +20,7 @@ import {
   getWorldLocation,
 } from "@/lib/world/locations";
 import { cn } from "@/lib/utils";
+import { playMenuConfirm, playMenuNavigate, preloadMenuSfx } from "@/lib/audio/menu-sfx";
 
 const MAX_DIFFICULTY = 5;
 
@@ -46,18 +47,24 @@ export function MissionSelectMenu({
   const selected = missions[selectedIndex];
 
   useEffect(() => {
+    preloadMenuSfx();
+  }, []);
+
+  useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
       const direction = event.key === "ArrowRight" ? 1 : -1;
-      setSelectedIndex(
-        (current) => (current + direction + missions.length) % missions.length,
-      );
+      setSelectedIndex((current) => {
+        const next = (current + direction + missions.length) % missions.length;
+        if (next !== current) playMenuNavigate();
+        return next;
+      });
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [missions.length]);
 
   if (!selected) return null;
 
@@ -95,7 +102,12 @@ export function MissionSelectMenu({
           <MissionMap
             missions={missions}
             selectedIndex={selectedIndex}
-            onSelect={setSelectedIndex}
+            onSelect={(index) => {
+              setSelectedIndex((current) => {
+                if (index !== current) playMenuNavigate();
+                return index;
+              });
+            }}
           />
         </div>
 
@@ -200,10 +212,23 @@ export function MissionSelectMenu({
                 ? "condition"
                 : "conditions"}
             </p>
-            <MenuButton active onClick={() => onLaunch(selected)}>
+            <MenuButton
+              active
+              onClick={() => {
+                playMenuConfirm();
+                onLaunch(selected);
+              }}
+            >
               Continue to loadout
             </MenuButton>
-            <MenuButton onClick={onBack}>Back</MenuButton>
+            <MenuButton
+              onClick={() => {
+                playMenuConfirm();
+                onBack();
+              }}
+            >
+              Back
+            </MenuButton>
           </div>
         </section>
       </div>

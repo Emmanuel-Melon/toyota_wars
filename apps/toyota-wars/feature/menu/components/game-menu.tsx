@@ -23,6 +23,7 @@ import {
 } from "@/lib/vehicles/vehicle.config";
 import type { VehicleLoadout } from "@/lib/vehicles/vehicle.types";
 import { cn } from "@/lib/utils";
+import { playMenuConfirm, playMenuNavigate, preloadMenuSfx } from "@/lib/audio/menu-sfx";
 
 import shellStyles from "./menu-shell.module.css";
 
@@ -99,6 +100,10 @@ export function GameMenu({
   onOpenSettings: () => void;
   onBack: () => void;
 }) {
+  useEffect(() => {
+    preloadMenuSfx();
+  }, []);
+
   if (mode === "menu") {
     return (
       <MenuShell
@@ -116,15 +121,41 @@ export function GameMenu({
           <MenuHeading kicker="Command" title="Toyota Wars" />
           <MenuActions stretch>
             {canResume && (
-              <MenuButton active onClick={onPlay}>
+              <MenuButton
+                active
+                onClick={() => {
+                  playMenuConfirm();
+                  onPlay();
+                }}
+              >
                 Resume
               </MenuButton>
             )}
-            <MenuButton active={!canResume} onClick={onNewGame}>
+            <MenuButton
+              active={!canResume}
+              onClick={() => {
+                playMenuConfirm();
+                onNewGame();
+              }}
+            >
               New Game
             </MenuButton>
-            <MenuButton onClick={onHowToPlay}>How to Play</MenuButton>
-            <MenuButton onClick={onOpenSettings}>Settings</MenuButton>
+            <MenuButton
+              onClick={() => {
+                playMenuConfirm();
+                onHowToPlay();
+              }}
+            >
+              How to Play
+            </MenuButton>
+            <MenuButton
+              onClick={() => {
+                playMenuConfirm();
+                onOpenSettings();
+              }}
+            >
+              Settings
+            </MenuButton>
           </MenuActions>
           {canResume && <MenuHint>Esc — resume operation</MenuHint>}
         </MenuPanel>
@@ -189,7 +220,14 @@ export function GameMenu({
         </tbody>
       </table>
       <MenuActions>
-        <MenuButton onClick={onBack}>Back</MenuButton>
+        <MenuButton
+          onClick={() => {
+            playMenuConfirm();
+            onBack();
+          }}
+        >
+          Back
+        </MenuButton>
       </MenuActions>
     </MenuShell>
   );
@@ -221,7 +259,10 @@ export function NewGameMenu({
           type="button"
           data-active="true"
           className={cn(shellStyles.card, "flex min-h-[170px] flex-col p-4")}
-          onClick={onCampaign}
+          onClick={() => {
+            playMenuConfirm();
+            onCampaign();
+          }}
         >
           <span className="text-[11px] font-semibold tracking-[0.22em] opacity-80">
             01
@@ -237,7 +278,10 @@ export function NewGameMenu({
           type="button"
           data-active="false"
           className={cn(shellStyles.card, "flex min-h-[170px] flex-col p-4")}
-          onClick={onSurvival}
+          onClick={() => {
+            playMenuConfirm();
+            onSurvival();
+          }}
         >
           <span className="text-[11px] font-semibold tracking-[0.22em] opacity-80">
             02
@@ -251,7 +295,14 @@ export function NewGameMenu({
         </button>
       </div>
       <MenuActions row>
-        <MenuButton onClick={onBack}>Back</MenuButton>
+        <MenuButton
+          onClick={() => {
+            playMenuConfirm();
+            onBack();
+          }}
+        >
+          Back
+        </MenuButton>
       </MenuActions>
     </MenuShell>
   );
@@ -274,7 +325,13 @@ export function SurvivalMenu({ onBack }: { onBack: () => void }) {
         <p className="mt-3">This mode is currently a placeholder.</p>
       </div>
       <MenuActions row>
-        <MenuButton active onClick={onBack}>
+        <MenuButton
+          active
+          onClick={() => {
+            playMenuConfirm();
+            onBack();
+          }}
+        >
           Back
         </MenuButton>
       </MenuActions>
@@ -306,13 +363,19 @@ export function VehicleSelectMenu({
   const unitNumber = String(index + 1).padStart(2, "0");
 
   useEffect(() => {
+    preloadMenuSfx();
+  }, []);
+
+  useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
       const direction = event.key === "ArrowRight" ? 1 : -1;
-      setIndex(
-        (current) => (current + direction + vehicleCount) % vehicleCount,
-      );
+      setIndex((current) => {
+        const next = (current + direction + vehicleCount) % vehicleCount;
+        if (next !== current) playMenuNavigate();
+        return next;
+      });
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -379,7 +442,12 @@ export function VehicleSelectMenu({
                     "grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 p-[10px_12px] max-[919px]:gap-x-1.5 max-[919px]:p-2",
                   )}
                   aria-pressed={active}
-                  onClick={() => setIndex(optionIndex)}
+                  onClick={() => {
+                    setIndex((current) => {
+                      if (optionIndex !== current) playMenuNavigate();
+                      return optionIndex;
+                    });
+                  }}
                 >
                   <span className="row-span-2 font-mono text-[13px] font-bold leading-none tracking-[0.1em] opacity-55">
                     {String(optionIndex + 1).padStart(2, "0")}
@@ -446,10 +514,23 @@ export function VehicleSelectMenu({
           </dl>
 
           <div className="mt-auto flex flex-col gap-2 px-6 py-5">
-            <MenuButton active onClick={() => onConfirm(chosen)}>
+            <MenuButton
+              active
+              onClick={() => {
+                playMenuConfirm();
+                onConfirm(chosen);
+              }}
+            >
               Deploy {selectedModel.label}
             </MenuButton>
-            <MenuButton onClick={onBack}>Back</MenuButton>
+            <MenuButton
+              onClick={() => {
+                playMenuConfirm();
+                onBack();
+              }}
+            >
+              Back
+            </MenuButton>
           </div>
         </section>
       </div>
@@ -475,7 +556,13 @@ export function GameOverMenu({
         small
       />
       <MenuActions>
-        <MenuButton active onClick={onReplay}>
+        <MenuButton
+          active
+          onClick={() => {
+            playMenuConfirm();
+            onReplay();
+          }}
+        >
           Replay
         </MenuButton>
       </MenuActions>
