@@ -9,8 +9,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { DRONE_ROAM_CONFIG } from "./camera.config";
-import type { DroneRoamInput, DroneRoamState } from "./camera.types";
+import { DRONE_ROAM_CONFIG } from "../drone.config";
+import type { DroneRoamInput, DroneRoamState } from "../drone.types";
 
 type StreamFocus = {
   readonly position: {

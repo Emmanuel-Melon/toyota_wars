@@ -11,9 +11,8 @@ import { useMission } from "@/store/missions/mission-selectors";
 import { usePlayerBody } from "@/store/player/player-selectors";
 import { PerfScope } from "@/feature/debug/components/perf-scope";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
-import { isRoamMode } from "@/feature/camera/camera.types";
+import { isRoamMode } from "@/feature/drone/drone.types";
 import { WORLD_FOG_CONFIG } from "@/feature/camera/camera.config";
-import { useDroneRoam } from "@/feature/camera/drone-roam.context";
 import { useGameFrame } from "@/render-loop";
 import { TerrainManager } from "./terrain-manager";
 import { useWheelEmitters } from "../hooks/use-wheel-emitters";
@@ -21,6 +20,7 @@ import { RoadNetworkManager } from "../../roads/components/road-network-manager"
 import { ENVIRONMENT_PRESETS } from "./plains-environment.config";
 import { GrassPatches } from "./grass-patches";
 import { TreePatches } from "./tree-patches";
+import { useDroneRoam } from "@/feature/drone/components/drone-roam.context";
 
 type WorldPoint = { readonly x: number; readonly z: number };
 type FocusSource = { readonly position: WorldPoint };

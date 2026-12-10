@@ -23,7 +23,7 @@ import { VehicleStoreProvider } from "@/store/vehicle/vehicle-store-provider";
 
 // features
 import { PlayerCamera } from "@/feature/camera";
-import { DroneRoamController } from "@/feature/camera/components/drone-roam-controller";
+import { DroneRoamController } from "@/feature/drone/components/drone-roam-controller";
 import { DamageWarningBridge } from "@/feature/combat/components/damage-warning-bridge";
 import { PerfScope } from "@/feature/debug/components/perf-scope";
 import { AllyMoveMarker } from "@/feature/combat/components/ally-move-marker";

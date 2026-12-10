@@ -43,10 +43,10 @@ import {
   LEFT_KEYS,
   RIGHT_KEYS,
 } from "@/feature/controls/keyboard-bindings";
-import { DRONE_ROAM_CONFIG, DRONE_SIGNAL_CONFIG } from "../camera.config";
-import { isRoamMode } from "../camera.types";
+import { DRONE_ROAM_CONFIG, DRONE_SIGNAL_CONFIG } from "../drone.config";
+import { isRoamMode } from "../drone.types";
 import { resolveDroneCommand, type DroneCommandIntent } from "../drone-command";
-import { useDroneRoam } from "../drone-roam.context";
+import { useDroneRoam } from "./drone-roam.context";
 import { useDroneFlightSound } from "@/feature/audio/use-drone-flight-sound";
 
 const hasAny = (pressed: ReadonlySet<string>, keys: readonly string[]) =>

@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import { CameraLookProvider } from "@/feature/camera/camera-look.context";
-import { DroneRoamProvider } from "@/feature/camera/drone-roam.context";
 import {
   CombatStoreProvider,
   useCombatStore,
@@ -20,6 +19,7 @@ import {
 import { MissionSessionProvider } from "@/feature/missions/components/mission-session";
 import { DEFAULT_PLAYER_LOADOUT } from "@/lib/vehicles/vehicle.config";
 import type { VehicleLoadout } from "@/lib/vehicles/vehicle.types";
+import { DroneRoamProvider } from "@/feature/drone/components/drone-roam.context";
 
 export function GameProviders({
   children,

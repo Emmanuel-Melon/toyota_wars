@@ -22,8 +22,9 @@ import {
   computeDroneRoamPosition,
   computeDroneRoamTarget,
 } from "../camera.pose";
-import { isDroneMode, type CameraPoseInput } from "../camera.types";
-import { useDroneRoam } from "../drone-roam.context";
+import { type CameraPoseInput } from "../camera.types";
+import { useDroneRoam } from "../../drone/components/drone-roam.context";
+import { isDroneMode } from "@/feature/drone/drone.types";
 
 export function usePlayerCamera() {
   const playerApi = usePlayerStoreApi();

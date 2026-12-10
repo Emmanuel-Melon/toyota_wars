@@ -3,12 +3,12 @@ import type { TerrainSampler } from "@/lib/map/map.terrain";
 import {
   PLAYER_CAMERA_CONFIG,
   PLAYER_CAMERA_DAMAGE,
-  DRONE_CAMERA_CONFIG,
-  DRONE_ROAM_CONFIG,
   PORTRAIT_CAMERA_FRAMING,
   MOBILE_CAMERA_LOOK_CONFIG,
 } from "./camera.config";
-import type { CameraPoseInput, DroneRoamState } from "./camera.types";
+import type { CameraPoseInput } from "./camera.types";
+import { DroneRoamState } from "../drone/drone.types";
+import {  DRONE_ROAM_CONFIG, DRONE_CAMERA_CONFIG } from "../drone/drone.config";
 
 export type { CameraPoseInput } from "./camera.types";
 

@@ -1,8 +1,8 @@
 "use client";
 
 import { useShallow } from "zustand/react/shallow";
-import { isDroneMode, isRoamMode } from "@/feature/camera/camera.types";
 import { useCameraModeStore } from "./camera-mode-store-provider";
+import { isDroneMode, isRoamMode } from "@/feature/drone/drone.types";
 
 export function useCameraModeValue() {
   return useCameraModeStore((state) => state.mode);

@@ -6,9 +6,9 @@ import {
   useRef,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { useDroneRoam } from "../drone-roam.context";
+import { useDroneRoam } from "./drone-roam.context";
 import { useDroneSignal } from "@/store/drone-signal/drone-signal-store";
-import { DRONE_SIGNAL_CONFIG } from "../camera.config";
+import { DRONE_SIGNAL_CONFIG } from "../drone.config";
 import styles from "./drone-roam-touch-controls.module.css";
 
 const STICK_RADIUS = 34;
