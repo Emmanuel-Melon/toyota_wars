@@ -94,6 +94,7 @@ export function SquadVehicles({
   const registeredUnits = useUnits();
   const mission = useMission();
   const getPlayerAggro = useCombatStore((state) => state.getPlayerAggro);
+  const recordEnemyFire = useCombatStore((state) => state.recordEnemyFire);
   const controlledUnitId = useCombatStore((state) => state.controlledUnitId);
   const dyingUnits = useCombatStore((state) => state.dyingUnits);
   const directiveView =
@@ -246,6 +247,7 @@ export function SquadVehicles({
                     barrel,
                   ),
                 );
+                if (team === "enemy") recordEnemyFire(id);
               }}
             />
           );

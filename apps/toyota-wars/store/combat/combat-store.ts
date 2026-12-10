@@ -135,6 +135,8 @@ export interface CombatStoreState {
   getHealth: (id: string) => number;
   recordPlayerDamage: (targetId: string, damage: number) => void;
   getPlayerAggro: (targetId: string) => number;
+  enemyFireAt: Record<string, number>;
+  recordEnemyFire: (unitId: string) => void;
   resetBattle: () => void;
   dispose: () => void;
 }
@@ -454,6 +456,17 @@ export function createCombatStore() {
         return entry.score;
       },
 
+      enemyFireAt: {},
+
+      recordEnemyFire: (unitId) => {
+        set((state) => ({
+          enemyFireAt: {
+            ...state.enemyFireAt,
+            [unitId]: performance.now(),
+          },
+        }));
+      },
+
       resetBattle: () => {
         resetCombatActivity();
         clearDesignationTimer();
@@ -488,6 +501,7 @@ export function createCombatStore() {
           vehicleSwitchRequest: null,
           playerCompanionId: null,
           dyingUnits: {},
+          enemyFireAt: {},
         });
       },
 

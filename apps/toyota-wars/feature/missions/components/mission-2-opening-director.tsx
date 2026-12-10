@@ -122,6 +122,7 @@ export function Mission2OpeningDirector() {
           damageScale,
         ),
       );
+      combatApi.getState().recordEnemyFire(unitId);
       firedRef.current.add(index);
     }
   }, "weapons");

@@ -1,5 +1,3 @@
-// apps/toyota-wars/lib/missions/data/first-contact/flow.ts
-import type { FlowScript } from "@/lib/cutscenes/cutscene.types";
 import { createMissionSequence } from "@/lib/cutscenes/flow-registry";
 import {
   autoNext,
@@ -8,7 +6,7 @@ import {
   onEvent,
 } from "@/lib/cutscenes/utils";
 import { loadMissionData } from "../mission-data";
-import type { GameMissionBundle } from "../../missions.registry";
+import { createMissionFlowBundle } from "@/lib/cutscenes/mission-flow-bundle";
 import {
   FIRST_CONTACT_FLOW_IDS,
   FIRST_CONTACT_RECON_IDS,
@@ -121,59 +119,18 @@ export const firstContactFlow = createMissionSequence({
   },
 });
 
-const registeredStepIds = new Set(firstContactSteps.all().map((step) => step.id));
-const sequencedStepIds = new Set(
-  firstContactFlow.getSteps().map((step) => step.id),
-);
-
-for (const step of firstContactSteps.all()) {
-  if (!sequencedStepIds.has(step.id)) {
-    throw new Error(
-      `[first-contact] Step "${step.id}" is registered but missing from firstContactFlow`,
-    );
-  }
-}
-
-for (const cutscene of firstContactCutscenes) {
-  if (!registeredStepIds.has(cutscene.id)) {
-    throw new Error(
-      `[first-contact] Cutscene "${cutscene.id}" is not in firstContactSteps`,
-    );
-  }
-}
-
-const debriefStepIds = new Set(
-  firstContactFlow.getByBeat("debrief").map((entry) => entry.step.id),
-);
-const outroStepIds = new Set(
-  firstContactFlow.getByBeat("outro").map((entry) => entry.step.id),
-);
-const endStepIds = new Set([...debriefStepIds, ...outroStepIds]);
-
-export const flow: FlowScript = {
-  id: FIRST_CONTACT_FLOW_IDS.flow,
-  steps: firstContactFlow
-    .getSteps()
-    .filter((step) => !endStepIds.has(step.id)),
-};
-
-export const debrief: FlowScript = {
-  id: `${FIRST_CONTACT_FLOW_IDS.flow}-debrief`,
-  steps: firstContactFlow
-    .getSteps()
-    .filter((step) => debriefStepIds.has(step.id)),
-};
-
-export const outro: FlowScript = {
-  id: `${FIRST_CONTACT_FLOW_IDS.flow}-outro`,
-  steps: firstContactFlow
-    .getSteps()
-    .filter((step) => outroStepIds.has(step.id)),
-};
-
-export const firstContactBundle: GameMissionBundle = {
-  mission: firstContact,
+const {
   flow,
   debrief,
   outro,
-};
+  bundle: firstContactBundle,
+} = createMissionFlowBundle({
+  missionKey: "first-contact",
+  sequenceId: FIRST_CONTACT_FLOW_IDS.flow,
+  mission: firstContact,
+  steps: firstContactSteps,
+  sequence: firstContactFlow,
+  cutscenes: firstContactCutscenes,
+});
+
+export { flow, debrief, outro, firstContactBundle };

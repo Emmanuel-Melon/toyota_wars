@@ -5,13 +5,14 @@ import * as THREE from "three";
 import { useGameFrame } from "@/render-loop";
 import { useBattle } from "@/store/battle/battle-selectors";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
-import { useCombatRadarOnline } from "@/store/combat/combat-selectors";
+import { useCombatStoreApi } from "@/store/combat/combat-store-provider";
 import { useEnemies } from "@/store/targets/targets-selectors";
 import { projectWorldToScreen, type ScreenPosition } from "@toyota/combat";
 import styles from "./enemy-marker.module.css";
 
 const ENEMY_MARKER_HEIGHT = 3.2;
 const OFFSCREEN_MARGIN = 16;
+const FIRE_WINDOW_MS = 3000;
 
 const enemyMarkerElements = new Map<string, HTMLDivElement>();
 const markerPosition = new THREE.Vector3();
@@ -19,12 +20,10 @@ const screenPosition: ScreenPosition = { x: 0, y: 0, visible: false };
 
 export function EnemyMarkerLayer() {
   const enemies = useEnemies();
-  const radarOnline = useCombatRadarOnline();
-  const visibleEnemies = radarOnline ? enemies : [];
 
   return (
     <div className={styles.layer} aria-hidden="true">
-      {visibleEnemies.map((enemy) => (
+      {enemies.map((enemy) => (
         <div
           key={enemy.id}
           ref={(element) => {
@@ -41,24 +40,33 @@ export function EnemyMarkerLayer() {
 export function EnemyMarkerUpdater() {
   const { camera, size } = useThree();
   const playerApi = usePlayerStoreApi();
-  const radarOnline = useCombatRadarOnline();
+  const combatApi = useCombatStoreApi();
   const enemies = useEnemies();
   const { registry } = useBattle();
 
   useGameFrame(() => {
     const { destroyed } = playerApi.getState();
-    if (!radarOnline || destroyed) {
+    if (destroyed) {
       enemyMarkerElements.forEach((element) => {
         element.style.display = "none";
       });
       return;
     }
 
+    const { enemyFireAt } = combatApi.getState();
+    const now = performance.now();
+
     camera.updateMatrixWorld();
 
     for (const enemy of enemies) {
       const element = enemyMarkerElements.get(enemy.id);
       if (!element) continue;
+
+      const lastFiredAt = enemyFireAt[enemy.id];
+      if (lastFiredAt === undefined || now - lastFiredAt > FIRE_WINDOW_MS) {
+        element.style.display = "none";
+        continue;
+      }
 
       const unit = registry.get(enemy.id);
       if (!unit) {
