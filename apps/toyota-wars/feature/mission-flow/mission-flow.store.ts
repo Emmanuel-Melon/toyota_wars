@@ -1,11 +1,10 @@
 import type {
   FlowCameraMode,
+  FlowDebriefState,
   FlowPhase,
   FlowQteSnapshot,
   FlowRuntime,
-  FlowScript,
   FlowSnapshot,
-  FlowStep,
   FlowTaskSnapshot,
   QteOutcome,
 } from "@/lib/mission-flow/mission-flow.types";
@@ -17,6 +16,7 @@ import type {
   QteOutcome as MachineQteOutcome,
   QteState,
 } from "@/lib/mission-flow/qte/qte.types";
+import type { FlowScript, FlowStep } from "@/lib/cutscenes/cutscene.types";
 
 const QTE_RESOLVE_HOLD_MS = 420;
 const MAX_FRAME_MS = 100;
@@ -57,6 +57,7 @@ export class MissionFlowRunner {
   private qteMachine: ReturnType<typeof createQteMachine> | null = null;
   private qteState: QteState | null = null;
   private task: LiveTask | null = null;
+  private debrief: FlowDebriefState = "idle";
   private outcomes: Record<string, QteOutcome> = {};
   private listeners = new Set<() => void>();
   private snapshot = this.createSnapshot();
@@ -92,7 +93,17 @@ export class MissionFlowRunner {
 
   start(script: FlowScript) {
     if (this.phase !== "gameplay" || script.steps.length === 0) return;
+    this.beginScript(script);
+  }
 
+  startDebrief(script: FlowScript) {
+    if (this.debrief !== "idle" || script.steps.length === 0) return;
+    this.clearScriptState();
+    this.debrief = "active";
+    this.beginScript(script);
+  }
+
+  private beginScript(script: FlowScript) {
     this.script = script;
     this.stepIndex = 0;
     this.sequenceId = script.id;
@@ -162,18 +173,8 @@ export class MissionFlowRunner {
   }
 
   reset() {
-    this.script = null;
-    this.stepIndex = -1;
-    this.elapsedMs = 0;
-    this.qteResolvedMs = 0;
-    this.phase = "gameplay";
-    this.sequenceId = null;
-    this.camera = "player";
-    this.cameraEpoch += 1;
-    this.qte = null;
-    this.qteMachine = null;
-    this.qteState = null;
-    this.task = null;
+    this.clearScriptState();
+    this.debrief = "idle";
     this.outcomes = {};
     this.emit();
   }
@@ -218,6 +219,12 @@ export class MissionFlowRunner {
   }
 
   private finish() {
+    if (this.debrief === "active") this.debrief = "done";
+    this.clearScriptState();
+    this.emit();
+  }
+
+  private clearScriptState() {
     this.script = null;
     this.stepIndex = -1;
     this.elapsedMs = 0;
@@ -230,7 +237,6 @@ export class MissionFlowRunner {
     this.qteMachine = null;
     this.qteState = null;
     this.task = null;
-    this.emit();
   }
 
   private dispatchQte(event: QteEvent) {
@@ -368,6 +374,7 @@ export class MissionFlowRunner {
       qte,
       task,
       qteOutcomes: { ...this.outcomes },
+      debrief: this.debrief,
     };
   }
 

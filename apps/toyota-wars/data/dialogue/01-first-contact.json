@@ -33,6 +33,18 @@
     "fc_move_ack": {
       "speakerId": "musa-terek",
       "text": "Understood. We'll move up once the commander gives the word."
+    },
+    "fc_post_battle_01": {
+      "speakerId": "tariq-gathel",
+      "text": "All three hostiles down. Any idea how they pinned our position so fast?"
+    },
+    "fc_post_battle_02": {
+      "speakerId": "idris-kalen",
+      "text": "Our drone signal or the telemetry burst when you sent those coordinates. Either way, they knew where we were waiting."
+    },
+    "fc_post_battle_03": {
+      "speakerId": "idris-kalen",
+      "text": "Sector is clear for now, but this wasn't an isolated patrol. Stay sharp—we're moving out."
     }
   }
 }

@@ -156,7 +156,7 @@ export function GameView({
   });
   useCameraModeToggle("KeyV");
 
-  const screen = useGameScreen(game.mode);
+  const screen = useGameScreen(game.mode, flow);
   const radioActive = game.hasActiveRound && screen.kind === "playing";
   const introCutsceneDone = !flow.sequenceId || flow.phase === "gameplay";
   const showRadioUi = radioActive && introCutsceneDone;

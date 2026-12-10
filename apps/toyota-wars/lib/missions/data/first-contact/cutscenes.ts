@@ -1,139 +1,39 @@
-import { createCutscene } from "@/lib/mission-flow/cutscene/createCutscene";
+// apps/toyota-wars/lib/missions/data/first-contact/cutscenes.ts
+import { createCutscene } from "@/lib/cutscenes/createCutscene";
 import {
   rel,
   onPlayer,
   type CameraShotSpec,
 } from "@/lib/mission-flow/camera/camera.types";
-import type { FlowCutsceneActor } from "@/lib/mission-flow/mission-flow.types";
 import dialogueData from "@/data/dialogue/01-first-contact.json";
 import {
-  FIRST_CONTACT_BRIEFING_ID,
-  FIRST_CONTACT_CONFIRMATION_ID,
-  FIRST_CONTACT_ENEMY_APPROACH_ID,
-  FIRST_CONTACT_COMMAND_WARNING_ID,
+  FIRST_CONTACT_RECON_IDS,
+  FIRST_CONTACT_ENGAGEMENT_IDS,
+  FIRST_CONTACT_DEBRIEF_IDS,
 } from "./ids";
+import { createDialogueResolver } from "@/lib/cutscenes/dialogue";
+import { createStandbySquad, relativeActor } from "@/lib/cutscenes/actors";
 
-type DialogueLine = {
-  id: string;
-  speaker: string;
-  text: string;
-  durationMs?: number;
-  audio?: string;
-};
-type DialogueFile = {
-  speakers: Record<string, string>;
-  lines: Record<string, { speakerId: string; text: string }>;
-};
-
-const dialogue = dialogueData as DialogueFile;
-const DIALOGUE_AUDIO_DIR = "/audio/dialog/f01-first-contact";
-
-const line = (id: string, durationMs = 4200): DialogueLine => {
-  const entry = dialogue.lines[id];
-  if (!entry) throw new Error(`[first-contact] Missing dialogue line "${id}"`);
-  return {
-    id,
-    speaker: dialogue.speakers[entry.speakerId] ?? entry.speakerId,
-    text: entry.text,
-    durationMs,
-    audio: `${DIALOGUE_AUDIO_DIR}/${id}.mp3`,
-  };
-};
-
-const allyRunner = (
-  id: string,
-  fromSide: number,
-  fromForward: number,
-  toSide: number,
-  toForward: number,
-): FlowCutsceneActor => ({
-  id,
-  from: { at: "relative", side: fromSide, forward: fromForward },
-  to: { at: "relative", side: toSide, forward: toForward },
-  palette: "ally",
+const line = createDialogueResolver({
+  missionKey: "first-contact",
+  data: dialogueData,
+  audioDir: "/audio/dialog/f01-first-contact",
 });
 
-const standbyActors: FlowCutsceneActor[] = [
-  allyRunner("standby-1", -18, 18, -12, 6),
-  allyRunner("standby-2", -22, 24, -16, 10),
-  allyRunner("standby-3", 18, 20, 12, 8),
-];
+const standbyActors = createStandbySquad();
+
+/* ============================================================================
+- Recon & Briefing
+- Initial mission setup, drone deployment prompt, and target confirmation.
+- ========================================================================== */
 
 const briefingShot: CameraShotSpec = {
-  from: {
-    position: rel(-42, -32, 20),
-    target: rel(-8, 10, 2),
-    fov: 58,
-  },
-  to: {
-    position: rel(-14, -16, 9),
-    target: onPlayer(2.2),
-    fov: 48,
-  },
-};
-
-const confirmationShot: CameraShotSpec = {
-  from: {
-    position: rel(26, -34, 16),
-    target: rel(0, -120, 4),
-    fov: 56,
-  },
-  to: {
-    position: rel(10, -14, 8),
-    target: onPlayer(2.2),
-    fov: 48,
-  },
-};
-
-const enemyApproachActors: FlowCutsceneActor[] = [
-  {
-    id: "enemy-approach-1",
-    from: { at: "relative", side: -24, forward: -210 },
-    to: { at: "relative", side: -18, forward: -120 },
-    palette: "enemy",
-  },
-  {
-    id: "enemy-approach-2",
-    from: { at: "relative", side: 0, forward: -240 },
-    to: { at: "relative", side: 0, forward: -140 },
-    palette: "enemy",
-  },
-  {
-    id: "enemy-approach-3",
-    from: { at: "relative", side: 24, forward: -210 },
-    to: { at: "relative", side: 18, forward: -120 },
-    palette: "enemy",
-  },
-];
-
-const enemyApproachShot: CameraShotSpec = {
-  from: {
-    position: rel(34, -70, 24),
-    target: rel(0, -170, 3),
-    fov: 60,
-  },
-  to: {
-    position: rel(18, -28, 11),
-    target: rel(0, -120, 3),
-    fov: 50,
-  },
-};
-
-const commandWarningShot: CameraShotSpec = {
-  from: {
-    position: rel(-20, -24, 10),
-    target: onPlayer(2.2),
-    fov: 52,
-  },
-  to: {
-    position: rel(-10, -14, 7),
-    target: onPlayer(2.2),
-    fov: 46,
-  },
+  from: { position: rel(-42, -32, 20), target: rel(-8, 10, 2), fov: 58 },
+  to: { position: rel(-14, -16, 9), target: onPlayer(2.2), fov: 48 },
 };
 
 export const briefingCutscene = createCutscene({
-  id: FIRST_CONTACT_BRIEFING_ID,
+  id: FIRST_CONTACT_RECON_IDS.briefing,
   title: "MISSION BRIEFING",
   durationMs: 4200,
   shot: briefingShot,
@@ -141,8 +41,13 @@ export const briefingCutscene = createCutscene({
   dialogue: [line("fc_brief_01", 6200), line("fc_drone_prompt", 4200)],
 });
 
+const confirmationShot: CameraShotSpec = {
+  from: { position: rel(26, -34, 16), target: rel(0, -120, 4), fov: 56 },
+  to: { position: rel(10, -14, 8), target: onPlayer(2.2), fov: 48 },
+};
+
 export const coordinatesConfirmedCutscene = createCutscene({
-  id: FIRST_CONTACT_CONFIRMATION_ID,
+  id: FIRST_CONTACT_RECON_IDS.confirmation,
   title: "COORDINATES RECEIVED",
   durationMs: 4200,
   shot: confirmationShot,
@@ -154,8 +59,39 @@ export const coordinatesConfirmedCutscene = createCutscene({
   ],
 });
 
+/* ============================================================================
+- Hostile Contact & Engagement
+- Enemy approach from the eastern ridge and final call to engage.
+- ========================================================================== */
+
+const enemyApproachActors = [
+  relativeActor(
+    "enemy-approach-1",
+    "enemy",
+    { side: -24, forward: -210 },
+    { side: -18, forward: -120 },
+  ),
+  relativeActor(
+    "enemy-approach-2",
+    "enemy",
+    { side: 0, forward: -240 },
+    { side: 0, forward: -140 },
+  ),
+  relativeActor(
+    "enemy-approach-3",
+    "enemy",
+    { side: 24, forward: -210 },
+    { side: 18, forward: -120 },
+  ),
+];
+
+const enemyApproachShot: CameraShotSpec = {
+  from: { position: rel(34, -70, 24), target: rel(0, -170, 3), fov: 60 },
+  to: { position: rel(18, -28, 11), target: rel(0, -120, 3), fov: 50 },
+};
+
 export const enemyApproachCutscene = createCutscene({
-  id: FIRST_CONTACT_ENEMY_APPROACH_ID,
+  id: FIRST_CONTACT_ENGAGEMENT_IDS.enemyApproach,
   title: "HOSTILE MOVEMENT",
   durationMs: 5200,
   shot: enemyApproachShot,
@@ -163,10 +99,49 @@ export const enemyApproachCutscene = createCutscene({
   dialogue: [line("fc_enemy_approach", 5200)],
 });
 
+const commandWarningShot: CameraShotSpec = {
+  from: { position: rel(-20, -24, 10), target: onPlayer(2.2), fov: 52 },
+  to: { position: rel(-10, -14, 7), target: onPlayer(2.2), fov: 46 },
+};
+
 export const commandWarningCutscene = createCutscene({
-  id: FIRST_CONTACT_COMMAND_WARNING_ID,
+  id: FIRST_CONTACT_ENGAGEMENT_IDS.commandWarning,
   title: "ENGAGE",
   durationMs: 3200,
   shot: commandWarningShot,
   actors: standbyActors,
 });
+
+/* ============================================================================
+- Mission Completion
+- Post-combat debrief covering how the enemy detected the squad.
+- ========================================================================== */
+
+const missionCompleteShot: CameraShotSpec = {
+  from: { position: rel(-16, -18, 10), target: onPlayer(2.2), fov: 50 },
+  to: { position: rel(24, -42, 22), target: rel(0, -130, 3), fov: 58 },
+};
+
+export const missionCompleteCutscene = createCutscene({
+  id: FIRST_CONTACT_DEBRIEF_IDS.complete,
+  title: "SECTOR SECURED",
+  caption: "Hostile patrol neutralized. Debriefing contact signature.",
+  durationMs: 4200,
+  shot: missionCompleteShot,
+  actors: standbyActors,
+  dialogue: [
+    line("fc_post_battle_01", 4400),
+    line("fc_post_battle_02", 6200),
+    line("fc_post_battle_03", 5200),
+  ],
+});
+
+/** Canonical cutscene registration list. Add new cutscenes here so the flow
+ * registry can assert they are sequenced. */
+export const firstContactCutscenes = [
+  briefingCutscene,
+  coordinatesConfirmedCutscene,
+  enemyApproachCutscene,
+  commandWarningCutscene,
+  missionCompleteCutscene,
+] as const;

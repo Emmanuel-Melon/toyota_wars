@@ -2,6 +2,8 @@
 
 import { useMission } from "@/store/missions/mission-selectors";
 import { useCombatOutcome } from "@/store/combat/combat-selectors";
+import type { FlowSnapshot } from "@/lib/mission-flow/mission-flow.types";
+import { getMissionDebrief } from "@/lib/missions/missions.registry";
 import type { GameMode, GameScreen } from "../game.types";
 
 /**
@@ -10,12 +12,23 @@ import type { GameMode, GameScreen } from "../game.types";
  *
  *   mission-finished > game-over > playing > mission-select > vehicle-select > menu
  */
-export function useGameScreen(mode: GameMode): GameScreen {
+export function useGameScreen(
+  mode: GameMode,
+  flow: FlowSnapshot,
+): GameScreen {
   const { winner } = useCombatOutcome();
-  const { status } = useMission();
+  const { mission, status } = useMission();
 
   const missionFinished = status === "success" || status === "failed";
-  if (missionFinished) return { kind: "mission-result" };
+  if (missionFinished) {
+    const debriefPending =
+      status === "success" &&
+      mission !== null &&
+      getMissionDebrief(mission.id) !== undefined &&
+      flow.debrief !== "done";
+
+    return { kind: debriefPending ? "playing" : "mission-result" };
+  }
 
   const missionActive = status === "briefing" || status === "active";
   if (

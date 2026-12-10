@@ -1,5 +1,5 @@
 // apps/toyota-wars/lib/missions/data/hold-the-line/mission.ts
-import type { FlowScript } from "@/lib/mission-flow/mission-flow.types";
+import type { FlowScript } from "@/lib/cutscenes/cutscene.types";
 import { loadMissionData } from "../mission-data";
 import type { GameMissionBundle } from "../../missions.registry";
 import { flankCutscene } from "./cutscenes";

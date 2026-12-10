@@ -18,10 +18,13 @@ import {
 } from "@/store/camera-mode/camera-mode-selectors";
 import { SQUAD_DIRECTIVE } from "@/lib/squad/squad.types";
 import type { FlowSnapshot } from "@/lib/mission-flow/mission-flow.types";
-import { getMissionFlow } from "@/lib/missions/missions.registry";
+import {
+  getMissionDebrief,
+  getMissionFlow,
+} from "@/lib/missions/missions.registry";
 import { transmitRadio } from "@/lib/radio/radio.store";
 import { enemyMovementTransmission } from "@/feature/radio/radio-copy";
-import { FIRST_CONTACT_ENEMY_APPROACH_ID } from "@/lib/missions/data/first-contact/ids";
+import { FIRST_CONTACT_ENGAGEMENT_IDS } from "@/lib/missions/data/first-contact/ids";
 import { MissionFlowRunner } from "./mission-flow.store";
 
 const MissionFlowContext = createContext<MissionFlowRunner | null>(null);
@@ -32,7 +35,7 @@ export function MissionFlowProvider({ children }: { children: ReactNode }) {
     () =>
       new MissionFlowRunner({
         onStepEnter: (step) => {
-          if (step.id === FIRST_CONTACT_ENEMY_APPROACH_ID) {
+          if (step.id === FIRST_CONTACT_ENGAGEMENT_IDS.enemyApproach) {
             combatApi
               .getState()
               .setEnemySquadDirective("scouts", SQUAD_DIRECTIVE.ADVANCE);
@@ -65,6 +68,7 @@ function MissionFlowBridge({ runner }: { runner: MissionFlowRunner }) {
   const combatApi = useCombatStoreApi();
   const missionId = mission?.id ?? null;
   const startedMissionId = useRef<string | null>(missionId);
+  const startedDebriefFor = useRef<string | null>(null);
 
   useEffect(() => {
     if (!missionId) {
@@ -90,11 +94,33 @@ function MissionFlowBridge({ runner }: { runner: MissionFlowRunner }) {
   }, [combatApi, missionId, runner, status]);
 
   useEffect(() => {
-    if (status !== "success" && status !== "failed") return;
-    if (runner.getSnapshot().phase !== "gameplay") runner.reset();
+    if (status !== "success" && status !== "failed") {
+      if (status === "idle" || status === "briefing") {
+        startedDebriefFor.current = null;
+      }
+      return;
+    }
+
     resetDroneSignal();
     combatApi.getState().clearReconMarks();
-  }, [combatApi, runner, status]);
+
+    if (status === "failed") {
+      startedDebriefFor.current = null;
+      runner.reset();
+      return;
+    }
+
+    if (!missionId || startedDebriefFor.current === missionId) return;
+
+    const debrief = getMissionDebrief(missionId);
+    if (!debrief || debrief.steps.length === 0) {
+      if (runner.getSnapshot().phase !== "gameplay") runner.reset();
+      return;
+    }
+
+    startedDebriefFor.current = missionId;
+    runner.startDebrief(debrief);
+  }, [combatApi, missionId, runner, status]);
 
   useEffect(() => {
     const sync = () => {

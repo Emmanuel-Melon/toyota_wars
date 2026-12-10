@@ -2,6 +2,8 @@ import type { QteSpec, QteState } from "./qte/qte.types";
 
 export type FlowPhase = "gameplay" | "cutscene" | "qte";
 
+export type FlowDebriefState = "idle" | "active" | "done";
+
 export type FlowCameraMode = "player" | "scripted";
 
 export type QteOutcome = "success" | "failure" | "skipped" | null;
@@ -33,13 +35,6 @@ export type FlowActorAnchor =
 
 export type FlowActorPalette = "ally" | "enemy";
 
-export type FlowCutsceneActor = {
-  id: string;
-  from: FlowActorAnchor;
-  to: FlowActorAnchor;
-  palette: FlowActorPalette;
-};
-
 export type FlowDialogueLine = {
   id?: string;
   speaker: string;
@@ -49,18 +44,12 @@ export type FlowDialogueLine = {
   audio?: string;
 };
 
-type FlowStepBase = {
+export type FlowStepBase = {
   id: string;
   durationMs: number;
   title: string;
   caption: string;
   camera: FlowCameraResolver;
-};
-
-export type FlowCutsceneStep = FlowStepBase & {
-  type: "cutscene";
-  actors?: readonly FlowCutsceneActor[];
-  dialogue?: readonly FlowDialogueLine[];
 };
 
 export interface FlowQteStep extends FlowStepBase {
@@ -83,13 +72,6 @@ export type FlowTaskStep = {
     target?: { x: number; z: number };
     radius?: number;
   };
-};
-
-export type FlowStep = FlowCutsceneStep | FlowQteStep | FlowTaskStep;
-
-export type FlowScript = {
-  id: string;
-  steps: readonly FlowStep[];
 };
 
 export type FlowQteSnapshot = {
@@ -124,6 +106,7 @@ export type FlowSnapshot = {
   qte: FlowQteSnapshot | null;
   task: FlowTaskSnapshot | null;
   qteOutcomes: Readonly<Record<string, QteOutcome>>;
+  debrief: FlowDebriefState;
 };
 
 export type FlowRuntime = {

@@ -1,4 +1,4 @@
-import type { FlowScript } from "@/lib/mission-flow/mission-flow.types";
+import type { FlowScript } from "@/lib/cutscenes/cutscene.types";
 import {
   createMissionsRegistry,
   type Mission,
@@ -8,12 +8,14 @@ import {
 export type GameMissionEntry = {
   mission: Mission;
   flow?: FlowScript;
+  debrief?: FlowScript;
   tutorial?: boolean;
 };
 
 export type GameMissionBundle = {
   mission: MissionInput;
   flow?: FlowScript;
+  debrief?: FlowScript;
   tutorial?: boolean;
 };
 
@@ -41,6 +43,10 @@ export function allOrderedMissions(): Mission[] {
 
 export function getMissionFlow(id: string): FlowScript | undefined {
   return missionRegistry.get(id)?.flow;
+}
+
+export function getMissionDebrief(id: string): FlowScript | undefined {
+  return missionRegistry.get(id)?.debrief;
 }
 
 export function tutorialMissionId(): string {

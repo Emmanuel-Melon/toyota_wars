@@ -38,6 +38,7 @@ missions.forEach((mission, index) => {
   registerMission({
     mission,
     flow: bundle.flow,
+    debrief: bundle.debrief,
     tutorial: bundle.tutorial,
   });
 });

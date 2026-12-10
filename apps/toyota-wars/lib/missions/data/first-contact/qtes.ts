@@ -1,8 +1,8 @@
 import { createQte, qteInput } from "@/lib/mission-flow/qte/createQte";
-import { ACKNOWLEDGE_CONTACT_QTE_ID } from "./ids";
+import { FIRST_CONTACT_ENGAGEMENT_IDS } from "./ids";
 
 export const acknowledgeContactQte = createQte({
-  id: ACKNOWLEDGE_CONTACT_QTE_ID,
+  id: FIRST_CONTACT_ENGAGEMENT_IDS.acknowledgeContactQte,
   title: "RADIO CONTACT",
   caption: "Command is requesting confirmation.",
   durationMs: 2400,

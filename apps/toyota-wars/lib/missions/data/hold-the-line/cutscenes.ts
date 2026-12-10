@@ -1,5 +1,5 @@
 // hold-the-line/cutscenes.ts
-import { createCutscene } from "@/lib/mission-flow/cutscene/createCutscene";
+import { createCutscene } from "@/lib/cutscenes/createCutscene";
 import {
   rel,
   onPlayer,
