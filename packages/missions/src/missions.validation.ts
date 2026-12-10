@@ -397,7 +397,13 @@ function validateObjectives(
       o.type === OBJECTIVE_TYPE.REACH ||
       o.type === OBJECTIVE_TYPE.ESCORT
     ) {
-      if (!squadById.has(o.params.squadId))
+      // "player" is a valid subject for player-driven zone objectives
+      // (reach/escort); the squad director issues no orders for it.
+      const playerDriven =
+        o.params.squadId === "player" &&
+        (o.type === OBJECTIVE_TYPE.REACH ||
+          o.type === OBJECTIVE_TYPE.ESCORT);
+      if (!playerDriven && !squadById.has(o.params.squadId))
         report(`Unknown squad "${o.params.squadId}"`, [
           "objectives",
           i,

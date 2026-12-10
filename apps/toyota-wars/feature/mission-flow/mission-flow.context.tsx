@@ -24,7 +24,10 @@ import {
 } from "@/lib/missions/missions.registry";
 import { transmitRadio } from "@/lib/radio/radio.store";
 import { enemyMovementTransmission } from "@/feature/radio/radio-copy";
-import { FIRST_CONTACT_ENGAGEMENT_IDS } from "@/lib/missions/data/first-contact/ids";
+import {
+  FIRST_CONTACT_ENGAGEMENT_IDS,
+  FIRST_CONTACT_OBJECTIVE_IDS,
+} from "@/lib/missions/data/first-contact/ids";
 import { MissionFlowRunner } from "./mission-flow.store";
 
 const MissionFlowContext = createContext<MissionFlowRunner | null>(null);
@@ -62,7 +65,7 @@ export function MissionFlowProvider({ children }: { children: ReactNode }) {
 }
 
 function MissionFlowBridge({ runner }: { runner: MissionFlowRunner }) {
-  const { mission, status } = useMission();
+  const { mission, status, objectives } = useMission();
   const mode = useCameraModeValue();
   const { setMode } = useCameraModeActions();
   const combatApi = useCombatStoreApi();
@@ -121,6 +124,34 @@ function MissionFlowBridge({ runner }: { runner: MissionFlowRunner }) {
     startedDebriefFor.current = missionId;
     runner.startDebrief(debrief);
   }, [combatApi, missionId, runner, status]);
+
+  // Post-combat debrief: once the scouts are wiped while the mission is still
+  // active (e.g. a return-to-base objective remains), play the debrief
+  // cutscene, then resume gameplay. The success path above remains as the
+  // fallback for missions whose last goal also ends the fight.
+  useEffect(() => {
+    if (
+      status !== "active" ||
+      missionId !== "first-contact" ||
+      startedDebriefFor.current === missionId
+    ) {
+      return;
+    }
+
+    const hostilesDown = objectives.some(
+      (objective) =>
+        objective.id === FIRST_CONTACT_OBJECTIVE_IDS.clearScouts &&
+        objective.status === "complete",
+    );
+    if (!hostilesDown) return;
+
+    const debrief = getMissionDebrief(missionId);
+    if (!debrief || debrief.steps.length === 0) return;
+
+    startedDebriefFor.current = missionId;
+    combatApi.getState().clearReconMarks();
+    runner.startDebrief(debrief);
+  }, [combatApi, missionId, objectives, runner, status]);
 
   useEffect(() => {
     const sync = () => {

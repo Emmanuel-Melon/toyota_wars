@@ -157,7 +157,15 @@ function evaluateObjectives(run: MissionRun, mission: Mission): boolean {
     elapsed: run.elapsed,
     kills: run.kills,
     squad: (id) => run.squads.get(id),
-    positions: (squadId) => alivePositions(run, squadId),
+    positions: (squadId) => {
+      // "player" aliases to the currently controlled unit so player-driven
+      // objectives (reach/escort) follow vehicle switching.
+      if (squadId === "player" || squadId === run.playerUnitId) {
+        const position = run.unitPositions.get(run.playerUnitId);
+        return position ? [position] : [];
+      }
+      return alivePositions(run, squadId);
+    },
     zone: (zoneId) => zoneById.get(zoneId),
     zoneState: (zoneId) => run.zoneStates.get(zoneId),
     route: (squadId) => run.routes.get(squadId),

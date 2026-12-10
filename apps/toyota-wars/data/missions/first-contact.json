@@ -7,6 +7,16 @@
   "difficulty": 1,
   "timeOfDay": "dusk",
   "requires": [],
+  "zones": [
+    {
+      "id": "checkpoint",
+      "position": {
+        "x": 28,
+        "z": 235
+      },
+      "radius": 24
+    }
+  ],
   "arena": {
     "seed": 1001,
     "size": 2000,
@@ -224,6 +234,15 @@
       "params": {
         "team": "enemy",
         "count": 3
+      }
+    },
+    {
+      "id": "return-to-checkpoint",
+      "title": "Return to the checkpoint",
+      "type": "reach",
+      "params": {
+        "squadId": "player",
+        "zoneId": "checkpoint"
       }
     },
     {
