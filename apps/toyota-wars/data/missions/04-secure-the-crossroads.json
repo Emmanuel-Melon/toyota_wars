@@ -1,31 +1,195 @@
 {
-  "id": "counterattack",
-  "team": "enemy",
-  "units": [
-    { "template": "medium" },
-    { "template": "medium" },
-    { "template": "light" },
-    { "template": "light" }
-  ],
-  "spawnPoints": [
-    { "x": 260, "z": -520 },
-    { "x": 300, "z": -540 },
-    { "x": 220, "z": -540 },
-    { "x": 340, "z": -510 }
-  ],
-  "trigger": {
-    "type": "objectiveComplete",
-    "objectiveId": "take-crossroads",
-    "delayMs": 15000
-  },
-  "personality": { "aggression": 0.7, "caution": 0.3 },
-  "initialOrder": "attack",
-  "onSpawned": [
+  "id": "secure-the-crossroads",
+  "schemaVersion": 2,
+  "order": 4,
+  "title": "Secure the Crossroads",
+  "briefing": "An enemy detachment seized the crossroads north of Rabak Crossing overnight. Every road south runs through that junction. The Guard section will make the assault — you command them. Send them up the road, keep their flank covered, and hold the junction when the counterattack comes.",
+  "difficulty": 4,
+  "timeOfDay": "day",
+  "requires": ["cut-the-head"],
+  "zones": [
     {
-      "type": "notice",
-      "title": "COUNTERATTACK INBOUND",
-      "detail": "{count} HOSTILES"
+      "id": "crossroads",
+      "position": { "x": 0, "z": -120 },
+      "radius": 55
     }
   ],
-  "onDestroyed": []
+  "arena": {
+    "seed": 4004,
+    "size": 2000,
+    "obstacleDensity": 0.4,
+    "playerSpawn": { "x": 0, "z": 262 },
+    "heading": 3.141592653589793,
+    "levelId": "rabak-crossing",
+    "layout": "authored",
+    "structures": [
+      {
+        "id": "crossroads-watchtower",
+        "structure": "watchtower",
+        "anchor": "world",
+        "position": { "x": -62, "z": -128 },
+        "yaw": 0.6,
+        "width": 8,
+        "depth": 8,
+        "height": 10
+      },
+      {
+        "id": "crossroads-depot",
+        "structure": "building",
+        "anchor": "world",
+        "position": { "x": 52, "z": -140 },
+        "yaw": -0.5,
+        "width": 16,
+        "depth": 12,
+        "height": 6
+      }
+    ],
+    "roads": {
+      "width": 24,
+      "waypoints": [
+        { "x": 0, "z": 300 },
+        { "x": 0, "z": 0 },
+        { "x": 0, "z": -400 },
+        { "x": 0, "z": -800 }
+      ]
+    }
+  },
+  "squads": [
+    {
+      "id": "guard",
+      "team": "ally",
+      "units": [
+        { "template": "medium" },
+        { "template": "medium" },
+        { "template": "light" }
+      ],
+      "spawnPoints": [
+        { "x": -12, "z": 292, "yaw": 3.141592653589793 },
+        { "x": 12, "z": 292, "yaw": 3.141592653589793 },
+        { "x": 0, "z": 308, "yaw": 3.141592653589793 }
+      ],
+      "spawnLayout": "authored",
+      "spacing": 12,
+      "formation": "wedge",
+      "personality": { "aggression": 0.6, "caution": 0.4 },
+      "initialOrder": "follow",
+      "onSpawned": [],
+      "onDestroyed": []
+    },
+    {
+      "id": "intel",
+      "team": "ally",
+      "units": [{ "template": "radar" }],
+      "spawnPoints": [{ "x": 0, "z": 340 }],
+      "spawnLayout": "authored",
+      "personality": { "aggression": 0.2, "caution": 0.9 },
+      "initialOrder": "follow",
+      "onSpawned": [],
+      "onDestroyed": []
+    },
+    {
+      "id": "crossroads-guards",
+      "team": "enemy",
+      "units": [
+        { "template": "light" },
+        { "template": "light" },
+        { "template": "light" }
+      ],
+      "spawnPoints": [
+        { "x": -45, "z": -115, "yaw": 0 },
+        { "x": 15, "z": -142, "yaw": 0 },
+        { "x": 50, "z": -105, "yaw": 0 }
+      ],
+      "spawnLayout": "authored",
+      "formation": "line",
+      "spacing": 15,
+      "personality": { "aggression": 0.5, "caution": 0.7 },
+      "initialOrder": "patrol",
+      "onSpawned": [
+        {
+          "type": "notice",
+          "title": "JUNCTION GUARDED",
+          "detail": "{count} HOSTILES HOLDING THE CROSSROADS"
+        }
+      ],
+      "onDestroyed": []
+    },
+    {
+      "id": "counterattack",
+      "team": "enemy",
+      "units": [
+        { "template": "medium" },
+        { "template": "medium" },
+        { "template": "light" },
+        { "template": "light" }
+      ],
+      "spawnPoints": [
+        { "x": 260, "z": -520 },
+        { "x": 300, "z": -540 },
+        { "x": 220, "z": -540 },
+        { "x": 340, "z": -510 }
+      ],
+      "spawnLayout": "authored",
+      "formation": "wedge",
+      "spacing": 12,
+      "trigger": {
+        "type": "squadDestroyed",
+        "squadId": "crossroads-guards",
+        "delaySeconds": 15
+      },
+      "personality": { "aggression": 0.7, "caution": 0.3 },
+      "initialOrder": "attack",
+      "onSpawned": [
+        {
+          "type": "notice",
+          "title": "COUNTERATTACK INBOUND",
+          "detail": "{count} HOSTILES"
+        }
+      ],
+      "onDestroyed": [
+        { "type": "restoreHull" },
+        {
+          "type": "notice",
+          "title": "COUNTERATTACK REPELLED",
+          "detail": "HULL RESTORED · JUNCTION HELD"
+        }
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "take-crossroads",
+      "title": "Secure the crossroads",
+      "type": "capture",
+      "params": { "squadId": "guard", "zoneId": "crossroads" }
+    },
+    {
+      "id": "hold-crossroads",
+      "title": "Hold the junction",
+      "type": "defend",
+      "params": { "squadId": "guard", "zoneId": "crossroads", "seconds": 90 }
+    },
+    {
+      "id": "guard-alive",
+      "title": "Keep the Guard section alive",
+      "type": "keepAlive",
+      "required": false,
+      "params": { "squadId": "guard", "minAlive": 1 }
+    },
+    {
+      "id": "kill-counterattack",
+      "title": "Destroy the counterattack force",
+      "type": "destroySquad",
+      "required": false,
+      "params": { "squadId": "counterattack" }
+    }
+  ],
+  "failConditions": [
+    { "type": "playerDestroyed" },
+    { "type": "timeLimit", "seconds": 900 }
+  ],
+  "rewards": {
+    "xp": 400,
+    "unlocks": ["vip-escort"]
+  }
 }
