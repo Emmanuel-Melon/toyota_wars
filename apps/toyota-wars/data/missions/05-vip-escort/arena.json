@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 2,
+  "seed": 6006,
+  "size": 2000,
+  "obstacleDensity": 0.3,
+  "playerSpawn": {
+    "x": 0,
+    "z": 240
+  },
+  "roads": {
+    "waypoints": [
+      { "x": 0, "z": 240 },
+      { "x": 0, "z": 45 },
+      { "x": -90, "z": -60 },
+      { "x": -90, "z": -225 }
+    ],
+    "width": 28
+  },
+  "levelId": "el-namar"
+}

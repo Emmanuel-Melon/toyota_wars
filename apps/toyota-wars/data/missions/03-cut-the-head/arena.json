@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 2,
+  "seed": 3003,
+  "size": 2000,
+  "obstacleDensity": 0.45,
+  "playerSpawn": { "x": 0, "z": 255 },
+  "levelId": "jebel-sura",
+  "zones": [
+    {
+      "id": "rally-point",
+      "position": { "x": 0, "z": 240 },
+      "radius": 30
+    }
+  ]
+}

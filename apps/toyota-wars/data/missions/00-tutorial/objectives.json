@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 2,
+  "objectives": [
+    {
+      "id": "training-complete",
+      "title": "Destroy the training targets",
+      "type": "destroyCount",
+      "params": { "team": "enemy", "count": 2 }
+    }
+  ],
+  "failConditions": [{ "type": "playerDestroyed" }]
+}

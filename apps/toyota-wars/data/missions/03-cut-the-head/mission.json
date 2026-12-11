@@ -1,0 +1,14 @@
+{
+  "id": "cut-the-head",
+  "schemaVersion": 2,
+  "order": 3,
+  "title": "Cut the Head",
+  "briefing": "Watchtower has traced the jamming to a heavy command vehicle holding the foot of Jebel Sura. Destroy it and the warband loses its coordination. You're outnumbered, and the window is fifteen minutes.",
+  "difficulty": 3,
+  "timeOfDay": "day",
+  "requires": ["hold-the-line"],
+  "rewards": {
+    "xp": 350,
+    "unlocks": ["stop-the-convoy"]
+  }
+}

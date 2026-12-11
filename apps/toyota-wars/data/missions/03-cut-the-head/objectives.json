@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 2,
+  "objectives": [
+    {
+      "id": "kill-leader",
+      "title": "Destroy the enemy commander",
+      "type": "destroySquad",
+      "params": { "squadId": "warband", "leaderOnly": true }
+    },
+    {
+      "id": "regroup",
+      "title": "Regroup at the rally point",
+      "type": "reach",
+      "params": { "squadId": "player", "zoneId": "rally-point" }
+    },
+    {
+      "id": "support-alive",
+      "title": "Keep at least one ally alive",
+      "type": "keepAlive",
+      "required": false,
+      "params": { "squadId": "support", "minAlive": 1 }
+    },
+    {
+      "id": "radar-alive",
+      "title": "Keep the radar vehicle alive",
+      "type": "keepAlive",
+      "required": false,
+      "params": { "squadId": "intel", "minAlive": 1 }
+    },
+    {
+      "id": "kill-warband",
+      "title": "Destroy the entire warband",
+      "type": "destroySquad",
+      "required": false,
+      "params": { "squadId": "warband", "leaderOnly": false }
+    }
+  ],
+  "failConditions": [
+    { "type": "playerDestroyed" },
+    { "type": "timeLimit", "seconds": 900 }
+  ]
+}

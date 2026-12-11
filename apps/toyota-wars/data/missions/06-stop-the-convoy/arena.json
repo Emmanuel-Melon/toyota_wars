@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 2,
+  "seed": 7007,
+  "size": 2000,
+  "obstacleDensity": 0.32,
+  "playerSpawn": {
+    "x": 0,
+    "z": 240
+  },
+  "roads": {
+    "waypoints": [
+      { "x": 0, "z": -255 },
+      { "x": 0, "z": -90 },
+      { "x": 60, "z": 60 },
+      { "x": 60, "z": 255 }
+    ],
+    "width": 28
+  },
+  "levelId": "wadi-kalen"
+}

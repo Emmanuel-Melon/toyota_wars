@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 2,
+  "seed": 4004,
+  "size": 2000,
+  "obstacleDensity": 0.4,
+  "playerSpawn": { "x": 0, "z": 262 },
+  "heading": 3.141592653589793,
+  "levelId": "rabak-crossing",
+  "layout": "authored",
+  "zones": [
+    {
+      "id": "crossroads",
+      "position": { "x": 0, "z": -120 },
+      "radius": 55
+    }
+  ],
+  "structures": [
+    {
+      "id": "crossroads-watchtower",
+      "structure": "watchtower",
+      "anchor": "world",
+      "position": { "x": -62, "z": -128 },
+      "yaw": 0.6,
+      "width": 8,
+      "depth": 8,
+      "height": 10
+    },
+    {
+      "id": "crossroads-depot",
+      "structure": "building",
+      "anchor": "world",
+      "position": { "x": 52, "z": -140 },
+      "yaw": -0.5,
+      "width": 16,
+      "depth": 12,
+      "height": 6
+    }
+  ],
+  "roads": {
+    "width": 24,
+    "waypoints": [
+      { "x": 0, "z": 300 },
+      { "x": 0, "z": 0 },
+      { "x": 0, "z": -400 },
+      { "x": 0, "z": -800 }
+    ]
+  }
+}

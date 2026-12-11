@@ -1,0 +1,14 @@
+{
+  "id": "vip-escort",
+  "schemaVersion": 2,
+  "order": 6,
+  "title": "VIP Escort",
+  "briefing": "A command vehicle must reach the southern extraction point. Keep it alive, clear the ambush corridor, and stay with it as it moves.",
+  "difficulty": 4,
+  "timeOfDay": "day",
+  "requires": [],
+  "rewards": {
+    "xp": 350,
+    "unlocks": []
+  }
+}

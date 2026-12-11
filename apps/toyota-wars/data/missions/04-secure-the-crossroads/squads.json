@@ -1,59 +1,5 @@
 {
-  "id": "secure-the-crossroads",
   "schemaVersion": 2,
-  "order": 4,
-  "title": "Secure the Crossroads",
-  "briefing": "An enemy detachment seized the crossroads north of Rabak Crossing overnight. Every road south runs through that junction. The Guard section will make the assault — you command them. Send them up the road, keep their flank covered, and hold the junction when the counterattack comes.",
-  "difficulty": 4,
-  "timeOfDay": "day",
-  "requires": ["cut-the-head"],
-  "zones": [
-    {
-      "id": "crossroads",
-      "position": { "x": 0, "z": -120 },
-      "radius": 55
-    }
-  ],
-  "arena": {
-    "seed": 4004,
-    "size": 2000,
-    "obstacleDensity": 0.4,
-    "playerSpawn": { "x": 0, "z": 262 },
-    "heading": 3.141592653589793,
-    "levelId": "rabak-crossing",
-    "layout": "authored",
-    "structures": [
-      {
-        "id": "crossroads-watchtower",
-        "structure": "watchtower",
-        "anchor": "world",
-        "position": { "x": -62, "z": -128 },
-        "yaw": 0.6,
-        "width": 8,
-        "depth": 8,
-        "height": 10
-      },
-      {
-        "id": "crossroads-depot",
-        "structure": "building",
-        "anchor": "world",
-        "position": { "x": 52, "z": -140 },
-        "yaw": -0.5,
-        "width": 16,
-        "depth": 12,
-        "height": 6
-      }
-    ],
-    "roads": {
-      "width": 24,
-      "waypoints": [
-        { "x": 0, "z": 300 },
-        { "x": 0, "z": 0 },
-        { "x": 0, "z": -400 },
-        { "x": 0, "z": -800 }
-      ]
-    }
-  },
   "squads": [
     {
       "id": "guard",
@@ -155,41 +101,5 @@
         }
       ]
     }
-  ],
-  "objectives": [
-    {
-      "id": "take-crossroads",
-      "title": "Secure the crossroads",
-      "type": "capture",
-      "params": { "squadId": "guard", "zoneId": "crossroads" }
-    },
-    {
-      "id": "hold-crossroads",
-      "title": "Hold the junction",
-      "type": "defend",
-      "params": { "squadId": "guard", "zoneId": "crossroads", "seconds": 90 }
-    },
-    {
-      "id": "guard-alive",
-      "title": "Keep the Guard section alive",
-      "type": "keepAlive",
-      "required": false,
-      "params": { "squadId": "guard", "minAlive": 1 }
-    },
-    {
-      "id": "kill-counterattack",
-      "title": "Destroy the counterattack force",
-      "type": "destroySquad",
-      "required": false,
-      "params": { "squadId": "counterattack" }
-    }
-  ],
-  "failConditions": [
-    { "type": "playerDestroyed" },
-    { "type": "timeLimit", "seconds": 900 }
-  ],
-  "rewards": {
-    "xp": 400,
-    "unlocks": ["vip-escort"]
-  }
+  ]
 }

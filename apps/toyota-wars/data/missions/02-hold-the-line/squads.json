@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 2,
+  "squads": [
+    {
+      "id": "guard",
+      "team": "ally",
+      "units": [
+        { "template": "medium" },
+        { "template": "medium" }
+      ],
+      "spawnPoints": [
+        { "x": -6.5, "z": -1.6, "yaw": 0.3 },
+        { "x": 6.5, "z": -1.6, "yaw": -0.3 }
+      ],
+      "spawnLayout": "authored",
+      "spawnAnchor": {
+        "structureId": "hold-the-line-checkpoint",
+        "role": "vehicle",
+        "holdPosition": false
+      },
+      "formation": "line",
+      "spacing": 13,
+      "holdFormation": true,
+      "personality": {
+        "aggression": 0.5,
+        "caution": 0.6
+      },
+      "initialOrder": "follow",
+      "onSpawned": [],
+      "onDestroyed": []
+    },
+    {
+      "id": "intel",
+      "team": "ally",
+      "units": [
+        { "template": "radar" }
+      ],
+      "spawnPoints": [
+        { "x": 0, "z": 300 }
+      ],
+      "spawnLayout": "authored",
+      "personality": {
+        "aggression": 0.2,
+        "caution": 0.9
+      },
+      "initialOrder": "follow",
+      "onSpawned": [],
+      "onDestroyed": []
+    },
+    {
+      "id": "opening-artillery",
+      "team": "enemy",
+      "units": [
+        { "template": "heavy" },
+        { "template": "heavy" },
+        { "template": "heavy" }
+      ],
+      "spawnPoints": [
+        { "x": -106, "z": -260 },
+        { "x": -90, "z": -260 },
+        { "x": -74, "z": -260 }
+      ],
+      "spawnLayout": "authored",
+      "formation": "line",
+      "spacing": 16,
+      "fireMode": "scripted",
+      "trigger": {
+        "type": "start"
+      },
+      "personality": {
+        "aggression": 0.35,
+        "caution": 0.7
+      },
+      "initialOrder": "patrol",
+      "onSpawned": [
+        {
+          "type": "notice",
+          "title": "TYPE 63 SUPPORT",
+          "detail": "Enemy artillery is firing in from the flank."
+        }
+      ],
+      "onDestroyed": []
+    },
+    {
+      "id": "opening-vanguard",
+      "team": "enemy",
+      "units": [
+        { "template": "medium", "isLeader": true },
+        { "template": "medium" },
+        { "template": "medium" }
+      ],
+      "spawnPoints": [
+        { "x": -90, "z": -220 },
+        { "x": -97.5, "z": -230 },
+        { "x": -82.5, "z": -230 }
+      ],
+      "spawnLayout": "authored",
+      "formation": "wedge",
+      "spacing": 10,
+      "holdFormation": true,
+      "trigger": {
+        "type": "time",
+        "atSeconds": 6
+      },
+      "personality": {
+        "aggression": 0.65,
+        "caution": 0.35
+      },
+      "initialOrder": "attack",
+      "onSpawned": [
+        {
+          "type": "notice",
+          "title": "ZU-23 WEDGE",
+          "detail": "A wedge of autocannons is advancing."
+        }
+      ],
+      "onDestroyed": []
+    },
+    {
+      "id": "wave-2",
+      "team": "enemy",
+      "units": [
+        { "template": "medium" },
+        { "template": "medium" },
+        { "template": "light" },
+        { "template": "light" }
+      ],
+      "spawnPoints": [
+        { "x": -215, "z": -115 },
+        { "x": -195, "z": -135 },
+        { "x": 215, "z": -115 },
+        { "x": 195, "z": -135 }
+      ],
+      "spawnLayout": "authored",
+      "trigger": {
+        "type": "squadDestroyed",
+        "squadId": "opening-vanguard",
+        "delaySeconds": 24
+      },
+      "personality": {
+        "aggression": 0.7,
+        "caution": 0.3
+      },
+      "initialOrder": "attack",
+      "onSpawned": [
+        {
+          "type": "notice",
+          "title": "WAVE {wave} INCOMING",
+          "detail": "{count} OPPONENTS"
+        }
+      ],
+      "onDestroyed": [
+        {
+          "type": "restoreHull"
+        },
+        {
+          "type": "notice",
+          "title": "WAVE {wave} COMPLETE",
+          "detail": "HULL RESTORED · NEXT: {next} OPPONENTS",
+          "finalDetail": "HULL RESTORED · ALL WAVES CLEARED"
+        }
+      ]
+    }
+  ]
+}

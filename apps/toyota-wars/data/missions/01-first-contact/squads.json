@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 2,
+  "squads": [
+    {
+      "id": "support",
+      "team": "ally",
+      "units": [
+        { "template": "medium" },
+        { "template": "medium" }
+      ],
+      "spawnPoints": [
+        { "x": -40, "z": 270 },
+        { "x": 40, "z": 270 }
+      ],
+      "personality": {
+        "aggression": 0.5,
+        "caution": 0.6
+      },
+      "initialOrder": "follow",
+      "onSpawned": [],
+      "onDestroyed": []
+    },
+    {
+      "id": "checkpoint-garrison",
+      "team": "ally",
+      "units": [
+        { "template": "medium" },
+        { "template": "medium" }
+      ],
+      "spawnPoints": [
+        { "x": -6.5, "z": -1.6, "yaw": 0.3 },
+        { "x": 6.5, "z": -1.6, "yaw": -0.3 }
+      ],
+      "spawnLayout": "authored",
+      "spawnAnchor": {
+        "structureId": "first-contact-checkpoint",
+        "role": "vehicle",
+        "holdPosition": true
+      },
+      "formation": "line",
+      "spacing": 13,
+      "holdFormation": true,
+      "personality": {
+        "aggression": 0.35,
+        "caution": 0.8
+      },
+      "initialOrder": "patrol",
+      "onSpawned": [],
+      "onDestroyed": []
+    },
+    {
+      "id": "intel",
+      "team": "ally",
+      "units": [
+        { "template": "radar" }
+      ],
+      "spawnPoints": [
+        { "x": 0, "z": 290 }
+      ],
+      "personality": {
+        "aggression": 0.2,
+        "caution": 0.9
+      },
+      "initialOrder": "follow",
+      "onSpawned": [],
+      "onDestroyed": [],
+      "route": [
+        { "x": 0, "z": 290 },
+        { "x": 0, "z": 40 },
+        { "x": 0, "z": -120 },
+        { "x": 0, "z": -360 }
+      ]
+    },
+    {
+      "id": "scouts",
+      "team": "enemy",
+      "units": [
+        { "template": "light" },
+        { "template": "light" },
+        { "template": "light" }
+      ],
+      "spawnPoints": [
+        { "x": -45, "z": -760 },
+        { "x": 0, "z": -790 },
+        { "x": 45, "z": -760 }
+      ],
+      "personality": {
+        "aggression": 0.3,
+        "caution": 0.6
+      },
+      "initialOrder": "patrol",
+      "onSpawned": [],
+      "onDestroyed": [],
+      "route": [
+        { "x": 0, "z": -760 },
+        { "x": 0, "z": -520 },
+        { "x": 0, "z": -260 }
+      ],
+      "fireMode": "hold"
+    }
+  ]
+}

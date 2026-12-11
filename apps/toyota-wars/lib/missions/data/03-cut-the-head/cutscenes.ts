@@ -5,7 +5,7 @@ import {
   atWorld,
   type CameraShotSpec,
 } from "@/lib/mission-flow/camera/camera.types";
-import dialogueData from "@/data/dialogue/03-cut-the-head.json";
+import dialogueData from "@/data/missions/03-cut-the-head/dialogue.json";
 import {
   CUT_THE_HEAD_RECON_IDS,
   CUT_THE_HEAD_ENGAGEMENT_IDS,

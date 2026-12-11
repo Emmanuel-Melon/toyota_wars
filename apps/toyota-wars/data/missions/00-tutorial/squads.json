@@ -1,17 +1,5 @@
 {
-  "id": "how-to-play",
   "schemaVersion": 2,
-  "order": 0,
-  "title": "How to Play",
-  "briefing": "Practice driving, firing, and commanding your squad in a low-threat training exercise.",
-  "difficulty": 1,
-  "requires": [],
-  "arena": {
-    "seed": 3003,
-    "size": 2000,
-    "obstacleDensity": 0.15,
-    "playerSpawn": { "x": 0, "z": 240 }
-  },
   "squads": [
     {
       "id": "training-crew",
@@ -52,15 +40,5 @@
       "onSpawned": [],
       "onDestroyed": []
     }
-  ],
-  "objectives": [
-    {
-      "id": "training-complete",
-      "title": "Destroy the training targets",
-      "type": "destroyCount",
-      "params": { "team": "enemy", "count": 2 }
-    }
-  ],
-  "failConditions": [{ "type": "playerDestroyed" }],
-  "rewards": { "xp": 0, "unlocks": [] }
+  ]
 }

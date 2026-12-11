@@ -1,0 +1,14 @@
+{
+  "id": "stop-the-convoy",
+  "schemaVersion": 2,
+  "order": 7,
+  "title": "Stop the Convoy",
+  "briefing": "Under cover of darkness, an enemy convoy is pushing toward the southern base. Destroy it before the lead vehicles reach the approach road.",
+  "difficulty": 4,
+  "timeOfDay": "night",
+  "requires": [],
+  "rewards": {
+    "xp": 350,
+    "unlocks": []
+  }
+}

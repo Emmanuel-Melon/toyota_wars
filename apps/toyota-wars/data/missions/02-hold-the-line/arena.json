@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "seed": 1001,
+  "size": 2000,
+  "obstacleDensity": 0.35,
+  "playerSpawn": {
+    "x": 28,
+    "z": 272
+  },
+  "heading": 3.141592653589793,
+  "levelId": "forward-post-k12",
+  "layout": "authored",
+  "structures": [
+    {
+      "id": "hold-the-line-checkpoint",
+      "structure": "checkpoint",
+      "anchor": "spawn",
+      "position": {
+        "x": 28,
+        "z": 235
+      },
+      "yaw": 3.141592653589793,
+      "width": 20,
+      "depth": 16,
+      "height": 3
+    }
+  ],
+  "roads": {
+    "width": 24,
+    "waypoints": [
+      { "x": 0, "z": 280 },
+      { "x": 0, "z": 0 },
+      { "x": 0, "z": -400 },
+      { "x": 0, "z": -800 }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "how-to-play",
+  "schemaVersion": 2,
+  "order": 0,
+  "title": "How to Play",
+  "briefing": "Practice driving, firing, and commanding your squad in a low-threat training exercise.",
+  "difficulty": 1,
+  "requires": [],
+  "rewards": { "xp": 0, "unlocks": [] }
+}

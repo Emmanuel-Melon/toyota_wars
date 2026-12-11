@@ -5,7 +5,7 @@ import {
   atWorld,
   type CameraShotSpec,
 } from "@/lib/mission-flow/camera/camera.types";
-import dialogueData from "@/data/dialogue/04-secure-the-crossroads.json";
+import dialogueData from "@/data/missions/04-secure-the-crossroads/dialogue.json";
 import {
   CROSSROADS_BRIEFING_IDS,
   CROSSROADS_ENGAGEMENT_IDS,

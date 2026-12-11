@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "objectives": [
+    {
+      "id": "take-crossroads",
+      "title": "Secure the crossroads",
+      "type": "capture",
+      "params": { "squadId": "guard", "zoneId": "crossroads" }
+    },
+    {
+      "id": "hold-crossroads",
+      "title": "Hold the junction",
+      "type": "defend",
+      "params": { "squadId": "guard", "zoneId": "crossroads", "seconds": 90 }
+    },
+    {
+      "id": "guard-alive",
+      "title": "Keep the Guard section alive",
+      "type": "keepAlive",
+      "required": false,
+      "params": { "squadId": "guard", "minAlive": 1 }
+    },
+    {
+      "id": "kill-counterattack",
+      "title": "Destroy the counterattack force",
+      "type": "destroySquad",
+      "required": false,
+      "params": { "squadId": "counterattack" }
+    }
+  ],
+  "failConditions": [
+    { "type": "playerDestroyed" },
+    { "type": "timeLimit", "seconds": 900 }
+  ]
+}

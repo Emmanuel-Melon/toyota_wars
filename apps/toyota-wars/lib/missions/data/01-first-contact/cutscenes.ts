@@ -6,7 +6,7 @@ import {
   atWorld,
   type CameraShotSpec,
 } from "@/lib/mission-flow/camera/camera.types";
-import dialogueData from "@/data/dialogue/01-first-contact.json";
+import dialogueData from "@/data/missions/01-first-contact/dialogue.json";
 import {
   FIRST_CONTACT_RECON_IDS,
   FIRST_CONTACT_ENGAGEMENT_IDS,

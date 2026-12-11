@@ -1,0 +1,14 @@
+{
+  "id": "secure-the-crossroads",
+  "schemaVersion": 2,
+  "order": 4,
+  "title": "Secure the Crossroads",
+  "briefing": "An enemy detachment seized the crossroads north of Rabak Crossing overnight. Every road south runs through that junction. The Guard section will make the assault — you command them. Send them up the road, keep their flank covered, and hold the junction when the counterattack comes.",
+  "difficulty": 4,
+  "timeOfDay": "day",
+  "requires": ["cut-the-head"],
+  "rewards": {
+    "xp": 400,
+    "unlocks": ["vip-escort"]
+  }
+}

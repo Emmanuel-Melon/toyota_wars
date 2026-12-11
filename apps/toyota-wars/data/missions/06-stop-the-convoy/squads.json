@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 2,
+  "squads": [
+    {
+      "id": "convoy",
+      "team": "enemy",
+      "units": [
+        { "template": "medium", "isLeader": true },
+        { "template": "medium" },
+        { "template": "medium" },
+        { "template": "light" }
+      ],
+      "spawnPoints": [
+        { "x": 0, "z": -252 },
+        { "x": -24, "z": -264 },
+        { "x": 24, "z": -264 },
+        { "x": 0, "z": -276 }
+      ],
+      "personality": {
+        "aggression": 0.55,
+        "caution": 0.5
+      },
+      "initialOrder": "patrol",
+      "route": [
+        { "x": 0, "z": -234 },
+        { "x": 0, "z": -90 },
+        { "x": 60, "z": 60 },
+        { "x": 60, "z": 246 }
+      ],
+      "routeRadius": 30,
+      "onSpawned": [],
+      "onDestroyed": []
+    },
+    {
+      "id": "convoy-screen",
+      "team": "enemy",
+      "units": [
+        { "template": "light" },
+        { "template": "light" }
+      ],
+      "spawnPoints": [
+        { "x": -60, "z": -204 },
+        { "x": 60, "z": -204 }
+      ],
+      "personality": {
+        "aggression": 0.6,
+        "caution": 0.4
+      },
+      "initialOrder": "patrol",
+      "onSpawned": [],
+      "onDestroyed": []
+    },
+    {
+      "id": "interceptors",
+      "team": "ally",
+      "units": [
+        { "template": "medium" },
+        { "template": "medium" }
+      ],
+      "spawnPoints": [
+        { "x": -30, "z": 252 },
+        { "x": 30, "z": 252 }
+      ],
+      "personality": {
+        "aggression": 0.7,
+        "caution": 0.4
+      },
+      "initialOrder": "patrol",
+      "onSpawned": [],
+      "onDestroyed": []
+    },
+    {
+      "id": "intel",
+      "team": "ally",
+      "units": [
+        { "template": "radar" }
+      ],
+      "spawnPoints": [
+        { "x": 0, "z": 290 }
+      ],
+      "personality": {
+        "aggression": 0.2,
+        "caution": 0.9
+      },
+      "initialOrder": "follow",
+      "onSpawned": [],
+      "onDestroyed": []
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import {
   type CameraShotSpec,
 } from "@/lib/mission-flow/camera/camera.types";
 import type { FlowCutsceneActor } from "@/lib/cutscenes/cutscene.types";
-import dialogueData from "@/data/dialogue/01-first-contact.json";
+import dialogueData from "@/data/missions/01-first-contact/dialogue.json";
 
 export type DialogueLine = {
   id: string;

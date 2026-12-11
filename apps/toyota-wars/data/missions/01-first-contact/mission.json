@@ -1,0 +1,16 @@
+{
+  "id": "first-contact",
+  "schemaVersion": 2,
+  "order": 1,
+  "title": "First Contact",
+  "briefing": "At dusk, a small scout patrol has crossed into the plains. Two allied tanks are joining you, so use the rocks for cover and take the scouts down together.",
+  "difficulty": 1,
+  "timeOfDay": "dusk",
+  "requires": [],
+  "rewards": {
+    "xp": 100,
+    "unlocks": [
+      "hold-the-line"
+    ]
+  }
+}

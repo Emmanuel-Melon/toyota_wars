@@ -1,0 +1,14 @@
+{
+  "id": "hold-the-line",
+  "schemaVersion": 2,
+  "order": 2,
+  "title": "Hold the Line",
+  "briefing": "At dawn, two allied tanks are joining you. Enemy forces are pushing through in waves. Stay alive until reinforcements arrive, and try to bring your allies home.",
+  "difficulty": 2,
+  "timeOfDay": "dawn",
+  "requires": ["first-contact"],
+  "rewards": {
+    "xp": 200,
+    "unlocks": ["cut-the-head"]
+  }
+}

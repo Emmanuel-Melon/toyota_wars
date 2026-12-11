@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 2,
+  "objectives": [
+    {
+      "id": "clear-scouts",
+      "title": "Destroy the scout patrol",
+      "type": "destroyCount",
+      "params": {
+        "team": "enemy",
+        "count": 3
+      }
+    },
+    {
+      "id": "return-to-checkpoint",
+      "title": "Return to the checkpoint",
+      "type": "reach",
+      "params": {
+        "squadId": "player",
+        "zoneId": "checkpoint"
+      }
+    },
+    {
+      "id": "support-alive",
+      "title": "Keep both allies alive",
+      "type": "keepAlive",
+      "required": false,
+      "params": {
+        "squadId": "support",
+        "minAlive": 2
+      }
+    }
+  ],
+  "failConditions": [
+    {
+      "type": "playerDestroyed"
+    }
+  ]
+}
