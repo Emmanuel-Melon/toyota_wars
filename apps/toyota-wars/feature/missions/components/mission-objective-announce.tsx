@@ -16,7 +16,7 @@ export function MissionObjectiveAnnounce({
   hidden?: boolean;
   armed?: boolean;
 }) {
-  const { status, mission, objectives } = useMission();
+  const { status, mission, objectives, activeObjective } = useMission();
   const radio = useSyncExternalStore(
     subscribeRadio,
     getRadioSnapshot,
@@ -34,7 +34,12 @@ export function MissionObjectiveAnnounce({
     status !== "success" &&
     status !== "failed",
   );
-  const objectiveTitle = objectives.find((o) => !o.hidden)?.title ?? null;
+  const objectiveId = activeObjective?.id ?? null;
+  const objectiveTitle =
+    objectiveId == null
+      ? null
+      : (objectives.find((objective) => objective.id === objectiveId)?.title ??
+        null);
   const radioActive = radio.length > 0;
 
   useEffect(() => {
@@ -51,17 +56,27 @@ export function MissionObjectiveAnnounce({
       !armed ||
       !active ||
       !mission ||
+      !objectiveId ||
       !objectiveTitle ||
       radioActive ||
       !wasRadioActiveRef.current
     )
       return;
-    if (shownRef.current === mission.id) return;
+    if (shownRef.current === objectiveId) return;
 
-    shownRef.current = mission.id;
+    shownRef.current = objectiveId;
     setVisible(true);
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
     timeoutRef.current = setTimeout(() => setVisible(false), SHOW_MS);
-  }, [active, armed, hidden, mission, objectiveTitle, radioActive]);
+  }, [
+    active,
+    armed,
+    hidden,
+    mission,
+    objectiveId,
+    objectiveTitle,
+    radioActive,
+  ]);
 
   useEffect(() => {
     if (status === "idle") {
@@ -88,7 +103,7 @@ export function MissionObjectiveAnnounce({
     <AnimatePresence>
       {show ? (
         <motion.div
-          key="new-objective"
+          key={objectiveId ?? "new-objective"}
           className={styles.overlay}
           role="status"
           aria-live="polite"

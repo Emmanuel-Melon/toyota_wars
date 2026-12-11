@@ -1,10 +1,11 @@
 .overlay {
   position: absolute;
-  left: 50%;
+  left: 0;
+  right: 0;
   top: 84px;
   z-index: 16;
   width: min(560px, calc(100vw - 48px));
-  transform: translateX(-50%);
+  margin-inline: auto;
   pointer-events: none;
   text-align: center;
   color: rgb(var(--ui-text-rgb) / 0.96);
