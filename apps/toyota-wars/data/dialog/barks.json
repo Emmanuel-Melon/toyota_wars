@@ -63,6 +63,32 @@
         "speakerId": "musa-terek",
         "text": "Taking fire over here! Could use some support!",
         "durationMs": 3000
+      },
+      {
+        "id": "bark_ally_hit_02",
+        "speakerId": "tariq-gathel",
+        "text": "Take cover! Break line of sight!",
+        "durationMs": 2600
+      },
+      {
+        "id": "bark_ally_hit_03",
+        "speakerId": "musa-terek",
+        "text": "Keep your heads down!",
+        "durationMs": 2400
+      }
+    ],
+    "playerReloading": [
+      {
+        "id": "bark_reload_01",
+        "speakerId": "musa-terek",
+        "text": "Reloading! Cover me!",
+        "durationMs": 2000
+      },
+      {
+        "id": "bark_reload_02",
+        "speakerId": "tariq-gathel",
+        "text": "Clear the lane—reload in progress.",
+        "durationMs": 2200
       }
     ],
     "lowHealth": [

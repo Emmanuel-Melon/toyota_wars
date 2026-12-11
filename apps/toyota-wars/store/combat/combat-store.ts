@@ -427,6 +427,10 @@ export function createCombatStore() {
         if (source !== undefined && id === controlledUnitId && damage > 0) {
           events.emit("takingFire", {});
         }
+        // TODO: emit team once roster.team lookup is available
+        if (damage > 0 && id !== controlledUnitId) {
+          events.emit("unitDamaged", { unitId: id, team: "ally" });
+        }
       },
 
       onKill: (team, id) => {

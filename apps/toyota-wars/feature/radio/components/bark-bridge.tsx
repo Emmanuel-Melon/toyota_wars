@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useCombatEvents } from "@/store/combat/combat-selectors";
 import { usePlayerVitals } from "@/store/player/player-selectors";
+import { usePlayerWeaponStatus } from "@/store/player/player-selectors";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { COMBAT_CONFIG } from "@toyota/combat";
 import { barks } from "@/lib/dialog/barks";
@@ -22,9 +23,11 @@ export function BarkBridge({ active, round }: Props) {
   const flow = useMissionFlow();
   const { events } = useCombatEvents();
   const { playerHealth, playerMaxHealth } = usePlayerVitals();
+  const { reloading } = usePlayerWeaponStatus();
 
   const [activeBark, setActiveBark] = useState<ResolvedBark | null>(null);
   const lowHealthRef = useRef(false);
+  const reloadingRef = useRef(false);
   const barkTimerRef = useRef<number | null>(null);
   const isRadioBusy = flow.phase !== "gameplay";
 
@@ -43,6 +46,7 @@ export function BarkBridge({ active, round }: Props) {
   useEffect(() => {
     barks.reset();
     lowHealthRef.current = false;
+    reloadingRef.current = false;
     setActiveBark(null);
     if (barkTimerRef.current !== null) {
       window.clearTimeout(barkTimerRef.current);
@@ -69,6 +73,16 @@ export function BarkBridge({ active, round }: Props) {
           barks.pick("enemyDestroyed", {
             cooldownMs: 10000,
             chance: 0.6,
+            isRadioBusy,
+          }),
+        );
+      }),
+      events.on("unitDamaged", ({ team }) => {
+        if (team !== "ally") return;
+        speak(
+          barks.pick("allyDamaged", {
+            cooldownMs: 12000,
+            chance: 0.5,
             isRadioBusy,
           }),
         );
@@ -102,6 +116,24 @@ export function BarkBridge({ active, round }: Props) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, playerHealth, playerMaxHealth, round, isRadioBusy]);
+
+  useEffect(() => {
+    if (!active) return;
+
+    if (reloading && !reloadingRef.current) {
+      reloadingRef.current = true;
+      speak(
+        barks.pick("playerReloading", {
+          cooldownMs: 25000,
+          chance: 0.5,
+          isRadioBusy,
+        }),
+      );
+    } else if (!reloading) {
+      reloadingRef.current = false;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, reloading, round, isRadioBusy]);
 
   if (!activeBark) return null;
 
