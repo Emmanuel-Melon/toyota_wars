@@ -1,14 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCombatEvents } from "@/store/combat/combat-selectors";
 import { usePlayerVitals } from "@/store/player/player-selectors";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { COMBAT_CONFIG } from "@toyota/combat";
 import { barks } from "@/lib/dialog/barks";
 import { playDialogueLine } from "@/lib/audio/dialogue-audio";
-import { transmitRadio } from "@/lib/radio/radio.store";
-import { barkTransmission } from "../radio-copy";
+import { CutsceneCaptionBlock } from "@/feature/cutscene/components/CutsceneCaptionBlock";
 import type { ResolvedBark } from "@/lib/dialog/bark.resolver";
 
 type Props = {
@@ -17,24 +16,38 @@ type Props = {
 };
 
 const HEALTH_RESET_FRACTION = 0.45;
+const BARK_EXIT_BUFFER_MS = 400;
 
 export function BarkBridge({ active, round }: Props) {
   const flow = useMissionFlow();
   const { events } = useCombatEvents();
   const { playerHealth, playerMaxHealth } = usePlayerVitals();
 
+  const [activeBark, setActiveBark] = useState<ResolvedBark | null>(null);
   const lowHealthRef = useRef(false);
+  const barkTimerRef = useRef<number | null>(null);
   const isRadioBusy = flow.phase !== "gameplay";
 
   const speak = (bark: ResolvedBark | null) => {
     if (!bark) return;
-    playDialogueLine(bark.audio);
-    transmitRadio(barkTransmission(round, bark));
+    if (barkTimerRef.current !== null) {
+      window.clearTimeout(barkTimerRef.current);
+    }
+    setActiveBark(bark);
+    barkTimerRef.current = window.setTimeout(() => {
+      setActiveBark(null);
+      barkTimerRef.current = null;
+    }, bark.durationMs + BARK_EXIT_BUFFER_MS);
   };
 
   useEffect(() => {
     barks.reset();
     lowHealthRef.current = false;
+    setActiveBark(null);
+    if (barkTimerRef.current !== null) {
+      window.clearTimeout(barkTimerRef.current);
+      barkTimerRef.current = null;
+    }
   }, [round]);
 
   useEffect(() => {
@@ -90,5 +103,15 @@ export function BarkBridge({ active, round }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, playerHealth, playerMaxHealth, round, isRadioBusy]);
 
-  return null;
+  if (!activeBark) return null;
+
+  return (
+    <div className="pointer-events-none absolute inset-0 z-[13]">
+      <CutsceneCaptionBlock
+        speaker={activeBark.speaker}
+        caption={activeBark.text}
+        onLineEnter={() => playDialogueLine(activeBark.audio)}
+      />
+    </div>
+  );
 }

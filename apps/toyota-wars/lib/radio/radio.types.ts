@@ -11,8 +11,6 @@ export interface RadioMessage {
   priority: RadioPriority;
   receivedAt: number;
   ttlMs: number;
-  /** Optional voice-over path, e.g. "/audio/dialog/barks/<id>.mp3". */
-  audio?: string;
 }
 
 export type RadioTransmission = Omit<RadioMessage, "receivedAt" | "ttlMs"> & {

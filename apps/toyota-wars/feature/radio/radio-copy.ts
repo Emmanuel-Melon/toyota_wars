@@ -4,8 +4,7 @@ import type {
   MissionNotice,
   ObjectiveProgressSnapshot,
 } from "@toyota/missions";
-import type { RadioPriority, RadioTransmission } from "@/lib/radio/radio.types";
-import type { ResolvedBark } from "@/lib/dialog/bark.resolver";
+import type { RadioTransmission } from "@/lib/radio/radio.types";
 import { SQUAD_DIRECTIVE, type SquadDirective } from "@/lib/squad/squad.types";
 import { TUTORIAL_STEPS } from "@/feature/game/tutorial/tutorial-steps";
 
@@ -305,27 +304,5 @@ export function takingFireTransmission(round: number): RadioTransmission {
     title: "TAKING FIRE",
     body: "We're taking fire.",
     priority: "urgent",
-  };
-}
-
-const BARK_URGENT_TRIGGERS = new Set(["playerTakingFire", "lowHealth"]);
-
-export function barkTransmission(
-  round: number,
-  bark: ResolvedBark,
-): RadioTransmission {
-  const priority: RadioPriority = BARK_URGENT_TRIGGERS.has(bark.trigger)
-    ? "urgent"
-    : "routine";
-
-  return {
-    id: `bark-${round}-${bark.id}-${Date.now()}`,
-    channel: bark.channel,
-    callsign: bark.callsign,
-    title: bark.speaker,
-    body: bark.text,
-    priority,
-    ttlMs: bark.durationMs + 1500,
-    audio: bark.audio,
   };
 }
