@@ -32,6 +32,7 @@ import {
   useSquadOrders,
 } from "@/store/combat/combat-selectors";
 import { RadioBridge } from "@/feature/radio/components/radio-bridge";
+import { BarkBridge } from "@/feature/radio/components/bark-bridge";
 import { RadioFeed } from "@/feature/radio/components/radio-feed";
 import { Render } from "@/render";
 import { GameScreenRouter } from "./game-screen-router";
@@ -210,6 +211,7 @@ export function GameView({
         tutorialStep={game.tutorialStep}
         canTransmitBriefing={introCutsceneDone}
       />
+      <BarkBridge active={radioActive} round={game.round} />
       <GameScreenRouter screen={screen} game={game} flow={flow} />
       {showRadioUi && <RadioFeed />}
       {isMobile &&

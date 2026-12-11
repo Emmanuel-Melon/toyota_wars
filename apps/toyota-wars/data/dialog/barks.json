@@ -1,0 +1,77 @@
+{
+  "audioDir": "/audio/dialog/barks",
+  "speakers": {
+    "idris-kalen": {
+      "name": "CPT. IDRIS KALEN",
+      "callsign": "KALEN",
+      "channel": "command"
+    },
+    "tariq-gathel": {
+      "name": "LT. TARIQ GATHEL",
+      "callsign": "GATHEL",
+      "channel": "ally"
+    },
+    "musa-terek": {
+      "name": "SGT. MUSA TEREK",
+      "callsign": "TEREK",
+      "channel": "ally"
+    },
+    "salma-obeid": {
+      "name": "CAPT. SALMA OBEID",
+      "callsign": "OBEID",
+      "channel": "ally"
+    }
+  },
+  "triggers": {
+    "playerTakingFire": [
+      {
+        "id": "bark_fire_01",
+        "speakerId": "musa-terek",
+        "text": "You're taking heavy fire! Get behind cover!",
+        "durationMs": 2800
+      },
+      {
+        "id": "bark_fire_02",
+        "speakerId": "tariq-gathel",
+        "text": "Watch your flanks, Lieutenant—break line of sight!",
+        "durationMs": 3000
+      },
+      {
+        "id": "bark_fire_03",
+        "speakerId": "musa-terek",
+        "text": "Keep moving! Don't let them bracket you!",
+        "durationMs": 2600
+      }
+    ],
+    "enemyDestroyed": [
+      {
+        "id": "bark_kill_01",
+        "speakerId": "tariq-gathel",
+        "text": "Good hit! Target down.",
+        "durationMs": 2200
+      },
+      {
+        "id": "bark_kill_02",
+        "speakerId": "musa-terek",
+        "text": "One less technical on the field.",
+        "durationMs": 2400
+      }
+    ],
+    "allyDamaged": [
+      {
+        "id": "bark_ally_hit_01",
+        "speakerId": "musa-terek",
+        "text": "Taking fire over here! Could use some support!",
+        "durationMs": 3000
+      }
+    ],
+    "lowHealth": [
+      {
+        "id": "bark_low_hp_01",
+        "speakerId": "salma-obeid",
+        "text": "Jackal One, your hull integrity is critical—fall back and repair!",
+        "durationMs": 3400
+      }
+    ]
+  }
+}
