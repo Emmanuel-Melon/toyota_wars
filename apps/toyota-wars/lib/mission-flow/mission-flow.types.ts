@@ -1,3 +1,4 @@
+// apps/toyota-wars/lib/mission-flow/mission-flow.types.ts
 import type { QteSpec, QteState } from "./qte/qte.types";
 
 export type FlowPhase = "gameplay" | "cutscene" | "qte";

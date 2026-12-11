@@ -1,3 +1,4 @@
+// apps/toyota-wars/feature/camera/components/camera-mode-control.tsx
 "use client";
 
 import {

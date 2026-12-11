@@ -1,3 +1,4 @@
+// apps/toyota-wars/feature/camera/camera.pose.ts
 import type * as THREE from "three";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
 import {

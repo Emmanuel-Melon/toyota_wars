@@ -1,3 +1,4 @@
+// apps/toyota-wars/feature/camera/camera.types.ts
 export type CameraMode = "chase" | "drone";
 
 const CAMERA_MODE_ORDER: readonly CameraMode[] = ["chase", "drone"];

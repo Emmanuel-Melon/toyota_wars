@@ -1,11 +1,5 @@
 // apps/toyota-wars/lib/missions/data/01-first-contact/cutscenes.ts
 import { createCutscene } from "@/lib/cutscenes/createCutscene";
-import {
-  rel,
-  onPlayer,
-  atWorld,
-  type CameraShotSpec,
-} from "@/lib/mission-flow/camera/camera.types";
 import dialogueData from "@/data/missions/01-first-contact/dialogue.json";
 import {
   FIRST_CONTACT_RECON_IDS,
@@ -20,6 +14,7 @@ import {
 } from "@/lib/cutscenes/actors";
 import { ALLY_PALETTES } from "@/lib/palettes";
 import type { FlowCutsceneActor } from "@/lib/cutscenes/cutscene.types";
+import { firstContactShots } from "./camera";
 
 const dialogue = createDialogueResolver({
   data: dialogueData,
@@ -32,34 +27,18 @@ const standbyActors = createStandbySquad();
 - Initial mission setup, drone deployment prompt, and target confirmation.
 - ========================================================================== */
 
-const chaseCamFrom = {
-  position: rel(0, -9, 5.5),
-  target: rel(0, 6, 1.2),
-  fov: 58,
-} as const;
-
-const briefingShot: CameraShotSpec = {
-  from: chaseCamFrom,
-  to: { position: rel(-14, -16, 9), target: onPlayer(2.2), fov: 48 },
-};
-
 export const briefingCutscene = createCutscene({
   id: FIRST_CONTACT_RECON_IDS.briefing,
   title: "MISSION BRIEFING",
-  shot: briefingShot,
+  shot: firstContactShots.briefing,
   actors: standbyActors,
   dialogue: dialogue.beat("briefing"),
 });
 
-const confirmationShot: CameraShotSpec = {
-  from: chaseCamFrom,
-  to: { position: rel(10, -14, 8), target: onPlayer(2.2), fov: 48 },
-};
-
 export const coordinatesConfirmedCutscene = createCutscene({
   id: FIRST_CONTACT_RECON_IDS.confirmation,
   title: "COORDINATES RECEIVED",
-  shot: confirmationShot,
+  shot: firstContactShots.confirmation,
   actors: standbyActors,
   dialogue: dialogue.beat("confirmation"),
 });
@@ -90,28 +69,18 @@ const enemyApproachActors = [
   ),
 ];
 
-const enemyApproachShot: CameraShotSpec = {
-  from: chaseCamFrom,
-  to: { position: rel(18, -28, 11), target: rel(0, -120, 3), fov: 50 },
-};
-
 export const enemyApproachCutscene = createCutscene({
   id: FIRST_CONTACT_ENGAGEMENT_IDS.enemyApproach,
   title: "HOSTILE MOVEMENT",
-  shot: enemyApproachShot,
+  shot: firstContactShots.enemyApproach,
   actors: enemyApproachActors,
   dialogue: [dialogue.line("engagement", "fc_enemy_approach")],
 });
 
-const commandWarningShot: CameraShotSpec = {
-  from: chaseCamFrom,
-  to: { position: rel(-10, -14, 7), target: onPlayer(2.2), fov: 46 },
-};
-
 export const commandWarningCutscene = createCutscene({
   id: FIRST_CONTACT_ENGAGEMENT_IDS.commandWarning,
   title: "ENGAGE",
-  shot: commandWarningShot,
+  shot: firstContactShots.commandWarning,
   actors: standbyActors,
   dialogue: [dialogue.line("engagement", "fc_move_ack")],
 });
@@ -121,16 +90,11 @@ export const commandWarningCutscene = createCutscene({
 - Post-combat debrief covering how the enemy detected the squad.
 - ========================================================================== */
 
-const missionCompleteShot: CameraShotSpec = {
-  from: chaseCamFrom,
-  to: { position: rel(24, -42, 22), target: rel(0, -130, 3), fov: 58 },
-};
-
 export const missionCompleteCutscene = createCutscene({
   id: FIRST_CONTACT_DEBRIEF_IDS.complete,
   title: "SECTOR SECURED",
   caption: "Hostile patrol neutralized. Debriefing contact signature.",
-  shot: missionCompleteShot,
+  shot: firstContactShots.missionComplete,
   actors: standbyActors,
   dialogue: dialogue.beat("debrief"),
 });
@@ -164,25 +128,16 @@ const extractionVehicles: FlowCutsceneActor[] = [
   },
 ];
 
-const extractionShot: CameraShotSpec = {
-  from: chaseCamFrom,
-  to: {
-    position: atWorld([50, 14, 280]),
-    target: atWorld([28, 2, 230]),
-    fov: 50,
-  },
-};
-
 export const extractionCutscene = createCutscene({
   id: FIRST_CONTACT_OUTRO_IDS.extraction,
   title: "CHECKPOINT",
-  shot: extractionShot,
+  shot: firstContactShots.extraction,
   actors: extractionVehicles,
   dialogue: dialogue.beat("extraction"),
 });
 
 /** Canonical cutscene registration list. Add new cutscenes here so the flow
- * registry can assert they are sequenced. */
+- registry can assert they are sequenced. */
 export const firstContactCutscenes = [
   briefingCutscene,
   coordinatesConfirmedCutscene,

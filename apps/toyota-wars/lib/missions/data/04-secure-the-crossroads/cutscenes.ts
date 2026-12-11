@@ -1,10 +1,5 @@
+// apps/toyota-wars/lib/missions/data/04-secure-the-crossroads/cutscenes.ts
 import { createCutscene } from "@/lib/cutscenes/createCutscene";
-import {
-  rel,
-  onPlayer,
-  atWorld,
-  type CameraShotSpec,
-} from "@/lib/mission-flow/camera/camera.types";
 import dialogueData from "@/data/missions/04-secure-the-crossroads/dialogue.json";
 import {
   CROSSROADS_BRIEFING_IDS,
@@ -16,6 +11,7 @@ import { createDialogueResolver } from "@/lib/cutscenes/dialog.resolver";
 import { createStandbySquad, relativeActor } from "@/lib/cutscenes/actors";
 import { ALLY_PALETTES } from "@/lib/palettes";
 import type { FlowCutsceneActor } from "@/lib/cutscenes/cutscene.types";
+import { secureTheCrossroadsShots } from "./camera";
 
 const dialogue = createDialogueResolver({
   data: dialogueData,
@@ -23,26 +19,15 @@ const dialogue = createDialogueResolver({
 
 const standbyActors = createStandbySquad();
 
-const chaseCamFrom = {
-  position: rel(0, -9, 5.5),
-  target: rel(0, 6, 1.2),
-  fov: 58,
-} as const;
-
 /* ============================================================================
 - Briefing & Squad Orders
 - The enemy holds the junction. Player is told to command the Guard section.
 - ========================================================================== */
 
-const briefingShot: CameraShotSpec = {
-  from: chaseCamFrom,
-  to: { position: rel(-14, -16, 9), target: onPlayer(2.2), fov: 48 },
-};
-
 export const briefingCutscene = createCutscene({
   id: CROSSROADS_BRIEFING_IDS.briefing,
   title: "MISSION BRIEFING",
-  shot: briefingShot,
+  shot: secureTheCrossroadsShots.briefing,
   actors: standbyActors,
   dialogue: dialogue.beat("briefing"),
 });
@@ -79,16 +64,11 @@ const counterattackActors = [
   ),
 ];
 
-const junctionTakenShot: CameraShotSpec = {
-  from: chaseCamFrom,
-  to: { position: rel(-16, -26, 12), target: rel(60, -170, 3), fov: 52 },
-};
-
 export const junctionTakenCutscene = createCutscene({
   id: CROSSROADS_ENGAGEMENT_IDS.junctionTaken,
   title: "JUNCTION SECURED",
   caption: "Counterattack inbound. Hold the crossroads.",
-  shot: junctionTakenShot,
+  shot: secureTheCrossroadsShots.junctionTaken,
   actors: counterattackActors,
   dialogue: dialogue.beat("engagement"),
 });
@@ -98,16 +78,11 @@ export const junctionTakenCutscene = createCutscene({
 - Post-combat debrief: the depot was stocked long before the war began.
 - ========================================================================== */
 
-const missionCompleteShot: CameraShotSpec = {
-  from: chaseCamFrom,
-  to: { position: rel(24, -30, 16), target: rel(40, -100, 3), fov: 54 },
-};
-
 export const missionCompleteCutscene = createCutscene({
   id: CROSSROADS_DEBRIEF_IDS.complete,
   title: "CROSSROADS HELD",
   caption: "Junction secured. Enemy depot recovered intact.",
-  shot: missionCompleteShot,
+  shot: secureTheCrossroadsShots.missionComplete,
   actors: standbyActors,
   dialogue: dialogue.beat("debrief"),
 });
@@ -139,20 +114,11 @@ const extractionVehicles: FlowCutsceneActor[] = [
   },
 ];
 
-const extractionShot: CameraShotSpec = {
-  from: chaseCamFrom,
-  to: {
-    position: atWorld([20, 12, -60]),
-    target: atWorld([42, 3, -150]),
-    fov: 50,
-  },
-};
-
 export const extractionCutscene = createCutscene({
   id: CROSSROADS_OUTRO_IDS.extraction,
   title: "THE CROSSROADS",
   durationMs: 4200,
-  shot: extractionShot,
+  shot: secureTheCrossroadsShots.extraction,
   actors: extractionVehicles,
   dialogue: dialogue.beat("extraction"),
 });

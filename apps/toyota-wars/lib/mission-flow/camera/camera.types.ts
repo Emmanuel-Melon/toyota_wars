@@ -1,4 +1,4 @@
-// camera/camera.types.ts
+// apps/toyota-wars/lib/mission-flow/camera/camera.types.ts
 import type { FlowVec3 } from "../mission-flow.types";
 
 export type CameraPoint =

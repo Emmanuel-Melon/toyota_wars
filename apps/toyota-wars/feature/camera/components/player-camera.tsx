@@ -1,4 +1,4 @@
-// apps/toyota-wars/feature/camera/player-camera.tsx
+// apps/toyota-wars/feature/camera/components/player-camera.tsx
 "use client";
 
 import { PerspectiveCamera } from "@react-three/drei";

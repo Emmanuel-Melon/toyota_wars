@@ -1,4 +1,4 @@
-// camera/camera.resolve.ts
+// apps/toyota-wars/lib/mission-flow/camera/camera.resolve.ts
 import type {
   FlowCameraContext,
   FlowCameraResolver,
