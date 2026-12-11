@@ -12,15 +12,13 @@ import {
   CROSSROADS_DEBRIEF_IDS,
   CROSSROADS_OUTRO_IDS,
 } from "./ids";
-import { createDialogueResolver } from "@/lib/cutscenes/dialogue";
+import { createDialogueResolver } from "@/lib/cutscenes/dialog.resolver";
 import { createStandbySquad, relativeActor } from "@/lib/cutscenes/actors";
 import { ALLY_PALETTES } from "@/lib/palettes";
 import type { FlowCutsceneActor } from "@/lib/cutscenes/cutscene.types";
 
-const line = createDialogueResolver({
-  missionKey: "secure-the-crossroads",
+const dialogue = createDialogueResolver({
   data: dialogueData,
-  audioDir: "/audio/dialog/f04-secure-the-crossroads",
 });
 
 const standbyActors = createStandbySquad();
@@ -44,15 +42,9 @@ const briefingShot: CameraShotSpec = {
 export const briefingCutscene = createCutscene({
   id: CROSSROADS_BRIEFING_IDS.briefing,
   title: "MISSION BRIEFING",
-  durationMs: 4200,
   shot: briefingShot,
   actors: standbyActors,
-  dialogue: [
-    line("sc_brief_01", 6200),
-    line("sc_brief_02", 6200),
-    line("sc_order_prompt", 5200),
-    line("sc_advance_01", 6200),
-  ],
+  dialogue: dialogue.beat("briefing"),
 });
 
 /* ============================================================================
@@ -96,14 +88,9 @@ export const junctionTakenCutscene = createCutscene({
   id: CROSSROADS_ENGAGEMENT_IDS.junctionTaken,
   title: "JUNCTION SECURED",
   caption: "Counterattack inbound. Hold the crossroads.",
-  durationMs: 5200,
   shot: junctionTakenShot,
   actors: counterattackActors,
-  dialogue: [
-    line("sc_captured_01", 5200),
-    line("sc_captured_02", 5200),
-    line("sc_captured_03", 5200),
-  ],
+  dialogue: dialogue.beat("engagement"),
 });
 
 /* ============================================================================
@@ -120,15 +107,9 @@ export const missionCompleteCutscene = createCutscene({
   id: CROSSROADS_DEBRIEF_IDS.complete,
   title: "CROSSROADS HELD",
   caption: "Junction secured. Enemy depot recovered intact.",
-  durationMs: 4200,
   shot: missionCompleteShot,
   actors: standbyActors,
-  dialogue: [
-    line("sc_post_01", 4200),
-    line("sc_post_02", 7200),
-    line("sc_post_03", 7200),
-    line("sc_post_04", 6200),
-  ],
+  dialogue: dialogue.beat("debrief"),
 });
 
 /* ============================================================================
@@ -173,14 +154,11 @@ export const extractionCutscene = createCutscene({
   durationMs: 4200,
   shot: extractionShot,
   actors: extractionVehicles,
-  dialogue: [
-    line("sc_extraction_01", 5200),
-    line("sc_extraction_02", 6200),
-  ],
+  dialogue: dialogue.beat("extraction"),
 });
 
 /** Canonical cutscene registration list. Add new cutscenes here so the flow
- * registry can assert they are sequenced. */
+- registry can assert they are sequenced. */
 export const secureTheCrossroadsCutscenes = [
   briefingCutscene,
   junctionTakenCutscene,

@@ -12,15 +12,13 @@ import {
   CUT_THE_HEAD_DEBRIEF_IDS,
   CUT_THE_HEAD_OUTRO_IDS,
 } from "./ids";
-import { createDialogueResolver } from "@/lib/cutscenes/dialogue";
+import { createDialogueResolver } from "@/lib/cutscenes/dialog.resolver";
 import { createStandbySquad, relativeActor } from "@/lib/cutscenes/actors";
 import { ALLY_PALETTES } from "@/lib/palettes";
 import type { FlowCutsceneActor } from "@/lib/cutscenes/cutscene.types";
 
-const line = createDialogueResolver({
-  missionKey: "cut-the-head",
+const dialogue = createDialogueResolver({
   data: dialogueData,
-  audioDir: "/audio/dialog/f03-cut-the-head",
 });
 
 const standbyActors = createStandbySquad();
@@ -44,14 +42,9 @@ const briefingShot: CameraShotSpec = {
 export const briefingCutscene = createCutscene({
   id: CUT_THE_HEAD_RECON_IDS.briefing,
   title: "MISSION BRIEFING",
-  durationMs: 4200,
   shot: briefingShot,
   actors: standbyActors,
-  dialogue: [
-    line("ch_brief_01", 6200),
-    line("ch_brief_02", 6200),
-    line("ch_drone_prompt", 6200),
-  ],
+  dialogue: dialogue.beat("briefing"),
 });
 
 const confirmationShot: CameraShotSpec = {
@@ -62,13 +55,9 @@ const confirmationShot: CameraShotSpec = {
 export const targetConfirmedCutscene = createCutscene({
   id: CUT_THE_HEAD_RECON_IDS.confirmation,
   title: "COMMAND VEHICLE MARKED",
-  durationMs: 4200,
   shot: confirmationShot,
   actors: standbyActors,
-  dialogue: [
-    line("ch_leader_spotted", 4200),
-    line("ch_target_confirmed", 6200),
-  ],
+  dialogue: dialogue.beat("confirmation"),
 });
 
 /* ============================================================================
@@ -117,10 +106,9 @@ const warbandAdvanceShot: CameraShotSpec = {
 export const warbandAdvanceCutscene = createCutscene({
   id: CUT_THE_HEAD_ENGAGEMENT_IDS.warbandAdvance,
   title: "WARBAND ADVANCING",
-  durationMs: 5200,
   shot: warbandAdvanceShot,
   actors: warbandAdvanceActors,
-  dialogue: [line("ch_warband_advance", 4400)],
+  dialogue: [dialogue.line("engagement", "ch_warband_advance")],
 });
 
 const commandWarningShot: CameraShotSpec = {
@@ -131,10 +119,9 @@ const commandWarningShot: CameraShotSpec = {
 export const commandWarningCutscene = createCutscene({
   id: CUT_THE_HEAD_ENGAGEMENT_IDS.commandWarning,
   title: "ENGAGE",
-  durationMs: 3600,
   shot: commandWarningShot,
   actors: standbyActors,
-  dialogue: [line("ch_engage_01", 5400)],
+  dialogue: [dialogue.line("engagement", "ch_engage_01")],
 });
 
 /* ============================================================================
@@ -151,14 +138,9 @@ export const missionCompleteCutscene = createCutscene({
   id: CUT_THE_HEAD_DEBRIEF_IDS.complete,
   title: "COMMAND SEVERED",
   caption: "Enemy commander destroyed. Intercepting relay burst.",
-  durationMs: 4200,
   shot: missionCompleteShot,
   actors: standbyActors,
-  dialogue: [
-    line("ch_post_01", 5200),
-    line("ch_post_02", 8200),
-    line("ch_post_03", 6200),
-  ],
+  dialogue: dialogue.beat("debrief"),
 });
 
 /* ============================================================================
@@ -199,17 +181,13 @@ const extractionShot: CameraShotSpec = {
 export const extractionCutscene = createCutscene({
   id: CUT_THE_HEAD_OUTRO_IDS.extraction,
   title: "RALLY POINT",
-  durationMs: 4200,
   shot: extractionShot,
   actors: extractionVehicles,
-  dialogue: [
-    line("ch_extraction_01", 5200),
-    line("ch_extraction_02", 6200),
-  ],
+  dialogue: dialogue.beat("extraction"),
 });
 
 /** Canonical cutscene registration list. Add new cutscenes here so the flow
- * registry can assert they are sequenced. */
+- registry can assert they are sequenced. */
 export const cutTheHeadCutscenes = [
   briefingCutscene,
   targetConfirmedCutscene,

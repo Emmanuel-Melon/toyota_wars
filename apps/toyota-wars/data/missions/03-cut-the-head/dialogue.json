@@ -1,59 +1,94 @@
 {
   "missionId": "cut-the-head",
+  "audioDir": "/audio/dialog/f03-cut-the-head",
   "speakers": {
     "idris-kalen": "CPT. IDRIS KALEN",
     "tariq-gathel": "LT. TARIQ GATHEL",
     "musa-terek": "SGT. MUSA TEREK",
     "salma-obeid": "CAPT. SALMA OBEID"
   },
-  "lines": {
-    "ch_brief_01": {
-      "speakerId": "idris-kalen",
-      "text": "Watchtower traced the interference to a single source: a heavy command vehicle at the foot of Jebel Sura, with four escorts."
-    },
-    "ch_brief_02": {
-      "speakerId": "idris-kalen",
-      "text": "Break the command vehicle and their coordination breaks with it. You're outnumbered, and we have fifteen minutes before more of them arrive."
-    },
-    "ch_drone_prompt": {
-      "speakerId": "salma-obeid",
-      "text": "Launch the drone and find the heavy. Look for the tall mast on the hull. Mark it, then pull the drone back before it burns out."
-    },
-    "ch_leader_spotted": {
-      "speakerId": "tariq-gathel",
-      "text": "Contact. Heavy armor with a long mast on the hull. Four escorts around it."
-    },
-    "ch_target_confirmed": {
-      "speakerId": "salma-obeid",
-      "text": "That mast is your jammer. Coordinates received. Once you close in, expect the drone and the radio to go dark."
-    },
-    "ch_warband_advance": {
-      "speakerId": "salma-obeid",
-      "text": "They've seen you. The whole warband is advancing on your position."
-    },
-    "ch_engage_01": {
-      "speakerId": "idris-kalen",
-      "text": "All units, the heavy is the target. Cut it down and the rest will scatter. Engage."
-    },
-    "ch_post_01": {
-      "speakerId": "tariq-gathel",
-      "text": "Command vehicle is down. The rest are breaking apart. Nobody is giving them orders."
-    },
-    "ch_post_02": {
-      "speakerId": "salma-obeid",
-      "text": "The jamming just dropped. I caught a burst on the relay frequency before it died. It's not a dialect we have on file, and the mast was aimed north, past the border."
-    },
-    "ch_post_03": {
-      "speakerId": "idris-kalen",
-      "text": "Then he was never in charge. Someone further back was giving the orders. All units, regroup at the rally point."
-    },
-    "ch_extraction_01": {
-      "speakerId": "idris-kalen",
-      "text": "Comms are holding for now, but not for long. Fall back to the rally point and regroup with the others."
-    },
-    "ch_extraction_02": {
-      "speakerId": "idris-kalen",
-      "text": "Watchtower decoded part of that burst. It mentions supply movements through Wadi Kalen. That's our next target."
-    }
+  "beats": {
+    "briefing": [
+      {
+        "id": "ch_brief_01",
+        "speakerId": "idris-kalen",
+        "text": "Watchtower traced the interference to a single source: a heavy command vehicle at the foot of Jebel Sura, with four escorts.",
+        "durationMs": 6200
+      },
+      {
+        "id": "ch_brief_02",
+        "speakerId": "idris-kalen",
+        "text": "Break the command vehicle and their coordination breaks with it. You're outnumbered, and we have fifteen minutes before more of them arrive.",
+        "durationMs": 6200
+      },
+      {
+        "id": "ch_drone_prompt",
+        "speakerId": "salma-obeid",
+        "text": "Launch the drone and find the heavy. Look for the tall mast on the hull. Mark it, then pull the drone back before it burns out.",
+        "durationMs": 6200
+      }
+    ],
+    "confirmation": [
+      {
+        "id": "ch_leader_spotted",
+        "speakerId": "tariq-gathel",
+        "text": "Contact. Heavy armor with a long mast on the hull. Four escorts around it.",
+        "durationMs": 4200
+      },
+      {
+        "id": "ch_target_confirmed",
+        "speakerId": "salma-obeid",
+        "text": "That mast is your jammer. Coordinates received. Once you close in, expect the drone and the radio to go dark.",
+        "durationMs": 6200
+      }
+    ],
+    "engagement": [
+      {
+        "id": "ch_warband_advance",
+        "speakerId": "salma-obeid",
+        "text": "They've seen you. The whole warband is advancing on your position.",
+        "durationMs": 4400
+      },
+      {
+        "id": "ch_engage_01",
+        "speakerId": "idris-kalen",
+        "text": "All units, the heavy is the target. Cut it down and the rest will scatter. Engage.",
+        "durationMs": 5400
+      }
+    ],
+    "debrief": [
+      {
+        "id": "ch_post_01",
+        "speakerId": "tariq-gathel",
+        "text": "Command vehicle is down. The rest are breaking apart. Nobody is giving them orders.",
+        "durationMs": 5200
+      },
+      {
+        "id": "ch_post_02",
+        "speakerId": "salma-obeid",
+        "text": "The jamming just dropped. I caught a burst on the relay frequency before it died. It's not a dialect we have on file, and the mast was aimed north, past the border.",
+        "durationMs": 8200
+      },
+      {
+        "id": "ch_post_03",
+        "speakerId": "idris-kalen",
+        "text": "Then he was never in charge. Someone further back was giving the orders. All units, regroup at the rally point.",
+        "durationMs": 6200
+      }
+    ],
+    "extraction": [
+      {
+        "id": "ch_extraction_01",
+        "speakerId": "idris-kalen",
+        "text": "Comms are holding for now, but not for long. Fall back to the rally point and regroup with the others.",
+        "durationMs": 5200
+      },
+      {
+        "id": "ch_extraction_02",
+        "speakerId": "idris-kalen",
+        "text": "Watchtower decoded part of that burst. It mentions supply movements through Wadi Kalen. That's our next target.",
+        "durationMs": 6200
+      }
+    ]
   }
 }

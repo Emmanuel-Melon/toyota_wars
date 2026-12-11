@@ -1,0 +1,98 @@
+{
+  "missionId": "hold-the-line",
+  "audioDir": "/audio/dialog/f02-hold-the-line",
+  "speakers": {
+    "idris-kalen": "MAJ. IDRIS KALEN",
+    "tariq-gathel": "LT. TARIQ GATHEL",
+    "musa-terek": "SGT. MUSA TEREK",
+    "salma-obeid": "CAPT. SALMA OBEID"
+  },
+  "beats": {
+    "briefing": [
+      {
+        "id": "hl_brief_01",
+        "speakerId": "idris-kalen",
+        "text": "Jackal One, the southern scout line stopped reporting twenty minutes ago. Their last message said they were taking fire. They never said from where.",
+        "durationMs": 6200
+      },
+      {
+        "id": "hl_brief_02",
+        "speakerId": "idris-kalen",
+        "text": "The drone won't hold a link out there. Something is saturating the band. You'll have to find them the old way.",
+        "durationMs": 5400
+      },
+      {
+        "id": "hl_nav_01",
+        "speakerId": "salma-obeid",
+        "text": "Watchtower to Jackal One. Their last known position is along the dry wadi, past the ridge road. After that, nothing. No coordinates, no signal.",
+        "durationMs": 6400
+      },
+      {
+        "id": "hl_nav_02",
+        "speakerId": "musa-terek",
+        "text": "Radio's all static, Lieutenant. Keep your eyes on the road. If they're out there, we'll see the smoke first.",
+        "durationMs": 5200
+      }
+    ],
+    "recovery": [
+      {
+        "id": "hl_found_01",
+        "speakerId": "tariq-gathel",
+        "text": "Friendly vehicles ahead. Two scouts, hulls scorched, still moving.",
+        "durationMs": 4400
+      },
+      {
+        "id": "hl_found_02",
+        "speakerId": "musa-terek",
+        "text": "Both crews alive, sir. Their radios died before the shooting started. They never saw who was firing.",
+        "durationMs": 5400
+      },
+      {
+        "id": "hl_flare_prompt",
+        "speakerId": "musa-terek",
+        "text": "No radio. Fire a signal flare and bring them in on us.",
+        "durationMs": 4200
+      }
+    ],
+    "engagement": [
+      {
+        "id": "hl_hold_01",
+        "speakerId": "idris-kalen",
+        "text": "Movement on the northern approach. Scouts, fall in on Jackal One. You are the line now. Hold it.",
+        "durationMs": 5600
+      },
+      {
+        "id": "hl_flank_01",
+        "speakerId": "salma-obeid",
+        "text": "Second group, west of your position, closing fast. They've split to hit you from two sides.",
+        "durationMs": 5400
+      },
+      {
+        "id": "hl_flank_02",
+        "speakerId": "tariq-gathel",
+        "text": "Two directions at once. They're coordinating, and they knew where we'd be.",
+        "durationMs": 4600
+      }
+    ],
+    "debrief": [
+      {
+        "id": "hl_post_01",
+        "speakerId": "musa-terek",
+        "text": "That last tank had no unit markings, Lieutenant. And the hull plating, I've never seen a design like it in any army we know.",
+        "durationMs": 6400
+      },
+      {
+        "id": "hl_post_02",
+        "speakerId": "idris-kalen",
+        "text": "Noted. Pull the scouts back to K-12. Whatever is cutting our signal is close, and it isn't ours.",
+        "durationMs": 5600
+      },
+      {
+        "id": "hl_post_03",
+        "speakerId": "salma-obeid",
+        "text": "Watchtower will start tracing the jamming source. Give me a little time and I'll have a bearing.",
+        "durationMs": 5200
+      }
+    ]
+  }
+}

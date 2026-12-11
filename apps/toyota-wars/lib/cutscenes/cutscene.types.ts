@@ -14,11 +14,6 @@ import type { VehicleModelId } from "../vehicles/vehicle.types";
 
 export type DialogueLine = FlowDialogueLine;
 
-export type DialogueFile = {
-  speakers: Record<string, string>;
-  lines: Record<string, { speakerId: string; text: string }>;
-};
-
 export type FlowCutsceneActor = {
   id: string;
   from: FlowActorAnchor;
@@ -51,7 +46,8 @@ export interface CutsceneSpec {
   id: string;
   title: string;
   caption?: string;
-  durationMs: number;
+  /** Fallback duration when the cutscene has no dialogue. */
+  durationMs?: number;
   shot: CameraShotSpec;
   actors?: readonly FlowCutsceneActor[];
   dialogue?: readonly DialogueLine[];

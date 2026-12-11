@@ -1,58 +1,93 @@
 {
   "missionId": "first-contact",
+  "audioDir": "/audio/dialog/f01-first-contact",
   "speakers": {
     "idris-kalen": "CPT. IDRIS KALEN",
     "tariq-gathel": "LT. TARIQ GATHEL",
     "musa-terek": "SGT. MUSA TEREK"
   },
-  "lines": {
-    "fc_brief_01": {
-      "speakerId": "idris-kalen",
-      "text": "We've received reports of suspicious movement east of the crossing.Launch your reconnaissance drone and investigate before we move the formation."
-    },
-    "fc_drone_prompt": {
-      "speakerId": "idris-kalen",
-      "text": "Switch to drone view. Search the eastern ridge and identify the vehicles."
-    },
-    "fc_scout_spotted": {
-      "speakerId": "tariq-gathel",
-      "text": "Contact. Three vehicles moving along the eastern ridge."
-    },
-    "fc_scout_confirmed": {
-      "speakerId": "idris-kalen",
-      "text": "Confirmed. Mark their position and transmit the coordinates. We'll hold here until we have their location."
-    },
-    "fc_coordinates_received": {
-      "speakerId": "idris-kalen",
-      "text": "Coordinates received. Good work. They may have picked up the drone and radio transmission \u2014 expect contact."
-    },
-    "fc_enemy_approach": {
-      "speakerId": "idris-kalen",
-      "text": "All units, be advised. Three enemy vehicles are moving on our position from the eastern ridge. They detected our recon. Hold ground and prepare to engage."
-    },
-    "fc_move_ack": {
-      "speakerId": "musa-terek",
-      "text": "Understood. We'll move up once the commander gives the word."
-    },
-    "fc_post_battle_01": {
-      "speakerId": "tariq-gathel",
-      "text": "All three hostiles down. Any idea how they pinned our position so fast?"
-    },
-    "fc_post_battle_02": {
-      "speakerId": "idris-kalen",
-      "text": "Our drone signal or the telemetry burst when you sent those coordinates. Either way, they knew where we were waiting."
-    },
-    "fc_post_battle_03": {
-      "speakerId": "idris-kalen",
-      "text": "Sector is clear for now, but this wasn't an isolated patrol. Stay sharp—we're moving out."
-    },
-    "fc_extraction_01": {
-      "speakerId": "idris-kalen",
-      "text": "Our comms are compromised — the enemy is tracking our transmissions. Fall back to the checkpoint."
-    },
-    "fc_extraction_02": {
-      "speakerId": "idris-kalen",
-      "text": "Two friendly tanks are holding at the base. Regroup with them and prepare for contact."
-    }
+  "beats": {
+    "briefing": [
+      {
+        "id": "fc_brief_01",
+        "speakerId": "idris-kalen",
+        "text": "We've received reports of suspicious movement east of the crossing. Launch your reconnaissance drone and investigate before we move the formation.",
+        "durationMs": 6200
+      },
+      {
+        "id": "fc_drone_prompt",
+        "speakerId": "idris-kalen",
+        "text": "Switch to drone view. Search the eastern ridge and identify the vehicles.",
+        "durationMs": 4200
+      }
+    ],
+    "confirmation": [
+      {
+        "id": "fc_scout_spotted",
+        "speakerId": "tariq-gathel",
+        "text": "Contact. Three vehicles moving along the eastern ridge.",
+        "durationMs": 4200
+      },
+      {
+        "id": "fc_scout_confirmed",
+        "speakerId": "idris-kalen",
+        "text": "Confirmed. Mark their position and transmit the coordinates. We'll hold here until we have their location.",
+        "durationMs": 4200
+      },
+      {
+        "id": "fc_coordinates_received",
+        "speakerId": "idris-kalen",
+        "text": "Coordinates received. Good work. They may have picked up the drone and radio transmission — expect contact.",
+        "durationMs": 4200
+      }
+    ],
+    "engagement": [
+      {
+        "id": "fc_enemy_approach",
+        "speakerId": "idris-kalen",
+        "text": "All units, be advised. Three enemy vehicles are moving on our position from the eastern ridge. They detected our recon. Hold ground and prepare to engage.",
+        "durationMs": 5200
+      },
+      {
+        "id": "fc_move_ack",
+        "speakerId": "musa-terek",
+        "text": "Understood. We'll move up once the commander gives the word.",
+        "durationMs": 3200
+      }
+    ],
+    "debrief": [
+      {
+        "id": "fc_post_battle_01",
+        "speakerId": "tariq-gathel",
+        "text": "All three hostiles down. Any idea how they pinned our position so fast?",
+        "durationMs": 4400
+      },
+      {
+        "id": "fc_post_battle_02",
+        "speakerId": "idris-kalen",
+        "text": "Our drone signal or the telemetry burst when you sent those coordinates. Either way, they knew where we were waiting.",
+        "durationMs": 6200
+      },
+      {
+        "id": "fc_post_battle_03",
+        "speakerId": "idris-kalen",
+        "text": "Sector is clear for now, but this wasn't an isolated patrol. Stay sharp—we're moving out.",
+        "durationMs": 5200
+      }
+    ],
+    "extraction": [
+      {
+        "id": "fc_extraction_01",
+        "speakerId": "idris-kalen",
+        "text": "Our comms are compromised — the enemy is tracking our transmissions. Fall back to the checkpoint.",
+        "durationMs": 4600
+      },
+      {
+        "id": "fc_extraction_02",
+        "speakerId": "idris-kalen",
+        "text": "Two friendly tanks are holding at the base. Regroup with them and prepare for contact.",
+        "durationMs": 4200
+      }
+    ]
   }
 }

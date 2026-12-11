@@ -13,7 +13,7 @@ import {
   FIRST_CONTACT_DEBRIEF_IDS,
   FIRST_CONTACT_OUTRO_IDS,
 } from "./ids";
-import { createDialogueResolver } from "@/lib/cutscenes/dialogue";
+import { createDialogueResolver } from "@/lib/cutscenes/dialog.resolver";
 import {
   createStandbySquad,
   relativeActor,
@@ -21,10 +21,8 @@ import {
 import { ALLY_PALETTES } from "@/lib/palettes";
 import type { FlowCutsceneActor } from "@/lib/cutscenes/cutscene.types";
 
-const line = createDialogueResolver({
-  missionKey: "first-contact",
+const dialogue = createDialogueResolver({
   data: dialogueData,
-  audioDir: "/audio/dialog/f01-first-contact",
 });
 
 const standbyActors = createStandbySquad();
@@ -48,10 +46,9 @@ const briefingShot: CameraShotSpec = {
 export const briefingCutscene = createCutscene({
   id: FIRST_CONTACT_RECON_IDS.briefing,
   title: "MISSION BRIEFING",
-  durationMs: 4200,
   shot: briefingShot,
   actors: standbyActors,
-  dialogue: [line("fc_brief_01", 6200), line("fc_drone_prompt", 4200)],
+  dialogue: dialogue.beat("briefing"),
 });
 
 const confirmationShot: CameraShotSpec = {
@@ -62,14 +59,9 @@ const confirmationShot: CameraShotSpec = {
 export const coordinatesConfirmedCutscene = createCutscene({
   id: FIRST_CONTACT_RECON_IDS.confirmation,
   title: "COORDINATES RECEIVED",
-  durationMs: 4200,
   shot: confirmationShot,
   actors: standbyActors,
-  dialogue: [
-    line("fc_scout_spotted", 4200),
-    line("fc_scout_confirmed", 4200),
-    line("fc_coordinates_received", 4200),
-  ],
+  dialogue: dialogue.beat("confirmation"),
 });
 
 /* ============================================================================
@@ -106,10 +98,9 @@ const enemyApproachShot: CameraShotSpec = {
 export const enemyApproachCutscene = createCutscene({
   id: FIRST_CONTACT_ENGAGEMENT_IDS.enemyApproach,
   title: "HOSTILE MOVEMENT",
-  durationMs: 5200,
   shot: enemyApproachShot,
   actors: enemyApproachActors,
-  dialogue: [line("fc_enemy_approach", 5200)],
+  dialogue: [dialogue.line("engagement", "fc_enemy_approach")],
 });
 
 const commandWarningShot: CameraShotSpec = {
@@ -120,9 +111,9 @@ const commandWarningShot: CameraShotSpec = {
 export const commandWarningCutscene = createCutscene({
   id: FIRST_CONTACT_ENGAGEMENT_IDS.commandWarning,
   title: "ENGAGE",
-  durationMs: 3200,
   shot: commandWarningShot,
   actors: standbyActors,
+  dialogue: [dialogue.line("engagement", "fc_move_ack")],
 });
 
 /* ============================================================================
@@ -139,14 +130,9 @@ export const missionCompleteCutscene = createCutscene({
   id: FIRST_CONTACT_DEBRIEF_IDS.complete,
   title: "SECTOR SECURED",
   caption: "Hostile patrol neutralized. Debriefing contact signature.",
-  durationMs: 4200,
   shot: missionCompleteShot,
   actors: standbyActors,
-  dialogue: [
-    line("fc_post_battle_01", 4400),
-    line("fc_post_battle_02", 6200),
-    line("fc_post_battle_03", 5200),
-  ],
+  dialogue: dialogue.beat("debrief"),
 });
 
 /* ============================================================================
@@ -190,10 +176,9 @@ const extractionShot: CameraShotSpec = {
 export const extractionCutscene = createCutscene({
   id: FIRST_CONTACT_OUTRO_IDS.extraction,
   title: "CHECKPOINT",
-  durationMs: 4200,
   shot: extractionShot,
   actors: extractionVehicles,
-  dialogue: [line("fc_extraction_01", 4600), line("fc_extraction_02", 4200)],
+  dialogue: dialogue.beat("extraction"),
 });
 
 /** Canonical cutscene registration list. Add new cutscenes here so the flow
