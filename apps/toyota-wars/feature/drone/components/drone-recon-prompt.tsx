@@ -1,6 +1,7 @@
 "use client";
 
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
+import { useMission } from "@/store/missions/mission-selectors";
 import {
   useCameraModeActions,
   useRoamActive,
@@ -11,16 +12,19 @@ import { ActionPromptCard } from "@/feature/drone/components/action-prompt-card"
 
 export function DroneReconPrompt({ hidden = false }: { hidden?: boolean }) {
   const flow = useMissionFlow();
+  const { mission } = useMission();
   const { cycleMode } = useCameraModeActions();
   const roamActive = useRoamActive();
   const { paused, destroyed } = usePlayerGates();
   const { isTouch } = useViewport();
 
   const task = flow.task;
+  const isFirstMission = mission?.id === "first-contact";
   const isRecon = task?.kind === "drone-recon-confirm";
   const isExit = task?.kind === "exit-drone";
   const show =
     !hidden &&
+    isFirstMission &&
     !paused &&
     !destroyed &&
     flow.phase === "gameplay" &&

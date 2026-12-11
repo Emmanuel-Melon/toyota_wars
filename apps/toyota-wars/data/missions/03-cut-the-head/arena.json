@@ -8,8 +8,8 @@
   "zones": [
     {
       "id": "rally-point",
-      "position": { "x": 0, "z": 240 },
-      "radius": 30
+      "position": { "x": 0, "z": 210 },
+      "radius": 25
     }
   ]
 }

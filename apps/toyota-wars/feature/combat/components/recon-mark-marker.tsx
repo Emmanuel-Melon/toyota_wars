@@ -1,10 +1,13 @@
 "use client";
 
 import { useReconMarks } from "@/store/combat/combat-selectors";
+import { AUTO_RECON_MARK_ID } from "@/store/combat/combat-store";
 import { MapMarker } from "./map-marker";
 
 export function ReconMarkMarkers() {
-  const marks = useReconMarks();
+  const marks = useReconMarks().filter(
+    (mark) => mark.id !== AUTO_RECON_MARK_ID,
+  );
   if (marks.length === 0) return null;
   return (
     <>

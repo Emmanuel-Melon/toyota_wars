@@ -4,9 +4,12 @@ export const CUT_THE_HEAD_FLOW_IDS = {
 
 export const CUT_THE_HEAD_RECON_IDS = {
   briefing: "cut-the-head-briefing",
-  reconTask: "cut-the-head-recon",
-  exitDroneTask: "cut-the-head-exit-drone",
   confirmation: "cut-the-head-confirmation",
+} as const;
+
+export const CUT_THE_HEAD_OBJECTIVE_IDS = {
+  killLeader: "kill-leader",
+  regroup: "regroup",
 } as const;
 
 export const CUT_THE_HEAD_ENGAGEMENT_IDS = {

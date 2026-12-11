@@ -122,6 +122,10 @@ export function useReconMarks() {
   return useCombatStore((s) => s.reconMarks);
 }
 
+export function useAutoReconMarked() {
+  return useCombatStore((s) => s.autoReconMarked);
+}
+
 export function useCombatRoster() {
   return useCombatStore(
     useShallow((s) => ({

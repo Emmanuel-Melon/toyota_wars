@@ -69,6 +69,8 @@ function deriveOutcome(units: readonly RosterUnit[], health: HealthMap) {
   return { livingAllies, livingEnemies, winner };
 }
 
+export const AUTO_RECON_MARK_ID = "AUTO";
+
 export type ReconMark = {
   id: string;
   x: number;
@@ -97,9 +99,11 @@ export interface CombatStoreState {
   attackOrder: AllyAttackOrder | null;
   allyMoveOrder: AllyMoveOrder | null;
   reconMarks: readonly ReconMark[];
+  autoReconMarked: boolean;
   issueAllyMove: (point: { x: number; z: number }) => void;
   clearAllyMoveOrder: () => void;
   addReconMark: (point: { x: number; z: number }) => void;
+  setAutoReconMark: (point: { x: number; z: number } | null) => void;
   clearReconMarks: () => void;
   allyFormation: FormationType;
   fireDesignation: FireDesignation | null;
@@ -264,6 +268,7 @@ export function createCombatStore() {
       attackOrder: null,
       allyMoveOrder: null,
       reconMarks: [],
+      autoReconMarked: false,
       allyFormation: "wedge",
       fireDesignation: null,
       enemySquadDirectives: {},
@@ -374,16 +379,47 @@ export function createCombatStore() {
       },
       clearAllyMoveOrder: () => set({ allyMoveOrder: null }),
       addReconMark: (point) =>
-        set(() => ({
-          reconMarks: [
-            {
-              id: "R1",
-              x: point.x,
-              z: point.z,
-            },
-          ],
-        })),
-      clearReconMarks: () => set({ reconMarks: [] }),
+        set((state) =>
+          state.autoReconMarked
+            ? state
+            : {
+                reconMarks: [
+                  {
+                    id: "R1",
+                    x: point.x,
+                    z: point.z,
+                  },
+                ],
+              },
+        ),
+      setAutoReconMark: (point) =>
+        set((state) => {
+          if (!point) {
+            if (!state.autoReconMarked) return state;
+            return {
+              reconMarks: state.reconMarks.filter(
+                (mark) => mark.id !== AUTO_RECON_MARK_ID,
+              ),
+              autoReconMarked: false,
+            };
+          }
+
+          const current = state.reconMarks[0];
+          if (
+            state.autoReconMarked &&
+            current &&
+            current.x === point.x &&
+            current.z === point.z
+          ) {
+            return state;
+          }
+
+          return {
+            reconMarks: [{ id: AUTO_RECON_MARK_ID, x: point.x, z: point.z }],
+            autoReconMarked: true,
+          };
+        }),
+      clearReconMarks: () => set({ reconMarks: [], autoReconMarked: false }),
 
       onAllyFormationChange: (formation) => set({ allyFormation: formation }),
 
@@ -499,6 +535,7 @@ export function createCombatStore() {
           attackOrder: null,
           allyMoveOrder: null,
           reconMarks: [],
+          autoReconMarked: false,
           fireDesignation: null,
           enemySquadDirectives: {},
           controlledUnitId: COMBAT_CONFIG.PLAYER_ID,

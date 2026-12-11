@@ -24,7 +24,7 @@
       {
         "id": "ch_drone_prompt",
         "speakerId": "salma-obeid",
-        "text": "Launch the drone and find the heavy. Look for the tall mast on the hull. Mark it, then pull the drone back before it burns out.",
+        "text": "Watchtower's trace points to a heavy at the foot of the ridge. Look for the tall mast on the hull. That's their jammer.",
         "durationMs": 6200
       }
     ],
@@ -38,8 +38,8 @@
       {
         "id": "ch_target_confirmed",
         "speakerId": "salma-obeid",
-        "text": "That mast is your jammer. Coordinates received. Once you close in, expect the drone and the radio to go dark.",
-        "durationMs": 6200
+        "text": "That mast is their jammer. Once you close in, expect the radio to go dark.",
+        "durationMs": 5000
       }
     ],
     "engagement": [
@@ -80,7 +80,7 @@
       {
         "id": "ch_extraction_01",
         "speakerId": "idris-kalen",
-        "text": "Comms are holding for now, but not for long. Fall back to the rally point and regroup with the others.",
+        "text": "Everyone's accounted for. Comms are holding for now, but not for long.",
         "durationMs": 5200
       },
       {

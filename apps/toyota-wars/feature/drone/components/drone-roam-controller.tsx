@@ -9,6 +9,7 @@ import {
   useCameraModeValue,
 } from "@/store/camera-mode/camera-mode-selectors";
 import { useCombatStore } from "@/store/combat/combat-store-provider";
+import { useAutoReconMarked } from "@/store/combat/combat-selectors";
 import { useDroneSignal } from "@/store/drone-signal/drone-signal-store";
 import { useMission } from "@/store/missions/mission-selectors";
 import {
@@ -104,6 +105,7 @@ export function DroneRoamController() {
   const designateFire = useCombatStore((store) => store.designateFire);
   const getHealth = useCombatStore((store) => store.getHealth);
   const addReconMark = useCombatStore((store) => store.addReconMark);
+  const autoReconMarked = useAutoReconMarked();
   const { canCommand, reportCommand } = useTutorialSquadGates();
   const { state, input, reset, rotate, commandRequest, clearCommandRequest } =
     useDroneRoam();
@@ -175,6 +177,8 @@ export function DroneRoamController() {
       if (!resolved) return;
 
       if (intent === "mark") {
+        if (autoReconMarked) return;
+
         const task = flowRunner.getSnapshot().task;
         if (task && !task.completed && task.kind === "drone-recon-confirm") {
           const isFirstContact = mission?.id === "first-contact";
@@ -254,6 +258,7 @@ export function DroneRoamController() {
       addReconMark,
       arena.bound,
       arena.terrain,
+      autoReconMarked,
       camera,
       canCommand,
       controlsLocked,

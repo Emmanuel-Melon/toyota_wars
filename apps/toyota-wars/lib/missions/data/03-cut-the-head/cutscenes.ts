@@ -1,10 +1,5 @@
+// apps/toyota-wars/lib/missions/data/03-cut-the-head/cutscenes.ts
 import { createCutscene } from "@/lib/cutscenes/createCutscene";
-import {
-  rel,
-  onPlayer,
-  atWorld,
-  type CameraShotSpec,
-} from "@/lib/mission-flow/camera/camera.types";
 import dialogueData from "@/data/missions/03-cut-the-head/dialogue.json";
 import {
   CUT_THE_HEAD_RECON_IDS,
@@ -16,6 +11,7 @@ import { createDialogueResolver } from "@/lib/cutscenes/dialog.resolver";
 import { createStandbySquad, relativeActor } from "@/lib/cutscenes/actors";
 import { ALLY_PALETTES } from "@/lib/palettes";
 import type { FlowCutsceneActor } from "@/lib/cutscenes/cutscene.types";
+import { cutTheHeadShots } from "./camera";
 
 const dialogue = createDialogueResolver({
   data: dialogueData,
@@ -23,39 +19,23 @@ const dialogue = createDialogueResolver({
 
 const standbyActors = createStandbySquad();
 
-const chaseCamFrom = {
-  position: rel(0, -9, 5.5),
-  target: rel(0, 6, 1.2),
-  fov: 58,
-} as const;
-
 /* ============================================================================
 - Recon & Briefing
 - Watchtower's trace points at one command vehicle. Drone marks the target.
 - ========================================================================== */
 
-const briefingShot: CameraShotSpec = {
-  from: chaseCamFrom,
-  to: { position: rel(-14, -16, 9), target: onPlayer(2.2), fov: 48 },
-};
-
 export const briefingCutscene = createCutscene({
   id: CUT_THE_HEAD_RECON_IDS.briefing,
   title: "MISSION BRIEFING",
-  shot: briefingShot,
+  shot: cutTheHeadShots.briefing,
   actors: standbyActors,
   dialogue: dialogue.beat("briefing"),
 });
 
-const confirmationShot: CameraShotSpec = {
-  from: chaseCamFrom,
-  to: { position: rel(10, -14, 8), target: onPlayer(2.2), fov: 48 },
-};
-
 export const targetConfirmedCutscene = createCutscene({
   id: CUT_THE_HEAD_RECON_IDS.confirmation,
-  title: "COMMAND VEHICLE MARKED",
-  shot: confirmationShot,
+  title: "COMMAND VEHICLE SIGHTED",
+  shot: cutTheHeadShots.confirmation,
   actors: standbyActors,
   dialogue: dialogue.beat("confirmation"),
 });
@@ -98,28 +78,18 @@ const warbandAdvanceActors = [
   ),
 ];
 
-const warbandAdvanceShot: CameraShotSpec = {
-  from: chaseCamFrom,
-  to: { position: rel(20, -30, 12), target: rel(0, -140, 3), fov: 52 },
-};
-
 export const warbandAdvanceCutscene = createCutscene({
   id: CUT_THE_HEAD_ENGAGEMENT_IDS.warbandAdvance,
   title: "WARBAND ADVANCING",
-  shot: warbandAdvanceShot,
+  shot: cutTheHeadShots.warbandAdvance,
   actors: warbandAdvanceActors,
   dialogue: [dialogue.line("engagement", "ch_warband_advance")],
 });
 
-const commandWarningShot: CameraShotSpec = {
-  from: chaseCamFrom,
-  to: { position: rel(-10, -14, 7), target: onPlayer(2.2), fov: 46 },
-};
-
 export const commandWarningCutscene = createCutscene({
   id: CUT_THE_HEAD_ENGAGEMENT_IDS.commandWarning,
   title: "ENGAGE",
-  shot: commandWarningShot,
+  shot: cutTheHeadShots.commandWarning,
   actors: standbyActors,
   dialogue: [dialogue.line("engagement", "ch_engage_01")],
 });
@@ -129,16 +99,11 @@ export const commandWarningCutscene = createCutscene({
 - Post-combat debrief: the jamming drops and a relay burst is intercepted.
 - ========================================================================== */
 
-const missionCompleteShot: CameraShotSpec = {
-  from: chaseCamFrom,
-  to: { position: rel(24, -42, 22), target: rel(0, -130, 3), fov: 58 },
-};
-
 export const missionCompleteCutscene = createCutscene({
   id: CUT_THE_HEAD_DEBRIEF_IDS.complete,
   title: "COMMAND SEVERED",
   caption: "Enemy commander destroyed. Intercepting relay burst.",
-  shot: missionCompleteShot,
+  shot: cutTheHeadShots.missionComplete,
   actors: standbyActors,
   dialogue: dialogue.beat("debrief"),
 });
@@ -149,7 +114,7 @@ export const missionCompleteCutscene = createCutscene({
 - Plays on mission success, then the campaign advances.
 - ========================================================================== */
 
-// Parked at the rally point (0, 240), facing the returning player (-z).
+// Parked at the rally point (0, 210), facing the returning player (-z).
 const extractionVehicles: FlowCutsceneActor[] = [
   {
     id: "extraction-vehicle-west",
@@ -169,19 +134,10 @@ const extractionVehicles: FlowCutsceneActor[] = [
   },
 ];
 
-const extractionShot: CameraShotSpec = {
-  from: chaseCamFrom,
-  to: {
-    position: atWorld([34, 14, 288]),
-    target: atWorld([0, 2, 232]),
-    fov: 50,
-  },
-};
-
 export const extractionCutscene = createCutscene({
   id: CUT_THE_HEAD_OUTRO_IDS.extraction,
   title: "RALLY POINT",
-  shot: extractionShot,
+  shot: cutTheHeadShots.extraction,
   actors: extractionVehicles,
   dialogue: dialogue.beat("extraction"),
 });

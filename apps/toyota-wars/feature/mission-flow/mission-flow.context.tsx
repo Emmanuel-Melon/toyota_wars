@@ -29,9 +29,15 @@ import {
   FIRST_CONTACT_ENGAGEMENT_IDS,
   FIRST_CONTACT_OBJECTIVE_IDS,
 } from "@/lib/missions/data/01-first-contact/ids";
+import { CUT_THE_HEAD_OBJECTIVE_IDS } from "@/lib/missions/data/03-cut-the-head/ids";
 import { MissionFlowRunner } from "./mission-flow.store";
 
 const MissionFlowContext = createContext<MissionFlowRunner | null>(null);
+
+const MID_MISSION_DEBRIEF_OBJECTIVE: Record<string, string> = {
+  "first-contact": FIRST_CONTACT_OBJECTIVE_IDS.clearScouts,
+  "cut-the-head": CUT_THE_HEAD_OBJECTIVE_IDS.killLeader,
+};
 
 export function MissionFlowProvider({ children }: { children: ReactNode }) {
   const combatApi = useCombatStoreApi();
@@ -66,7 +72,7 @@ export function MissionFlowProvider({ children }: { children: ReactNode }) {
 }
 
 function MissionFlowBridge({ runner }: { runner: MissionFlowRunner }) {
-  const { mission, status, objectives } = useMission();
+  const { mission, status, objectives, activeObjective } = useMission();
   const mode = useCameraModeValue();
   const { setMode } = useCameraModeActions();
   const combatApi = useCombatStoreApi();
@@ -141,33 +147,41 @@ function MissionFlowBridge({ runner }: { runner: MissionFlowRunner }) {
     runner.startDebrief({ id: `${missionId}-end`, steps });
   }, [combatApi, missionId, runner, status]);
 
-  // Post-combat debrief: once the scouts are wiped while the mission is still
-  // active (e.g. a return-to-base objective remains), play the debrief
-  // cutscene, then resume gameplay. The success path above remains as the
-  // fallback for missions whose last goal also ends the fight.
+  // Post-combat debrief: once the mission's combat goal is complete while the
+  // mission is still active (e.g. a regroup/return-to-base objective remains),
+  // play the debrief cutscene, then resume gameplay. The success path above
+  // remains as the fallback for missions whose last goal also ends the fight.
   useEffect(() => {
     if (
       status !== "active" ||
-      missionId !== "first-contact" ||
+      !missionId ||
       startedDebriefFor.current === missionId
     ) {
       return;
     }
 
-    const hostilesDown = objectives.some(
+    const triggerObjectiveId = MID_MISSION_DEBRIEF_OBJECTIVE[missionId];
+    if (!triggerObjectiveId) return;
+
+    const combatGoalDown = objectives.some(
       (objective) =>
-        objective.id === FIRST_CONTACT_OBJECTIVE_IDS.clearScouts &&
-        objective.status === "complete",
+        objective.id === triggerObjectiveId && objective.status === "complete",
     );
-    if (!hostilesDown) return;
+    if (!combatGoalDown) return;
 
     const debrief = getMissionDebrief(missionId);
     if (!debrief || debrief.steps.length === 0) return;
 
     startedDebriefFor.current = missionId;
-    combatApi.getState().clearReconMarks();
     runner.startDebrief(debrief);
-  }, [combatApi, missionId, objectives, runner, status]);
+  }, [missionId, objectives, runner, status]);
+
+  useEffect(() => {
+    if (status !== "active") return;
+    combatApi
+      .getState()
+      .setAutoReconMark(activeObjective?.targetPoint ?? null);
+  }, [activeObjective, combatApi, status]);
 
   useEffect(() => {
     const sync = () => {
