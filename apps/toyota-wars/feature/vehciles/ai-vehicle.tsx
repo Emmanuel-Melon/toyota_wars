@@ -34,6 +34,7 @@ import { useBattle } from "@/store/battle/battle-selectors";
 import { useRegisterUnit } from "@/store/battle/battle-store-provider";
 import { useCombatStoreApi } from "@/store/combat/combat-store-provider";
 import { usePlayerBody } from "@/store/player/player-selectors";
+import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { useAITankRuntime } from "@/hooks/use-ai-tank-runtime";
 import {
   resolveVehicleLoadout,
