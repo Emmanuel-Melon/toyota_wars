@@ -86,7 +86,20 @@ export const CAMERA_PRESETS = {
   commandWarning: playerShot([-10, -14, 7], 2.2, { fov: 46 }),
   junctionComplete: relativeShot([24, -30, 16], [40, -100, 3], { fov: 54 }),
 
-  // New reusable angles
+  // Front & side close-ups for briefings and character beats
+  frontCabinCloseup: playerShot([0.6, 5.8, 2.2], 1.8, { fov: 38 }),
+  frontWindshieldPush: sweepShot({
+    from: { position: rel(1.6, 9.2, 2.6), target: onPlayer(1.85), fov: 42 },
+    to: { position: rel(-0.4, 5.2, 2.1), target: onPlayer(1.75), fov: 36 },
+  }),
+  sideDoorCloseup: playerShot([4.2, 0.4, 2.0], 1.75, { fov: 36 }),
+  sideDoorCloseupLeft: playerShot([-4.2, 0.4, 2.0], 1.75, { fov: 36 }),
+  sideDoorPan: sweepShot({
+    from: { position: rel(4.4, -1.6, 2.0), target: onPlayer(1.75), fov: 36 },
+    to: { position: rel(4.2, 1.8, 2.0), target: onPlayer(1.75), fov: 35 },
+  }),
+
+  // Existing reusable angles
   heroLow: playerShot([-6, -11, 1.8], 2.0, { fov: 45 }),
   frontThreeQuarter: playerShot([9, 12, 3.8], 1.8, { fov: 48 }),
   overShoulder: relativeShot([2.6, -5.5, 3.2], [0, 18, 2.2], { fov: 44 }),

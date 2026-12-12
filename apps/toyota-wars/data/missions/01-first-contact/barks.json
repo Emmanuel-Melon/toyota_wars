@@ -1,0 +1,43 @@
+{
+  "missionId": "first-contact",
+  "audioDir": "/audio/dialog/f01-first-contact/barks",
+  "speakers": {
+    "idris-kalen": {
+      "name": "CPT. IDRIS KALEN",
+      "callsign": "idris-kalen",
+      "channel": "command"
+    },
+    "tariq-gathel": {
+      "name": "LT. TARIQ GATHEL",
+      "callsign": "tariq-gathel",
+      "channel": "command"
+    },
+    "musa-terek": {
+      "name": "SGT. MUSA TEREK",
+      "callsign": "musa-terek",
+      "channel": "command"
+    }
+  },
+  "triggers": {
+    "drone-recon-confirm": [
+      {
+        "id": "fc_bark_recon_01",
+        "speakerId": "idris-kalen",
+        "text": "We haven't got all day, Jackal One. Put that drone in the air and check the eastern ridge.",
+        "durationMs": 3600
+      },
+      {
+        "id": "fc_bark_recon_02",
+        "speakerId": "tariq-gathel",
+        "text": "Command's waiting on eyes over that ridge, Lieutenant. Hit V to launch the recon drone.",
+        "durationMs": 3600
+      },
+      {
+        "id": "fc_bark_recon_03",
+        "speakerId": "musa-terek",
+        "text": "Every second we sit here gives them time to move. Launch the drone.",
+        "durationMs": 3200
+      }
+    ]
+  }
+}

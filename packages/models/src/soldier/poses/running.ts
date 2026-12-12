@@ -1,3 +1,4 @@
+// packages/models/src/soldier/poses/running.ts
 import type { SoldierPose } from "../soldier.types";
 import { standing } from "./standing";
 

@@ -18,6 +18,7 @@ import { MissionAdvanceBridge } from "@/feature/game/components/mission-advance-
 import { MissionObjectiveOverlay } from "@/feature/missions/components/mission-objective-overlay";
 import { MissionObjectiveAnnounce } from "@/feature/missions/components/mission-objective-announce";
 import { DroneReconPrompt } from "@/feature/drone/components/drone-recon-prompt";
+import { DroneBarkBridge } from "@/feature/drone/components/drone-bark-bridge";
 import { ReconMarkTracker } from "@/feature/missions/components/recon-mark-tracker";
 import { useGameScreen } from "@/feature/game/hooks/use-game-screen";
 import { useGameShortcuts } from "@/feature/game/hooks/use-game-shortcuts";
@@ -203,6 +204,10 @@ export function GameView({
       />
       <MissionObjectiveOverlay hidden={screen.kind !== "playing"} />
       <DroneReconPrompt hidden={screen.kind !== "playing"} />
+      <DroneBarkBridge
+        hidden={screen.kind !== "playing"}
+        round={game.round}
+      />
       <ReconMarkTracker hidden={screen.kind !== "playing"} />
       <RadioBridge
         active={radioActive}
