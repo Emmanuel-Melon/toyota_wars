@@ -99,6 +99,10 @@ export class MissionRunner {
     this.options = { ...this.options, playerUnitId };
     if (!this.run || this.run.playerUnitId === playerUnitId) return;
     this.run.playerUnitId = playerUnitId;
+    if (this.mission && this.run.status === "active") {
+      this.syncPositions();
+      reduce(this.run, this.mission, { type: "tick", dt: 0 });
+    }
     this.emit();
   }
 

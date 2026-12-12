@@ -161,7 +161,9 @@ function evaluateObjectives(run: MissionRun, mission: Mission): boolean {
       // "player" aliases to the currently controlled unit so player-driven
       // objectives (reach/escort) follow vehicle switching.
       if (squadId === "player" || squadId === run.playerUnitId) {
-        const position = run.unitPositions.get(run.playerUnitId);
+        const position =
+          run.unitPositions.get(run.playerUnitId) ??
+          run.unitPositions.get("player");
         return position ? [position] : [];
       }
       return alivePositions(run, squadId);

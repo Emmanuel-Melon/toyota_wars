@@ -82,10 +82,10 @@ export function sweepShot(options: SweepOptions): CameraShotSpec {
   };
 }
 
-/** Ends a cinematic move on the live chase camera for a seamless gameplay handoff. */
-export function endOnChase(shot: CameraShotSpec): CameraShotSpec {
+/** Holds the live chase camera angle (seamless with gameplay). */
+export function endOnChase(_shot: CameraShotSpec): CameraShotSpec {
   return {
-    from: shot.from,
+    from: CHASE_CAM_TO,
     to: CHASE_CAM_TO,
   };
 }
