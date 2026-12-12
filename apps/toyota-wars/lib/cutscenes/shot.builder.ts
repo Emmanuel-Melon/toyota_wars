@@ -10,6 +10,9 @@ export const CHASE_CAM_FROM = {
   fov: 58,
 } as const;
 
+/** Chase-view keyframe. Use as a cutscene `to` so handoff into gameplay is seamless. */
+export const CHASE_CAM_TO = CHASE_CAM_FROM;
+
 type ShotOptions = {
   from?: CameraKeyframeSpec;
   fov: number;
@@ -76,6 +79,14 @@ export function sweepShot(options: SweepOptions): CameraShotSpec {
   return {
     from: options.from,
     to: options.to,
+  };
+}
+
+/** Ends a cinematic move on the live chase camera for a seamless gameplay handoff. */
+export function endOnChase(shot: CameraShotSpec): CameraShotSpec {
+  return {
+    from: shot.from,
+    to: CHASE_CAM_TO,
   };
 }
 

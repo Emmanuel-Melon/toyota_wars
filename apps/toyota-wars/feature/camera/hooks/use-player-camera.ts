@@ -1,4 +1,3 @@
-// apps/toyota-wars/feature/camera/hooks/use-player-camera.ts
 "use client";
 
 import { useEffect, useRef } from "react";
@@ -48,15 +47,19 @@ export function usePlayerCamera() {
   const desiredTarget = useRef(new THREE.Vector3());
   const target = useRef(new THREE.Vector3());
   const initialized = useRef(false);
+  const handoffPending = useRef(false);
   const currentLook = useRef({ yaw: 0, pitch: 0 });
   const idleTime = useRef(0);
   const lastRevision = useRef(-1);
   const lastFlowEpoch = useRef(cameraEpoch);
+  const lookDirection = useRef(new THREE.Vector3());
 
   useEffect(() => {
     if (lastFlowEpoch.current === cameraEpoch) return;
     lastFlowEpoch.current = cameraEpoch;
-    initialized.current = false;
+    // Defer handoff until the player camera resumes so we can blend from the
+    // cutscene's final pose instead of snapping.
+    handoffPending.current = true;
   }, [cameraEpoch]);
 
   useGameFrame((_, delta) => {
@@ -87,7 +90,7 @@ export function usePlayerCamera() {
       currentLook.current.yaw = 0;
       currentLook.current.pitch = 0;
       idleTime.current = 0;
-      initialized.current = false;
+      // Don't snap here; let damping settle to the new desired framing.
     }
 
     const freeLookActive =
@@ -172,13 +175,21 @@ export function usePlayerCamera() {
     }
 
     // ── 3. Damp camera toward desired pose ────────────────────────────
-    // First frame snaps (avoids lerping from origin); mode changes lerp
-    // naturally because `initialized` only flips once on mount.
+    // First frame snaps (avoids lerping from origin). Cutscene handoff seeds
+    // from the current camera so the scripted end pose blends into chase.
     if (!initialized.current) {
       camera.position.copy(desiredPosition.current);
       target.current.copy(desiredTarget.current);
       initialized.current = true;
+      handoffPending.current = false;
     } else {
+      if (handoffPending.current) {
+        camera.getWorldDirection(lookDirection.current);
+        target.current
+          .copy(camera.position)
+          .addScaledVector(lookDirection.current, 10);
+        handoffPending.current = false;
+      }
       camera.position.lerp(
         desiredPosition.current,
         1 - Math.exp(-PLAYER_CAMERA_CONFIG.positionDamping * delta),
