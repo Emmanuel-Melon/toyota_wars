@@ -93,17 +93,37 @@ export class MissionRunner {
   setUnitPositions(positions: ReadonlyMap<string, Vec2>) {
     if (!this.run) return;
     this.run.unitPositions = positions;
+    if (this.run.status === "active" && this.mission) {
+      // Keep objective evaluation responsive (reach/escort) even when
+      // snapshot publish is throttled.
+      this.evaluateNow();
+    }
   }
 
   setPlayerUnitId(playerUnitId: string) {
     this.options = { ...this.options, playerUnitId };
     if (!this.run || this.run.playerUnitId === playerUnitId) return;
     this.run.playerUnitId = playerUnitId;
-    if (this.mission && this.run.status === "active") {
-      this.syncPositions();
-      reduce(this.run, this.mission, { type: "tick", dt: 0 });
+    this.evaluateNow();
+  }
+
+  evaluateNow() {
+    if (!this.mission || !this.run || this.run.status !== "active") return;
+    this.syncPositions();
+    const { effects, changed } = reduce(this.run, this.mission, {
+      type: "tick",
+      dt: 0,
+    });
+    const performed = this.perform(effects);
+    const nextSnapshot = buildSnapshot(this.mission, this.run);
+    const directivesChanged = !directivesEqual(
+      this.snapshot.directives,
+      nextSnapshot.directives,
+    );
+    if (changed || performed || directivesChanged || nextSnapshot.status !== "active") {
+      this.run.lastSecond = Math.floor(this.run.elapsed);
+      this.publish(nextSnapshot);
     }
-    this.emit();
   }
 
   attach(bus: EventBus<GameEvents>) {
@@ -192,7 +212,8 @@ export class MissionRunner {
     if (
       changed ||
       performed ||
-      !directivesEqual(this.snapshot.directives, nextSnapshot.directives)
+      !directivesEqual(this.snapshot.directives, nextSnapshot.directives) ||
+      nextSnapshot.status !== this.snapshot.status
     )
       this.publish(nextSnapshot);
   }

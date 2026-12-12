@@ -29,14 +29,13 @@ export function MissionPositionBridge() {
       }
     }
     // Mission reach/escort objectives alias the controlled unit as "player".
-    // Use the authoritative player body as fallback (works even if registry
-    // entry is momentarily unavailable during vehicle switching/spawn).
+    // Prefer authoritative live body, then registry fallbacks.
     const controlledId = combatApi.getState().controlledUnitId;
     const bodyPos = playerApi.getState().playerBody?.position;
     const playerPos =
+      bodyPos ??
       registry.get("player")?.position ??
-      registry.get(controlledId)?.position ??
-      bodyPos;
+      registry.get(controlledId)?.position;
     if (playerPos) {
       const point = positions.get("player");
       if (point) {
@@ -46,11 +45,16 @@ export function MissionPositionBridge() {
         positions.set("player", { x: playerPos.x, z: playerPos.z });
       }
     }
+    // Keep "player" alias even if the controlled unit isn't registered.
+    if (!playerPos) positions.delete("player");
     for (const id of positions.keys()) {
       if (id !== "player" && !registry.get(id)) positions.delete(id);
     }
     runner.setUnitPositions(positions);
     setMissionUnitPositions(positions);
+    // Also evaluate on the mission clock phase via runner.setUnitPositions path;
+    // this explicit call keeps completion responsive even if no tick runs.
+    runner.evaluateNow();
   }, "missionPositions");
 
   return null;
