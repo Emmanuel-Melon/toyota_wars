@@ -63,6 +63,8 @@ import {
   createRecoilState,
   kickRecoil,
 } from "@/feature/vehciles/hooks/use-wreck-visual";
+import { ProceduralAudio } from "@/lib/audio/audio.procedural";
+import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 const ROTATION_SCRATCH = new THREE.Quaternion();
@@ -320,6 +322,12 @@ export function AIVehicle({
     }
     wasControlledRef.current = controlled;
   }, [controlled, playerBody, runtime.body]);
+
+  useEffect(() => {
+    return () => {
+      ProceduralAudio.stopVehicleLoop(unitId);
+    };
+  }, [unitId]);
   const initialY = arena.terrain.getVehicleHeight(
     initialPosition[0],
     initialPosition[1],
@@ -355,7 +363,10 @@ export function AIVehicle({
       controlledBodyRef.current.heading = playerBody.heading;
       return;
     }
-    if (destroyed) return;
+    if (destroyed) {
+      ProceduralAudio.stopVehicleLoop(unitId);
+      return;
+    }
     const rb = rigidBodyRef.current;
     if (!rb) return;
 
@@ -691,7 +702,23 @@ export function AIVehicle({
   }, -1);
 
   useFrame((_, delta) => {
-    if (destroyed || controlled) return;
+    if (destroyed || controlled) {
+      ProceduralAudio.stopVehicleLoop(unitId);
+      return;
+    }
+    const { paused } = playerStoreApi.getState();
+    const speed = Math.abs(runtime.body.speed);
+    if (paused || speed <= 0.4) {
+      ProceduralAudio.stopVehicleLoop(unitId);
+    } else {
+      ProceduralAudio.startVehicleLoop(unitId);
+      ProceduralAudio.setVehicleLoop(unitId, speed, {
+        x: registryPosition.x,
+        y: 0,
+        z: registryPosition.z,
+      });
+    }
+
     const weaponOrder = runtime.weaponExecutor.resolveOrder(
       runtime.decision.current.weapon,
       runtime.body,

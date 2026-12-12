@@ -6,11 +6,19 @@ import {
   type AudioPosition,
 } from "./audio.context";
 
+type VehicleLoop = {
+  source: AudioBufferSourceNode;
+  gain: GainNode;
+  panner: PannerNode | null;
+};
+
 export class ProceduralAudio {
   private static sampleBuffers = new Map<string, Promise<AudioBuffer | null>>();
   private static vehicleSource: AudioBufferSourceNode | null = null;
   private static vehicleGain: GainNode | null = null;
   private static vehicleSourcePending = false;
+  private static vehicleLoops = new Map<string, VehicleLoop>();
+  private static vehicleLoopPending = new Set<string>();
 
   private static getContext(): AudioContext | null {
     return getAudioContext();
@@ -37,6 +45,13 @@ export class ProceduralAudio {
       this.sampleBuffers.set(src, pending);
     }
     return pending;
+  }
+
+  private static loadSamplePublic(
+    ctx: AudioContext,
+    src: string,
+  ): Promise<AudioBuffer | null> {
+    return this.loadSample(ctx, src);
   }
 
   private static async playSample(
@@ -124,6 +139,113 @@ export class ProceduralAudio {
     const ctx = this.getContext();
     if (!ctx || !this.vehicleGain) return;
     this.vehicleGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+  }
+
+  public static startVehicleLoop(id: string): void {
+    void this.startVehicleLoopAsync(id);
+  }
+
+  private static async startVehicleLoopAsync(id: string): Promise<void> {
+    const ctx = this.getContext();
+    if (!ctx || this.vehicleLoops.has(id) || this.vehicleLoopPending.has(id))
+      return;
+    this.vehicleLoopPending.add(id);
+    try {
+      const buffer = await this.loadSamplePublic(ctx, "/audio/toyota.mp3");
+      if (!buffer || this.vehicleLoops.has(id)) return;
+
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+
+      const panner = ctx.createPanner();
+      panner.panningModel = "equalpower";
+      panner.distanceModel = "inverse";
+      panner.refDistance = 20;
+      panner.maxDistance = 400;
+      panner.rolloffFactor = 1.5;
+
+      source.connect(gain);
+      gain.connect(panner);
+      panner.connect(ctx.destination);
+      source.start();
+      this.vehicleLoops.set(id, { source, gain, panner });
+    } catch (error) {
+      console.warn("Vehicle loop playback failed:", error);
+    } finally {
+      this.vehicleLoopPending.delete(id);
+    }
+  }
+
+  public static setVehicleLoop(
+    id: string,
+    speed: number,
+    position?: AudioPosition,
+  ): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const loop = this.vehicleLoops.get(id);
+    if (!loop) {
+      this.startVehicleLoop(id);
+      return;
+    }
+
+    const ratio = Math.min(1, Math.abs(speed) / MOVEMENT_CONFIG.body.maxSpeed);
+    const level = ratio <= 0.02 ? 0 : 0.06 + ratio * 0.24;
+    loop.gain.gain.setTargetAtTime(level, ctx.currentTime, 0.1);
+    loop.source.playbackRate.setTargetAtTime(
+      0.85 + ratio * 0.3,
+      ctx.currentTime,
+      0.12,
+    );
+
+    if (position && loop.panner) {
+      const p = loop.panner;
+      if (p.positionX) {
+        p.positionX.setTargetAtTime(position.x, ctx.currentTime, 0.08);
+        p.positionY.setTargetAtTime(position.y, ctx.currentTime, 0.08);
+        p.positionZ.setTargetAtTime(position.z, ctx.currentTime, 0.08);
+      } else {
+        p.setPosition?.(position.x, position.y, position.z);
+      }
+    }
+  }
+
+  public static stopVehicleLoop(id: string): void {
+    const ctx = this.getContext();
+    const loop = this.vehicleLoops.get(id);
+    if (!loop) return;
+    if (ctx) {
+      loop.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+    } else {
+      loop.gain.gain.value = 0;
+    }
+    // allow fade then disconnect
+    const source = loop.source;
+    setTimeout(() => {
+      try {
+        source.stop();
+      } catch {
+        /* already stopped */
+      }
+      try {
+        source.disconnect();
+        loop.gain.disconnect();
+        loop.panner?.disconnect();
+      } catch {
+        /* ignore */
+      }
+    }, 120);
+    this.vehicleLoops.delete(id);
+  }
+
+  public static stopAllVehicleLoops(): void {
+    for (const id of Array.from(this.vehicleLoops.keys())) {
+      this.stopVehicleLoop(id);
+    }
   }
 
   public static playMetalImpact(position?: AudioPosition): void {
@@ -260,64 +382,6 @@ export class ProceduralAudio {
     }
   }
 
-  public static playVehicleCollision(
-    closingSpeed = 0,
-    position?: AudioPosition,
-  ): void {
-    try {
-      const ctx = this.getContext();
-      if (!ctx) return;
-
-      const output = createSpatialOutput(ctx, position);
-      const now = ctx.currentTime;
-      const intensity = Math.max(0, Math.min(1, closingSpeed / 20));
-      const duration = 0.22 + intensity * 0.12;
-      const bufferSize = Math.floor(ctx.sampleRate * duration);
-      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-
-      for (let i = 0; i < bufferSize; i++) {
-        data[i] = Math.random() * 2 - 1;
-      }
-
-      const noiseSource = ctx.createBufferSource();
-      noiseSource.buffer = buffer;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.setValueAtTime(700 + intensity * 900, now);
-      filter.frequency.exponentialRampToValueAtTime(70, now + duration * 0.8);
-
-      const gainNode = ctx.createGain();
-      gainNode.gain.setValueAtTime(0.22 + intensity * 0.5, now);
-      gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      noiseSource.connect(filter);
-      filter.connect(gainNode);
-      gainNode.connect(output);
-
-      noiseSource.start(now);
-      noiseSource.stop(now + duration);
-
-      const thud = ctx.createOscillator();
-      thud.type = "sine";
-      thud.frequency.setValueAtTime(95 + intensity * 35, now);
-      thud.frequency.exponentialRampToValueAtTime(45, now + duration * 0.7);
-
-      const thudGain = ctx.createGain();
-      thudGain.gain.setValueAtTime(0.18 + intensity * 0.35, now);
-      thudGain.gain.exponentialRampToValueAtTime(0.001, now + duration * 0.8);
-
-      thud.connect(thudGain);
-      thudGain.connect(output);
-
-      thud.start(now);
-      thud.stop(now + duration);
-    } catch (error) {
-      console.warn("AudioContext blocked or not supported yet:", error);
-    }
-  }
-
   public static playBulletWhizz(position?: AudioPosition): void {
     try {
       const ctx = this.getContext();
@@ -325,7 +389,7 @@ export class ProceduralAudio {
 
       const output = createSpatialOutput(ctx, position);
       const now = ctx.currentTime;
-      const duration = 0.24;
+      const duration = 0.25;
       const bufferSize = Math.floor(ctx.sampleRate * duration);
       const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const data = buffer.getChannelData(0);
@@ -339,13 +403,12 @@ export class ProceduralAudio {
 
       const filter = ctx.createBiquadFilter();
       filter.type = "bandpass";
-      filter.Q.setValueAtTime(1.4, now);
-      filter.frequency.setValueAtTime(2800, now);
-      filter.frequency.exponentialRampToValueAtTime(520, now + duration);
+      filter.frequency.setValueAtTime(4000 + Math.random() * 2000, now);
+      filter.frequency.exponentialRampToValueAtTime(800, now + duration);
+      filter.Q.setValueAtTime(2, now);
 
       const gainNode = ctx.createGain();
-      gainNode.gain.setValueAtTime(0.001, now);
-      gainNode.gain.exponentialRampToValueAtTime(0.65, now + 0.02);
+      gainNode.gain.setValueAtTime(0.4, now);
       gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
       noiseSource.connect(filter);

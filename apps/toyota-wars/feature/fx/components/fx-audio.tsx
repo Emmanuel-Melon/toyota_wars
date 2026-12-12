@@ -18,7 +18,10 @@ export function FxAudio() {
 
   useEffect(() => {
     ProceduralGunshot.preloadAll();
-    return () => ProceduralAudio.stopVehicleAudio();
+    return () => {
+      ProceduralAudio.stopVehicleAudio();
+      ProceduralAudio.stopAllVehicleLoops();
+    };
   }, []);
 
   useFrame(() => {

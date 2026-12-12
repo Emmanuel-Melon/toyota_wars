@@ -148,25 +148,31 @@ export class MissionRunner {
     });
     const performed = this.perform(effects);
 
-    this.snapshotAccumulator += dt;
-    if (this.snapshotAccumulator < SNAPSHOT_INTERVAL) return;
-    this.snapshotAccumulator = 0;
-
-    const second = Math.floor(this.run.elapsed);
     const nextSnapshot = buildSnapshot(this.mission, this.run);
     const directivesChanged = !directivesEqual(
       this.snapshot.directives,
       nextSnapshot.directives,
     );
-    if (
+    const second = Math.floor(this.run.elapsed);
+    const shouldPublish =
       changed ||
       performed ||
+      directivesChanged ||
       second !== this.run.lastSecond ||
-      directivesChanged
-    ) {
+      nextSnapshot.status !== "active";
+
+    if (shouldPublish) {
+      this.snapshotAccumulator = 0;
       this.run.lastSecond = second;
       this.publish(nextSnapshot);
+      return;
     }
+
+    this.snapshotAccumulator += dt;
+    if (this.snapshotAccumulator < SNAPSHOT_INTERVAL) return;
+    this.snapshotAccumulator = 0;
+    this.run.lastSecond = second;
+    this.publish(nextSnapshot);
   }
 
   reset() {
