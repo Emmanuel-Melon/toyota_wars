@@ -1,3 +1,4 @@
+// apps/toyota-wars/feature/game/components/game-view.tsx
 "use client";
 
 import { useCallback, useEffect } from "react";

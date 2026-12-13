@@ -1,0 +1,45 @@
+{
+  "audioDir": "/audio/dialog/system",
+  "triggers": {
+    "promptWeaponOverheated": [
+      {
+        "id": "sys_prompt_overheat_01",
+        "category": "prompt",
+        "text": "Weapon Overheated",
+        "durationMs": 2400
+      }
+    ],
+    "promptRepairHull": [
+      {
+        "id": "sys_prompt_repair_01",
+        "category": "prompt",
+        "text": "Hull Integrity Critical — Use Repair Kit",
+        "durationMs": 2800
+      }
+    ],
+    "feedbackPickedUpAmmo": [
+      {
+        "id": "sys_fb_ammo_01",
+        "category": "feedback",
+        "text": "Picked Up Ammo",
+        "durationMs": 1800
+      }
+    ],
+    "feedbackPickedUpRepair": [
+      {
+        "id": "sys_fb_repair_01",
+        "category": "feedback",
+        "text": "Hull Repaired",
+        "durationMs": 1800
+      }
+    ],
+    "feedbackObjectiveComplete": [
+      {
+        "id": "sys_fb_obj_01",
+        "category": "feedback",
+        "text": "Objective Complete",
+        "durationMs": 2400
+      }
+    ]
+  }
+}

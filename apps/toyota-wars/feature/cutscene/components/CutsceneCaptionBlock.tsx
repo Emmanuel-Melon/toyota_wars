@@ -1,3 +1,4 @@
+// apps/toyota-wars/feature/cutscene/components/CutsceneCaptionBlock.tsx
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
