@@ -45,7 +45,8 @@ import {
   type RecoilRef,
 } from "@/feature/vehciles/hooks/use-wreck-visual";
 import type { CombatStoreState } from "../combat/combat-store";
-import type { TargetsStoreState } from "../targets-store";
+import { TargetsStoreState } from "../targets/targets-store";
+
 
 export type VehicleBinding = {
   unitId: string;

@@ -34,7 +34,6 @@ import { useBattle } from "@/store/battle/battle-selectors";
 import { useRegisterUnit } from "@/store/battle/battle-store-provider";
 import { useCombatStoreApi } from "@/store/combat/combat-store-provider";
 import { usePlayerBody } from "@/store/player/player-selectors";
-import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { useAITankRuntime } from "@/hooks/use-ai-tank-runtime";
 import {
   resolveVehicleLoadout,
@@ -287,6 +286,7 @@ export function AIVehicle({
   const combatApi = useCombatStoreApi();
   const playerBody = usePlayerBody();
   const arena = useArenaRuntime();
+  const playerStoreApi = usePlayerStoreApi();
 
   const runtime = useAITankRuntime({
     unitId,
@@ -714,9 +714,9 @@ export function AIVehicle({
     } else {
       ProceduralAudio.startVehicleLoop(unitId);
       ProceduralAudio.setVehicleLoop(unitId, speed, {
-        x: registryPosition.x,
+        x: registryPosition.current.x,
         y: 0,
-        z: registryPosition.z,
+        z: registryPosition.current.z,
       });
     }
 
