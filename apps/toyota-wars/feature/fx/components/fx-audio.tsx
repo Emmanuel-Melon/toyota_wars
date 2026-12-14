@@ -2,7 +2,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useThree } from "@react-three/fiber";
+import { useGameFrame } from "@/render-loop";
 import * as THREE from "three";
 import { ProceduralGunshot } from "@/lib/audio/audio.gunshot";
 import { ProceduralAudio } from "@/lib/audio/audio.procedural";
@@ -24,7 +25,7 @@ export function FxAudio() {
     };
   }, []);
 
-  useFrame(() => {
+  useGameFrame(() => {
     camera.getWorldDirection(listenerForward);
     updateAudioListener(camera.position, listenerForward);
 
@@ -43,7 +44,7 @@ export function FxAudio() {
 
     ProceduralAudio.startVehicleAudio();
     ProceduralAudio.setVehicleAudioSpeed(speed);
-  });
+  }, "camera");
 
   useFxEvent("shot", (e) => {
     ProceduralGunshot.play(e.weapon, e.origin);

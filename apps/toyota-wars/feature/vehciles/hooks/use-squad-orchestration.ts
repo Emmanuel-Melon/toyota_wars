@@ -2,6 +2,7 @@
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useGameFrame } from "@/render-loop";
+import { perfMetrics } from "@/feature/debug/perf-metrics";
 import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import {
   opposingTeam,
@@ -74,6 +75,9 @@ export function useSquadOrchestration({
   const contactsRef = useRef<Map<string, SquadContact>>(new Map());
   const squadOrdersRef = useRef<Map<string, SquadOrderContext>>(new Map());
   const orderedTargetPositionRef = useRef(new THREE.Vector3());
+  const perceivedTargetsRef = useRef<PotentialTarget[]>([]);
+  const orchestrationTargetsRef = useRef<PotentialTarget[]>([]);
+  const referencePointRef = useRef({ x: 0, z: 0 });
   const tacticalElapsedMsRef = useRef(0);
 
   const tactics = useMemo(() => new EnemySquadTactics(), []);
@@ -101,7 +105,9 @@ export function useSquadOrchestration({
   );
 
   useGameFrame((_state, delta) => {
+    const profiled = perfMetrics.isEnabled();
     const obstacles: readonly Obstacle[] = shared?.obstacles ?? [];
+    const perceptionStart = profiled ? performance.now() : 0;
     const perceivedTargets = updateSquadContacts({
       observers: observerUnits,
       targets: opposingUnits,
@@ -109,7 +115,14 @@ export function useSquadOrchestration({
       contacts: contactsRef.current,
       obstacles,
       now: performance.now(),
+      out: perceivedTargetsRef.current,
     });
+    if (profiled) {
+      perfMetrics.recordPhase(
+        "squad.perception",
+        performance.now() - perceptionStart,
+      );
+    }
 
     if (team === "enemy") {
       const elapsedMs =
@@ -150,6 +163,7 @@ export function useSquadOrchestration({
       RALLY_POINT.set(spawn?.position[0] ?? 0, 0, spawn?.position[1] ?? 0);
     }
 
+    const situationalStart = profiled ? performance.now() : 0;
     const situational = computeSquadSituational({
       team,
       opposing,
@@ -161,6 +175,12 @@ export function useSquadOrchestration({
       getPlayerAggro,
       playerUnitId: controlledUnitId,
     });
+    if (profiled) {
+      perfMetrics.recordPhase(
+        "squad.situational",
+        performance.now() - situationalStart,
+      );
+    }
 
     let strategic = adaptDirectiveView(directiveView, situational.squadCenter);
     if (
@@ -236,19 +256,32 @@ export function useSquadOrchestration({
       team === "ally" &&
       attackOrderActive &&
       focusTargetId &&
-      attackOrder?.point &&
-      !perceivedTargets.some((target) => target.id === focusTargetId)
+      attackOrder?.point
     ) {
-      orderedTargetPositionRef.current.set(
-        attackOrder.point.x,
-        arena.terrain.getHeight(attackOrder.point.x, attackOrder.point.z),
-        attackOrder.point.z,
-      );
-      const orderedTarget: PotentialTarget = {
-        id: focusTargetId,
-        position: orderedTargetPositionRef.current,
-      };
-      orchestrationTargets = [...perceivedTargets, orderedTarget];
+      let hasFocusTarget = false;
+      for (let i = 0; i < perceivedTargets.length; i += 1) {
+        if (perceivedTargets[i].id === focusTargetId) {
+          hasFocusTarget = true;
+          break;
+        }
+      }
+      if (!hasFocusTarget) {
+        orderedTargetPositionRef.current.set(
+          attackOrder.point.x,
+          arena.terrain.getHeight(attackOrder.point.x, attackOrder.point.z),
+          attackOrder.point.z,
+        );
+        const list = orchestrationTargetsRef.current;
+        list.length = 0;
+        for (let i = 0; i < perceivedTargets.length; i += 1) {
+          list.push(perceivedTargets[i]);
+        }
+        list.push({
+          id: focusTargetId,
+          position: orderedTargetPositionRef.current,
+        });
+        orchestrationTargets = list;
+      }
     }
     const activeFireDesignation =
       attackOrderActive || effectiveDirective === SQUAD_DIRECTIVE.ADVANCE
@@ -256,7 +289,7 @@ export function useSquadOrchestration({
         : undefined;
     const allyAttackPriorityIds =
       team === "ally" && focusTargetId
-        ? new Set(units.map((unit) => unit.id))
+        ? squadUnitIds
         : situational.priorityMemberIds;
 
     const moveOrderActive = Boolean(moveOrder && !attackOrder);
@@ -270,12 +303,27 @@ export function useSquadOrchestration({
       !pressActive &&
       shared?.holdFormation !== true;
     const controlledPos = registry.get(controlledUnitId)?.position ?? null;
-    const referencePoint =
-      team === "ally" && splitAllowed
-        ? controlledPos
-          ? { x: controlledPos.x, z: controlledPos.z }
-          : { x: situational.squadCenter.x, z: situational.squadCenter.z }
-        : null;
+    let referencePoint: { x: number; z: number } | null = null;
+    if (team === "ally" && splitAllowed) {
+      if (controlledPos) {
+        referencePointRef.current.x = controlledPos.x;
+        referencePointRef.current.z = controlledPos.z;
+      } else {
+        referencePointRef.current.x = situational.squadCenter.x;
+        referencePointRef.current.z = situational.squadCenter.z;
+      }
+      referencePoint = referencePointRef.current;
+    }
+
+    let enemyPriorityTargetId: string | undefined;
+    if (team === "enemy") {
+      for (let i = 0; i < perceivedTargets.length; i += 1) {
+        if (perceivedTargets[i].id === controlledUnitId) {
+          enemyPriorityTargetId = controlledUnitId;
+          break;
+        }
+      }
+    }
 
     orchestrator.update(
       orchestrationTargets,
@@ -300,9 +348,7 @@ export function useSquadOrchestration({
         forcedIntent: attackOrderActive ? AgentIntent.Attack : undefined,
         attackOrder: attackOrderActive ? attackOrder : null,
         priorityTargetId:
-          team === "enemy"
-            ? perceivedTargets.find((t) => t.id === controlledUnitId)?.id
-            : focusTargetId,
+          team === "enemy" ? enemyPriorityTargetId : focusTargetId,
         priorityMemberIds: allyAttackPriorityIds,
         excludedTargetIdForNonPriority:
           team === "enemy" ? controlledUnitId : undefined,

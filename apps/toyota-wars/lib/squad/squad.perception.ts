@@ -22,7 +22,10 @@ export type UpdateSquadContactsInput = {
   contacts: Map<string, SquadContact>;
   obstacles: readonly Obstacle[];
   now: number;
+  out?: PotentialTarget[];
 };
+
+const targetIdsScratch = new Set<string>();
 
 export function updateSquadContacts({
   observers,
@@ -31,6 +34,7 @@ export function updateSquadContacts({
   contacts,
   obstacles,
   now,
+  out,
 }: UpdateSquadContactsInput): PotentialTarget[] {
   for (const observer of observers) {
     if ((health[observer.id] ?? COMBAT_CONFIG.MAX_HEALTH) <= 0) continue;
@@ -64,11 +68,15 @@ export function updateSquadContacts({
     }
   }
 
-  const targetIds = new Set(targets.map((target) => target.id));
-  const perceived: PotentialTarget[] = [];
+  targetIdsScratch.clear();
+  for (let i = 0; i < targets.length; i += 1) {
+    targetIdsScratch.add(targets[i].id);
+  }
+  const perceived: PotentialTarget[] = out ?? [];
+  perceived.length = 0;
   for (const [id, contact] of contacts) {
     if (
-      !targetIds.has(id) ||
+      !targetIdsScratch.has(id) ||
       (health[id] ?? COMBAT_CONFIG.MAX_HEALTH) <= 0 ||
       contact.expiresAt <= now
     ) {

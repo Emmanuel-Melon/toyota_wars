@@ -38,20 +38,33 @@ function ObjectiveNavReadout({
 
   useEffect(() => {
     let frame = 0;
-    const update = () => {
+    let lastUpdated = 0;
+    let lastDistance = "";
+    let lastBearing = "";
+    const update = (now: number) => {
+      frame = requestAnimationFrame(update);
+      if (now - lastUpdated < 100) return;
+      lastUpdated = now;
       const { playerBody } = playerApi.getState();
       const target = objectiveRef.current?.targetPoint;
       if (target && distanceRef.current && bearingRef.current) {
-        distanceRef.current.textContent = formatDistance(
+        const nextDistance = formatDistance(
           distance2D(playerBody.position.x, playerBody.position.z, target),
         );
-        bearingRef.current.textContent = cardinalBearing(
+        const nextBearing = cardinalBearing(
           playerBody.position.x,
           playerBody.position.z,
           target,
         );
+        if (nextDistance !== lastDistance) {
+          lastDistance = nextDistance;
+          distanceRef.current.textContent = nextDistance;
+        }
+        if (nextBearing !== lastBearing) {
+          lastBearing = nextBearing;
+          bearingRef.current.textContent = nextBearing;
+        }
       }
-      frame = requestAnimationFrame(update);
     };
 
     frame = requestAnimationFrame(update);

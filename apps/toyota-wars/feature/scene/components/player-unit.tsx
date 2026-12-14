@@ -1,7 +1,7 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
 import { useCallback, useRef, type RefObject } from "react";
+import { useGameFrame } from "@/render-loop";
 import type * as THREE from "three";
 import { useRegisterUnit } from "@/store/battle/battle-store-provider";
 import { useArenaRuntime } from "@/store/arena/arena-selectors";
@@ -69,7 +69,7 @@ export function PlayerPresenter({
   const pose = useRef<ChassisPose>({ pitch: 0, roll: 0 });
   const previousHeading = useRef(playerStoreApi.getState().playerBody.heading);
 
-  useFrame((_, delta) => {
+  useGameFrame((_, delta) => {
     const group = vehicleRef.current;
     if (!group) return;
     const { playerBody: body, playerMotion: motionRef } =
@@ -83,7 +83,7 @@ export function PlayerPresenter({
       delta,
       arena.terrain,
     );
-  }, 0);
+  }, "presentation");
 
   return null;
 }

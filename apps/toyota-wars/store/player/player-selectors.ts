@@ -86,6 +86,14 @@ export function usePlayerWeaponStatus() {
   );
 }
 
+export function usePlayerReloading(): boolean {
+  return usePlayerStore((state) => state.reloading);
+}
+
+export function usePlayerOverheated(): boolean {
+  return usePlayerStore((state) => state.overheated);
+}
+
 export function usePlayerFrameRefs() {
   return usePlayerStore(
     useShallow((state) => ({

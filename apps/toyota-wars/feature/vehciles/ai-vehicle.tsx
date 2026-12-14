@@ -3,7 +3,7 @@
 
 import React, { useEffect, useMemo, useRef } from "react";
 import { fireRangeForOrder, resetAgentDecision } from "@toyota/agents";
-import { useFrame } from "@react-three/fiber";
+import { useGameFrame } from "@/render-loop";
 import * as THREE from "three";
 import { AGENT_CONFIG, TANK_CONFIG } from "@/lib/agents/agent-runtime.config";
 import { canObserveTarget } from "@/lib/agents/vision.sense";
@@ -29,7 +29,10 @@ import {
   type TankThreat,
 } from "@/lib/movement/movement.types";
 import { nearestThreatDistance } from "@/lib/movement/movement.resolver";
-import { mapAgentDecision } from "@/lib/agents/agent-decision";
+import {
+  createDecisionMappingScratch,
+  mapAgentDecisionInto,
+} from "@/lib/agents/agent-decision";
 import { useBattle } from "@/store/battle/battle-selectors";
 import { useRegisterUnit } from "@/store/battle/battle-store-provider";
 import { useCombatStoreApi } from "@/store/combat/combat-store-provider";
@@ -281,6 +284,38 @@ export function AIVehicle({
   const targetVelocity = useRef(new THREE.Vector3());
   const aimPoint = useRef(new THREE.Vector3());
   const motion = useRef<VehicleMotion>({ speed: 0, steer: 0 });
+  const threatsScratch = useRef<TankThreat[]>([]);
+  const singleFleeThreat = useRef<[TankThreat]>([
+    { position: new THREE.Vector3() },
+  ]);
+  const effectiveSquadOrderRef = useRef<SquadOrderContext>({ ...NO_SQUAD_ORDER });
+  const decisionScratch = useRef(createDecisionMappingScratch());
+  const idleOrderRef = useRef<{ type: typeof MovementOrders.Idle }>({
+    type: MovementOrders.Idle,
+  });
+  const holdWeaponRef = useRef<{ type: "hold" }>({ type: "hold" });
+  const moveHomeOrderRef = useRef<
+    Extract<
+      ReturnType<typeof mapAgentDecisionInto>["movement"],
+      { type: typeof MovementOrders.MoveTo }
+    >
+  >({
+    type: MovementOrders.MoveTo,
+    point: new THREE.Vector3(),
+    speed: AGENT_CONFIG.patrolSpeed,
+    stopDistance: AGENT_CONFIG.patrolArriveRadius,
+    slowRadius: AGENT_CONFIG.followSlowRadius,
+  });
+  const fleeOrderRef = useRef<
+    Extract<
+      ReturnType<typeof mapAgentDecisionInto>["movement"],
+      { type: typeof MovementOrders.Flee }
+    >
+  >({
+    type: MovementOrders.Flee,
+    threats: [],
+    speed: MOVEMENT_CONFIG.throttle.flee,
+  });
   const ammo = useRef<number>(Number.POSITIVE_INFINITY);
   const { registry, wrecks } = useBattle();
   const combatApi = useCombatStoreApi();
@@ -358,7 +393,7 @@ export function AIVehicle({
     !destroyed && !controlled,
   );
 
-  useFrame((_, delta) => {
+  useGameFrame((_, delta) => {
     if (controlled) {
       controlledBodyRef.current.position.copy(playerBody.position);
       controlledBodyRef.current.heading = playerBody.heading;
@@ -461,14 +496,15 @@ export function AIVehicle({
         externalTarget = lastKnownPositionRef.current;
       }
     }
-    const effectiveSquadOrder: SquadOrderContext = usingObjectiveTarget
-      ? squadOrder
-      : {
-          ...squadOrder,
-          fireDesignation: designationActive ? designation : undefined,
-          targetIsObjective: false,
-          targetStopDistance: undefined,
-        };
+    let effectiveSquadOrder: SquadOrderContext = squadOrder;
+    if (!usingObjectiveTarget) {
+      const targetOrder = effectiveSquadOrderRef.current;
+      Object.assign(targetOrder, squadOrder);
+      targetOrder.fireDesignation = designationActive ? designation : undefined;
+      targetOrder.targetIsObjective = false;
+      targetOrder.targetStopDistance = undefined;
+      effectiveSquadOrder = targetOrder;
+    }
     runtime.weaponExecutor.setRange(
       fireRangeForOrder(
         weapon,
@@ -538,11 +574,13 @@ export function AIVehicle({
     runtime.weaponExecutor.tick(delta);
 
     const knownContacts = contactsRef?.current;
-    const threats: readonly TankThreat[] = knownContacts
-      ? Array.from(knownContacts.values(), (contact) => ({
-          position: contact.position,
-        }))
-      : [];
+    const threats = threatsScratch.current;
+    threats.length = 0;
+    if (knownContacts) {
+      for (const contact of knownContacts.values()) {
+        threats.push({ position: contact.position });
+      }
+    }
 
     if (runtime.retreatTimer.current > 0) {
       runtime.retreatTimer.current = Math.max(
@@ -610,7 +648,11 @@ export function AIVehicle({
       config: agentConfig,
       ports: runtime.agentPorts,
     });
-    runtime.decision.current = mapAgentDecision(runtime.agentDecision.current);
+    mapAgentDecisionInto(
+      runtime.agentDecision.current,
+      runtime.decision.current,
+      decisionScratch.current,
+    );
 
     const holdingStation =
       squadOrder.holdPosition === true &&
@@ -619,16 +661,12 @@ export function AIVehicle({
       !runtime.retreatActive.current;
     if (holdingStation) {
       const homeDistance = runtime.body.position.distanceTo(runtime.home);
-      runtime.decision.current.movement =
-        homeDistance > AGENT_CONFIG.patrolArriveRadius
-          ? {
-              type: MovementOrders.MoveTo,
-              point: runtime.home,
-              speed: AGENT_CONFIG.patrolSpeed,
-              stopDistance: AGENT_CONFIG.patrolArriveRadius,
-              slowRadius: AGENT_CONFIG.followSlowRadius,
-            }
-          : { type: MovementOrders.Idle };
+      if (homeDistance > AGENT_CONFIG.patrolArriveRadius) {
+        moveHomeOrderRef.current.point = runtime.home;
+        runtime.decision.current.movement = moveHomeOrderRef.current;
+      } else {
+        runtime.decision.current.movement = idleOrderRef.current;
+      }
     }
 
     if (!combatActive) {
@@ -638,8 +676,8 @@ export function AIVehicle({
       hasLastKnownPositionRef.current = false;
       canObserveTargetRef.current = false;
       if (!scriptedMovement) {
-        runtime.decision.current.movement = { type: MovementOrders.Idle };
-        runtime.decision.current.weapon = { type: "hold" };
+        runtime.decision.current.movement = idleOrderRef.current;
+        runtime.decision.current.weapon = holdWeaponRef.current;
       }
     }
 
@@ -656,14 +694,14 @@ export function AIVehicle({
             nearestPos = enemy.position;
           }
         }
-        if (nearestPos) fleeThreats = [{ position: nearestPos }];
+        if (nearestPos) {
+          singleFleeThreat.current[0].position = nearestPos;
+          fleeThreats = singleFleeThreat.current;
+        }
       }
-      runtime.decision.current.movement = {
-        type: MovementOrders.Flee,
-        threats: fleeThreats,
-        speed: MOVEMENT_CONFIG.throttle.flee,
-      };
-      runtime.decision.current.weapon = { type: "hold" };
+      fleeOrderRef.current.threats = fleeThreats;
+      runtime.decision.current.movement = fleeOrderRef.current;
+      runtime.decision.current.weapon = holdWeaponRef.current;
     }
 
     let command = runtime.resolver.resolve(
@@ -700,9 +738,9 @@ export function AIVehicle({
     }
 
     updateVehicleMotion(motion.current, prevHeading, runtime.body, delta);
-  }, -1);
+  }, "aiSim");
 
-  useFrame((_, delta) => {
+  useGameFrame((_, delta) => {
     if (destroyed || controlled) {
       ProceduralAudio.stopVehicleLoop(unitId);
       return;
@@ -833,7 +871,7 @@ export function AIVehicle({
       encounter.remainingMissShots -= 1;
       encounter.shotsFired += 1;
     }
-  });
+  }, "weapons");
 
   if (controlled) return null;
 

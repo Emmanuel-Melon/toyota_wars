@@ -13,6 +13,11 @@ import { getObstacleXZRadius } from "./obstacle-utils";
 
 const ROAD_EDGE_MARGIN = 2;
 const BOUND_MARGIN = 2;
+const UP_AXIS = new THREE.Vector3(0, 1, 0);
+const GRASS_DUMMY = new THREE.Object3D();
+const GROUND_NORMAL = new THREE.Vector3();
+const TILT_QUAT = new THREE.Quaternion();
+const YAW_QUAT = new THREE.Quaternion();
 
 export type GrassPatchFieldHandle = {
   scatter: (centerX: number, centerZ: number) => void;
@@ -214,16 +219,16 @@ export const GrassPatchField = forwardRef<
     });
   }, [count, seed]);
 
-  useEffect(() => {
-    const mesh = meshRef.current;
-    if (!mesh) return;
-    instanceSeeds.forEach((item, index) => {
-      mesh.setColorAt(index, item.color);
-    });
-    if (mesh.instanceColor) {
-      mesh.instanceColor.needsUpdate = true;
-    }
-  }, [instanceSeeds]);
+  const parsedObstacles = useMemo(
+    () =>
+      obstacles
+        .map(getObstacleXZRadius)
+        .filter(
+          (obstacle): obstacle is NonNullable<typeof obstacle> =>
+            obstacle !== null,
+        ),
+    [obstacles],
+  );
 
   const snapStep = Math.max(20, areaSize * 0.25);
   const roadClearance = roadWidth / 2 + ROAD_EDGE_MARGIN;
@@ -233,33 +238,25 @@ export const GrassPatchField = forwardRef<
     if (!mesh) return;
     centerRef.current = { x: originX, z: originZ };
 
-    const dummy = new THREE.Object3D();
-    const zeroScale = new THREE.Vector3(0, 0, 0);
-    const up = new THREE.Vector3(0, 1, 0);
-    const groundNormal = new THREE.Vector3();
-    const tiltQuat = new THREE.Quaternion();
-    const yawQuat = new THREE.Quaternion();
-
-    const parsedObstacles = obstacles
-      .map(getObstacleXZRadius)
-      .filter(
-        (obstacle): obstacle is NonNullable<typeof obstacle> =>
-          obstacle !== null,
-      );
-
     const eps = 1.0;
+    let activeCount = 0;
 
     for (let i = 0; i < instanceSeeds.length; i++) {
       const item = instanceSeeds[i];
       const wx = originX + item.nx * areaSize;
       const wz = originZ + item.nz * areaSize;
 
-      const insideObstacle = parsedObstacles.some((obstacle) => {
+      let insideObstacle = false;
+      for (let j = 0; j < parsedObstacles.length; j += 1) {
+        const obstacle = parsedObstacles[j];
         const dx = wx - obstacle.x;
         const dz = wz - obstacle.z;
         const pad = obstacle.radius + 1.2;
-        return dx * dx + dz * dz < pad * pad;
-      });
+        if (dx * dx + dz * dz < pad * pad) {
+          insideObstacle = true;
+          break;
+        }
+      }
 
       const outsideBound =
         bound !== undefined &&
@@ -269,10 +266,6 @@ export const GrassPatchField = forwardRef<
         roads !== undefined && roads.distanceToRoad(wx, wz) < roadClearance;
 
       if (insideObstacle || outsideBound || nearRoad) {
-        dummy.position.set(wx, -999, wz);
-        dummy.scale.copy(zeroScale);
-        dummy.updateMatrix();
-        mesh.setMatrixAt(i, dummy.matrix);
         continue;
       }
 
@@ -282,29 +275,42 @@ export const GrassPatchField = forwardRef<
       const hR = terrain.getHeight(wx + eps, wz);
       const hD = terrain.getHeight(wx, wz - eps);
       const hU = terrain.getHeight(wx, wz + eps);
-      groundNormal.set(hL - hR, 2 * eps, hD - hU).normalize();
+      GROUND_NORMAL.set(hL - hR, 2 * eps, hD - hU).normalize();
 
-      if (groundNormal.y < 0.72) {
-        dummy.position.set(wx, -999, wz);
-        dummy.scale.copy(zeroScale);
-        dummy.updateMatrix();
-        mesh.setMatrixAt(i, dummy.matrix);
+      if (GROUND_NORMAL.y < 0.72) {
         continue;
       }
 
-      dummy.position.set(wx, wy - 0.02, wz);
+      GRASS_DUMMY.position.set(wx, wy - 0.02, wz);
 
-      tiltQuat.setFromUnitVectors(up, groundNormal);
-      yawQuat.setFromAxisAngle(up, item.yaw);
-      dummy.quaternion.copy(tiltQuat).multiply(yawQuat);
+      TILT_QUAT.setFromUnitVectors(UP_AXIS, GROUND_NORMAL);
+      YAW_QUAT.setFromAxisAngle(UP_AXIS, item.yaw);
+      GRASS_DUMMY.quaternion.copy(TILT_QUAT).multiply(YAW_QUAT);
 
-      dummy.scale.set(item.scaleXZ, item.scaleY, item.scaleXZ);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
+      GRASS_DUMMY.scale.set(item.scaleXZ, item.scaleY, item.scaleXZ);
+      GRASS_DUMMY.updateMatrix();
+      mesh.setMatrixAt(activeCount, GRASS_DUMMY.matrix);
+      mesh.setColorAt(activeCount, item.color);
+      activeCount += 1;
     }
 
+    mesh.count = activeCount;
     mesh.instanceMatrix.needsUpdate = true;
-    mesh.computeBoundingSphere();
+    if (mesh.instanceColor) {
+      mesh.instanceColor.needsUpdate = true;
+    }
+    const centerY = terrain.getHeight(originX, originZ) + 2;
+    const fieldRadius = areaSize * Math.SQRT1_2 + 2;
+    if (!mesh.boundingSphere) {
+      mesh.boundingSphere = new THREE.Sphere(
+        new THREE.Vector3(originX, centerY, originZ),
+        fieldRadius,
+      );
+    } else {
+      mesh.boundingSphere.center.set(originX, centerY, originZ);
+      mesh.boundingSphere.radius = fieldRadius;
+    }
+    mesh.frustumCulled = activeCount > 0;
   };
 
   useImperativeHandle(ref, () => ({
@@ -316,7 +322,7 @@ export const GrassPatchField = forwardRef<
     scatterAround(centerRef.current.x, centerRef.current.z);
   }, [
     terrain,
-    obstacles,
+    parsedObstacles,
     roads,
     roadClearance,
     bound,

@@ -2,7 +2,6 @@
 "use client";
 
 import { useCallback, useRef } from "react";
-import * as THREE from "three";
 import { useQuarksSystemPool } from "@/store/quarks/quarks-selectors";
 import { placeSystem } from "../fx-utils";
 import {
@@ -56,30 +55,34 @@ export function ProjectileExplosionFx({ paused }: EffectProps) {
     if (!spec) return;
 
     const index = cursor.current++ % POOL_SIZE;
+    const fireballSystem = fireballs[index];
+    const smokeSystem = smoke[index];
+    const sparkSystem = sparks[index];
     const layers = {
-      fireball: fireballs[index],
-      smoke: smoke[index],
-      sparks: sparks[index],
+      fireball: fireballSystem,
+      smoke: smokeSystem,
+      sparks: sparkSystem,
     };
 
     setExplosionScale(layers, spec.scale);
-    layers.fireball.duration = spec.fireDuration;
-    layers.sparks.duration = 1.5;
-    if (spec.smoke) layers.smoke.duration = spec.smoke.lifetime;
+    fireballSystem.duration = spec.fireDuration;
+    sparkSystem.duration = 1.5;
+    if (spec.smoke) smokeSystem.duration = spec.smoke.lifetime;
     materials.fireball.color.set(spec.color);
     materials.sparks.color.set(spec.color);
 
-    const activeSystems = spec.smoke
-      ? Object.values(layers)
-      : [layers.fireball, layers.sparks];
-    for (const system of activeSystems) {
-      placeSystem(system, event.position);
-      system.restart();
-    }
-
+    placeSystem(fireballSystem, event.position);
+    fireballSystem.restart();
+    placeSystem(sparkSystem, event.position);
+    sparkSystem.restart();
     if (spec.smoke) {
+      placeSystem(smokeSystem, event.position);
+      smokeSystem.restart();
+
+      const cloudPosition = event.position.clone();
+      cloudPosition.y += 0.6;
       addSmokeCloud({
-        position: event.position.clone().add(new THREE.Vector3(0, 0.6, 0)),
+        position: cloudPosition,
         radius: spec.smoke.radius,
         height: spec.smoke.height,
         remaining: spec.smoke.lifetime,
@@ -90,7 +93,9 @@ export function ProjectileExplosionFx({ paused }: EffectProps) {
 
   useFxEvent("clear", () => {
     clearSmokeClouds();
-    for (const system of [...fireballs, ...smoke, ...sparks]) system.stop();
+    for (const system of fireballs) system.stop();
+    for (const system of smoke) system.stop();
+    for (const system of sparks) system.stop();
   });
 
   useGameFrame((_, delta) => {

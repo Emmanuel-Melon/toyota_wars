@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { createGameEventBus } from "../events/game.events";
+import {
+  getMissionUnitPositions,
+  setMissionUnitPositions,
+} from "../helpers/mission-unit-positions";
 import type { MissionHost } from "../host/mission.host";
 import { makeMission } from "../test-fixtures/mission";
 import { MissionRunner } from "./mission.runner";
@@ -51,5 +55,39 @@ describe("MissionRunner", () => {
 
     expect(host.cleanup).toHaveBeenCalledTimes(2);
     expect(runner.getSnapshot().status).toBe("idle");
+  });
+
+  it("clears global mission positions on load and reset and throttles snapshot publication", () => {
+    const mission = makeMission();
+    const host: MissionHost = {
+      setupArena: vi.fn(),
+      spawnSquad: vi.fn(() => [{ unitId: "enemy-0", isLeader: false }]),
+      cleanup: vi.fn(),
+    };
+    const listener = vi.fn();
+    const runner = new MissionRunner(host);
+    const unsubscribe = runner.subscribe(listener);
+
+    setMissionUnitPositions(new Map([["stale", { x: 1, z: 2 }]]));
+    runner.load(mission);
+    expect(getMissionUnitPositions().size).toBe(0);
+
+    runner.start();
+    listener.mockClear();
+
+    // Sub-100ms updates within the same second should reduce without publishing
+    runner.update(0.016);
+    runner.update(0.016);
+    expect(listener).not.toHaveBeenCalled();
+
+    // Crossing the 10Hz snapshot interval publishes once
+    runner.update(0.08);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    setMissionUnitPositions(new Map([["enemy-0", { x: 5, z: 6 }]]));
+    runner.reset();
+    expect(getMissionUnitPositions().size).toBe(0);
+
+    unsubscribe();
   });
 });

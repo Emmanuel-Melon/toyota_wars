@@ -1,11 +1,10 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { useCombatHud } from "@/store/combat/combat-selectors";
+import { useCombatTelemetry } from "@/store/combat/combat-selectors";
 
 export function CombatTelemetry({ compact = false }: { compact?: boolean }) {
-  const { stats, livingAllies, livingEnemies } = useCombatHud();
-  const { enemiesDestroyed } = stats;
+  const { enemiesDestroyed, livingAllies, livingEnemies } = useCombatTelemetry();
 
   return (
     <div className="flex min-w-0 items-center">

@@ -28,6 +28,7 @@ import {
 import type { VehicleLoadout } from "../vehicles/vehicle.types";
 import type { Vec2 } from "@toyota/missions";
 import type { AgentIntentId } from "@toyota/agents";
+import { perfMetrics } from "@/feature/debug/perf-metrics";
 
 export interface SquadTickState {
   directive: SquadDirective;
@@ -62,6 +63,11 @@ export class SquadOrchestrator {
   private readonly retreatingUnits = new Set<string>();
   private previousAssignments: MemberAssignment[] = [];
   private previousTactic: string | undefined;
+  private readonly membersScratch: { id: string; position: THREE.Vector3 }[] = [];
+  private readonly targetsScratch: PotentialTarget[] = [];
+  private readonly telemetryScratch: SquadMemberTelemetry[] = [];
+  private readonly enemies2DScratch: Point2D[] = [];
+  private readonly referencePointScratch: Point2D = { x: 0, z: 0 };
 
   constructor(
     private readonly registry: UnitRegistry,
@@ -96,6 +102,8 @@ export class SquadOrchestrator {
       return;
     }
 
+    const profiled = perfMetrics.isEnabled();
+    const allocStart = profiled ? performance.now() : 0;
     const primaryTargetPos = this.allocate(
       aiUnits,
       enemyTargets,
@@ -104,6 +112,12 @@ export class SquadOrchestrator {
       targetPositions,
       targetIds,
     );
+    if (profiled) {
+      perfMetrics.recordPhase(
+        "squad.targetAllocation",
+        performance.now() - allocStart,
+      );
+    }
     const telemetry = this.buildTelemetry(aiUnits, healthMap, loadouts);
     const mesoResult = this.evaluateMeso(
       telemetry,
@@ -166,10 +180,20 @@ export class SquadOrchestrator {
     targetPositions: Map<string, THREE.Vector3>,
     targetIds: Map<string, string>,
   ): THREE.Vector3 | null {
-    const members = aiUnits.map((u) => ({ id: u.id, position: u.position }));
+    const members = this.membersScratch;
+    members.length = 0;
+    for (let i = 0; i < aiUnits.length; i += 1) {
+      const u = aiUnits[i];
+      members.push({ id: u.id, position: u.position });
+    }
+    const targetsCopy = this.targetsScratch;
+    targetsCopy.length = 0;
+    for (let i = 0; i < enemyTargets.length; i += 1) {
+      targetsCopy.push(enemyTargets[i]);
+    }
     const allocations = this.allocateTargets(
       members,
-      [...enemyTargets],
+      targetsCopy,
       healthMap,
       {
         priorityTargetId: state.priorityTargetId,
@@ -182,11 +206,17 @@ export class SquadOrchestrator {
     targetIds.clear();
 
     let primary: THREE.Vector3 | null = null;
-    for (const unit of aiUnits) {
+    for (let i = 0; i < aiUnits.length; i += 1) {
+      const unit = aiUnits[i];
       const targetId = allocations[unit.id];
-      const target = targetId
-        ? enemyTargets.find((c) => c.id === targetId)
-        : undefined;
+      if (!targetId) continue;
+      let target: PotentialTarget | undefined;
+      for (let j = 0; j < enemyTargets.length; j += 1) {
+        if (enemyTargets[j].id === targetId) {
+          target = enemyTargets[j];
+          break;
+        }
+      }
       if (target) {
         targetPositions.set(unit.id, target.position);
         targetIds.set(unit.id, target.id);
@@ -201,12 +231,15 @@ export class SquadOrchestrator {
     healthMap: HealthMap,
     loadouts: Readonly<Record<string, VehicleLoadout>>,
   ): SquadMemberTelemetry[] {
-    return aiUnits.map((unit) => {
+    const telemetry = this.telemetryScratch;
+    telemetry.length = 0;
+    for (let i = 0; i < aiUnits.length; i += 1) {
+      const unit = aiUnits[i];
       const raw = healthMap[unit.id] ?? COMBAT_CONFIG.MAX_HEALTH;
       const loadout = loadouts[unit.id] ?? DEFAULT_VEHICLE_LOADOUT;
       const weapon = WEAPONS[loadout.weapon];
       const platform = VEHICLE_PLATFORMS[loadout.platform];
-      return {
+      telemetry.push({
         id: unit.id,
         health: Math.max(0, raw / COMBAT_CONFIG.MAX_HEALTH),
         vehicle: platform,
@@ -216,8 +249,9 @@ export class SquadOrchestrator {
         canManeuver: loadout.weapon !== "type63",
         fireRange: weapon.engagementRange,
         maneuverAptitude: Math.min(1, (platform.mobility ?? 0.5) + 0.2),
-      };
-    });
+      });
+    }
+    return telemetry;
   }
 
   public getLastSplitAssignments(): MemberAssignment[] {
@@ -248,14 +282,21 @@ export class SquadOrchestrator {
       if (nearby) localEnemiesCount += 1;
     }
 
-    const enemies =
-      state?.splitAllowed && enemyTargets.length > 0
-        ? enemyTargets.map((t) => ({ x: t.position.x, y: t.position.z }))
-        : undefined;
-    const referencePoint =
-      state?.splitAllowed && state.referencePoint
-        ? { x: state.referencePoint.x, y: state.referencePoint.z }
-        : undefined;
+    let enemies: Point2D[] | undefined;
+    if (state?.splitAllowed && enemyTargets.length > 0) {
+      enemies = this.enemies2DScratch;
+      enemies.length = 0;
+      for (let i = 0; i < enemyTargets.length; i += 1) {
+        const pos = enemyTargets[i].position;
+        enemies.push({ x: pos.x, y: pos.z });
+      }
+    }
+    let referencePoint: Point2D | undefined;
+    if (state?.splitAllowed && state.referencePoint) {
+      this.referencePointScratch.x = state.referencePoint.x;
+      this.referencePointScratch.y = state.referencePoint.z;
+      referencePoint = this.referencePointScratch;
+    }
     return this.mesoEvaluator.evaluateTacticalAdaptation({
       fireteamId: `${this.team}-main-fireteam`,
       macroDirective: directive,

@@ -27,6 +27,7 @@ type FocusSource = { readonly position: WorldPoint };
 
 const SHADOW_MAP_SIZE = 1024;
 const SHADOW_RADIUS = 80;
+const SHADOW_LIGHT_DISTANCE = 110;
 const SHADOW_TEXEL = (SHADOW_RADIUS * 2) / SHADOW_MAP_SIZE;
 
 function snapShadow(value: number): number {
@@ -59,6 +60,12 @@ export function PlainsEnvironment() {
   const focusPointRef = useRef(focusPoint);
   const lightRef = useRef<DirectionalLight | null>(null);
   const lightTarget = useMemo(() => new Object3D(), []);
+  const lightOffset = useMemo<[number, number, number]>(() => {
+    const [lx, ly, lz] = preset.lightPosition;
+    const len = Math.hypot(lx, ly, lz) || 1;
+    const scale = SHADOW_LIGHT_DISTANCE / len;
+    return [lx * scale, ly * scale, lz * scale];
+  }, [preset.lightPosition]);
   const visibleRadius = Math.max(
     400,
     arena.chunks.size * (arena.chunks.renderRadius + 0.5),
@@ -100,9 +107,9 @@ export function PlainsEnvironment() {
     lightTarget.position.set(x, 0, z);
     lightTarget.updateMatrixWorld();
     light.position.set(
-      x + preset.lightPosition[0],
-      preset.lightPosition[1],
-      z + preset.lightPosition[2],
+      x + lightOffset[0],
+      lightOffset[1],
+      z + lightOffset[2],
     );
   }, "presentation");
 
@@ -118,7 +125,7 @@ export function PlainsEnvironment() {
       <directionalLight
         ref={lightRef}
         castShadow
-        position={preset.lightPosition}
+        position={lightOffset}
         intensity={preset.lightIntensity}
         color={preset.lightColor}
         target={lightTarget}

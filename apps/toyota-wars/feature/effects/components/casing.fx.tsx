@@ -121,15 +121,13 @@ export function CasingFx({ paused }: EffectProps) {
     const width = casing.radius * 2 * 2.5;
     const length = casing.length * 2.5;
     system.duration = Math.max(0.5, fallTime + 0.5);
-    system.startLife = new IntervalValue(
-      Math.max(0.6, fallTime + 0.2),
-      Math.max(0.8, fallTime + 0.5),
-    );
-    system.startSize = new Vector3Function(
-      new ConstantValue(width),
-      new ConstantValue(length),
-      new ConstantValue(width),
-    );
+    const lifeGen = system.startLife as IntervalValue;
+    lifeGen.a = Math.max(0.6, fallTime + 0.2);
+    lifeGen.b = Math.max(0.8, fallTime + 0.5);
+    const sizeGen = system.startSize as Vector3Function;
+    (sizeGen.x as ConstantValue).value = width;
+    (sizeGen.y as ConstantValue).value = length;
+    (sizeGen.z as ConstantValue).value = width;
     setStartColor(system, casing.color);
     placeSystem(system, POSITION, EJECT);
     system.restart();
@@ -147,20 +145,22 @@ export function CasingFx({ paused }: EffectProps) {
   });
 
   useGameFrame(() => {
-    if (paused || landings.current.length === 0) return;
+    const list = landings.current;
+    if (paused || list.length === 0) return;
     const now = performance.now() / 1000;
-    const pending = landings.current;
-    landings.current = [];
-    for (const landing of pending) {
+    let writeIndex = 0;
+    for (let i = 0; i < list.length; i += 1) {
+      const landing = list[i];
       if (landing.at <= now) {
         fx.emit("casingLand", {
           position: landing.position,
           weapon: landing.weapon,
         });
       } else {
-        landings.current.push(landing);
+        list[writeIndex++] = landing;
       }
     }
+    list.length = writeIndex;
   }, "projectiles");
 
   return null;

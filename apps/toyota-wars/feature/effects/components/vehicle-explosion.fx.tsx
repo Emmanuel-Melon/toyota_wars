@@ -46,22 +46,27 @@ export function VehicleExplosionFx() {
 
   useFxEvent("vehicleDestroyed", (event) => {
     const index = cursor.current++ % POOL_SIZE;
-    const layers = {
-      fireball: fireballs[index],
-      smoke: smoke[index],
-      sparks: sparks[index],
-    };
-    setExplosionScale(layers, 1);
+    const fireballSystem = fireballs[index];
+    const smokeSystem = smoke[index];
+    const sparkSystem = sparks[index];
+    setExplosionScale(
+      { fireball: fireballSystem, smoke: smokeSystem, sparks: sparkSystem },
+      1,
+    );
     POSITION.copy(event.position);
     POSITION.y += 0.7;
-    for (const system of Object.values(layers)) {
-      placeSystem(system, POSITION);
-      system.restart();
-    }
+    placeSystem(fireballSystem, POSITION);
+    fireballSystem.restart();
+    placeSystem(smokeSystem, POSITION);
+    smokeSystem.restart();
+    placeSystem(sparkSystem, POSITION);
+    sparkSystem.restart();
   });
 
   useFxEvent("clear", () => {
-    for (const system of [...fireballs, ...smoke, ...sparks]) system.stop();
+    for (const system of fireballs) system.stop();
+    for (const system of smoke) system.stop();
+    for (const system of sparks) system.stop();
   });
 
   return null;

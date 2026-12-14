@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useRef } from "react";
+import * as THREE from "three";
 import {
   ConstantColor,
   ConstantValue,
@@ -17,6 +18,7 @@ import { fadeOverLife, placeSystem, setStartColor } from "../fx-utils";
 import { useQuarksSystemPool } from "@/store/quarks/quarks-selectors";
 
 const POOL_SIZE = 24;
+const NEGATED_DIRECTION = new THREE.Vector3();
 
 export function ImpactFx() {
   const cursor = useRef(0);
@@ -60,7 +62,8 @@ export function ImpactFx() {
           : "#ffcc66";
     const system = systems[cursor.current++ % systems.length];
     setStartColor(system, color);
-    placeSystem(system, event.point, event.direction.clone().negate());
+    NEGATED_DIRECTION.copy(event.direction).negate();
+    placeSystem(system, event.point, NEGATED_DIRECTION);
     system.restart();
   });
 

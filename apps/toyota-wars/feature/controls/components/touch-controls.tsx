@@ -11,9 +11,9 @@ import {
   usePlayerAim,
   usePlayerFrameRefs,
   usePlayerGates,
-  usePlayerWeaponStatus,
+  usePlayerReloading,
 } from "@/store/player/player-selectors";
-import { useCombatHud } from "@/store/combat/combat-selectors";
+import { useCombatAmmo } from "@/store/combat/combat-selectors";
 import type { GameState } from "@/feature/game/game.types";
 import { useTutorialDriveGate } from "@/store/tutorial/tutorial-gates-selectors";
 import { TUTORIAL_STEP_COUNT } from "@/feature/game/tutorial/tutorial-steps";
@@ -28,8 +28,8 @@ export function TouchControls({ game }: { game: GameState }) {
   const { aimMode } = usePlayerAim();
   const { playerControlsLocked } = usePlayerGates();
   const { startReload } = usePlayerActions();
-  const { reloading } = usePlayerWeaponStatus();
-  const { currentAmmo, maxAmmo, reserveAmmo } = useCombatHud();
+  const reloading = usePlayerReloading();
+  const { currentAmmo, maxAmmo, reserveAmmo } = useCombatAmmo();
   const { forwardOnly, reportForward } = useTutorialDriveGate();
 
   const driveRef = useRef<HTMLDivElement>(null);

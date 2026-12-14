@@ -24,6 +24,35 @@ export function useCombatHud() {
   );
 }
 
+export function useCombatTelemetry() {
+  return useCombatStore(
+    useShallow((s) => ({
+      enemiesDestroyed: s.stats.enemiesDestroyed,
+      livingAllies: s.livingAllies,
+      livingEnemies: s.livingEnemies,
+    })),
+  );
+}
+
+export function useCombatAmmo() {
+  return useCombatStore(
+    useShallow((s) => ({
+      currentAmmo: s.stats.currentAmmo,
+      reserveAmmo: s.stats.reserveAmmo,
+      maxAmmo: s.maxAmmo,
+    })),
+  );
+}
+
+export function useCombatBarkState() {
+  return useCombatStore(
+    useShallow((s) => ({
+      reserveAmmo: s.stats.reserveAmmo,
+      winner: s.winner,
+    })),
+  );
+}
+
 export function useSquadOrders() {
   return useCombatStore(
     useShallow((s) => ({

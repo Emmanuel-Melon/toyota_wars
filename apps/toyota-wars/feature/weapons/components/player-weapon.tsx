@@ -17,6 +17,7 @@ import {
   readMuzzleTransform,
   Weapon,
   WeaponBloomSystem,
+  type EnemyTarget,
 } from "@toyota/combat";
 import { AGENT_CONFIG } from "@/lib/agents/agent-runtime.config";
 import { useArenaRuntime } from "@/store/arena/arena-selectors";
@@ -99,6 +100,8 @@ export function PlayerWeapon() {
   const shotOrigin = useRef(new THREE.Vector3());
   const muzzlePosition = useRef(new THREE.Vector3());
   const muzzleDirection = useRef(new THREE.Vector3());
+  const enemyProbe = useRef(new THREE.Vector3());
+  const visibleEnemiesRef = useRef<EnemyTarget[]>([]);
   const lastKillCount = useRef(enemiesDestroyed);
   const nextBarrelRef = useRef(0);
 
@@ -414,16 +417,18 @@ export function PlayerWeapon() {
     const visibleAiTarget =
       aiTargetPosition && canSeePoint(aiTargetPosition) ? aiTargetPosition : null;
 
-    const visibleEnemies =
-      aimMode === "auto"
-        ? enemies.filter((enemy) =>
-            canSeePoint({
-              x: enemy.position[0],
-              y: enemy.position[1],
-              z: enemy.position[2],
-            } as THREE.Vector3),
-          )
-        : [];
+    const visibleEnemies = visibleEnemiesRef.current;
+    visibleEnemies.length = 0;
+    if (aimMode === "auto") {
+      const probe = enemyProbe.current;
+      for (let i = 0; i < enemies.length; i += 1) {
+        const enemy = enemies[i];
+        probe.set(enemy.position[0], enemy.position[1], enemy.position[2]);
+        if (canSeePoint(probe)) {
+          visibleEnemies.push(enemy);
+        }
+      }
+    }
 
     playerAimController.current.updateTarget(
       camera,

@@ -15,9 +15,11 @@ import {
   type MissionSnapshot,
 } from "../direction/mission.snapshot";
 import { directivesEqual } from "../direction/squad.director";
+import { clearMissionUnitPositions } from "../helpers/mission-unit-positions";
 
 export interface MissionRunnerOptions {
   playerUnitId?: string;
+  onProfile?: (phase: string, durationMs: number) => void;
 }
 
 const SNAPSHOT_INTERVAL = 0.1;
@@ -110,19 +112,15 @@ export class MissionRunner {
   evaluateNow() {
     if (!this.mission || !this.run || this.run.status !== "active") return;
     this.syncPositions();
-    const { effects, changed } = reduce(this.run, this.mission, {
+    const { effects, changed } = this.reduceWithProfile({
       type: "tick",
       dt: 0,
     });
     const performed = this.perform(effects);
-    const nextSnapshot = buildSnapshot(this.mission, this.run);
-    const directivesChanged = !directivesEqual(
-      this.snapshot.directives,
-      nextSnapshot.directives,
-    );
-    if (changed || performed || directivesChanged || nextSnapshot.status !== "active") {
+    if (changed || performed || this.run.status !== "active") {
+      this.snapshotAccumulator = 0;
       this.run.lastSecond = Math.floor(this.run.elapsed);
-      this.publish(nextSnapshot);
+      this.publish(this.buildProfiledSnapshot());
     }
   }
 
@@ -139,6 +137,7 @@ export class MissionRunner {
   }
 
   load(mission: Mission) {
+    clearMissionUnitPositions();
     this.host.cleanup?.();
     this.mission = mission;
     this.run = createRun(mission, this.options.playerUnitId);
@@ -162,40 +161,29 @@ export class MissionRunner {
     if (!this.mission || !this.run || this.run.status !== "active") return;
     this.syncPositions();
 
-    const { effects, changed } = reduce(this.run, this.mission, {
+    const { effects, changed } = this.reduceWithProfile({
       type: "tick",
       dt,
     });
     const performed = this.perform(effects);
 
-    const nextSnapshot = buildSnapshot(this.mission, this.run);
-    const directivesChanged = !directivesEqual(
-      this.snapshot.directives,
-      nextSnapshot.directives,
-    );
     const second = Math.floor(this.run.elapsed);
-    const shouldPublish =
+    this.snapshotAccumulator += dt;
+    const urgent =
       changed ||
       performed ||
-      directivesChanged ||
       second !== this.run.lastSecond ||
-      nextSnapshot.status !== "active";
+      this.run.status !== "active";
 
-    if (shouldPublish) {
-      this.snapshotAccumulator = 0;
-      this.run.lastSecond = second;
-      this.publish(nextSnapshot);
-      return;
-    }
+    if (!urgent && this.snapshotAccumulator < SNAPSHOT_INTERVAL) return;
 
-    this.snapshotAccumulator += dt;
-    if (this.snapshotAccumulator < SNAPSHOT_INTERVAL) return;
     this.snapshotAccumulator = 0;
     this.run.lastSecond = second;
-    this.publish(nextSnapshot);
+    this.publish(this.buildProfiledSnapshot());
   }
 
   reset() {
+    clearMissionUnitPositions();
     this.host.cleanup?.();
     this.mission = null;
     this.run = null;
@@ -247,8 +235,26 @@ export class MissionRunner {
     return performed;
   }
 
+  private reduceWithProfile(event: MissionEvent) {
+    const onProfile = this.options.onProfile;
+    if (!onProfile) return reduce(this.run!, this.mission!, event);
+    const start = performance.now();
+    const result = reduce(this.run!, this.mission!, event);
+    onProfile("mission.reduce", performance.now() - start);
+    return result;
+  }
+
+  private buildProfiledSnapshot(): MissionSnapshot {
+    const onProfile = this.options.onProfile;
+    if (!onProfile) return buildSnapshot(this.mission, this.run);
+    const start = performance.now();
+    const snapshot = buildSnapshot(this.mission, this.run, onProfile);
+    onProfile("mission.buildSnapshot", performance.now() - start);
+    return snapshot;
+  }
+
   private emit() {
-    this.publish(buildSnapshot(this.mission, this.run));
+    this.publish(this.buildProfiledSnapshot());
   }
 
   private publish(snapshot: MissionSnapshot) {

@@ -28,6 +28,7 @@ import type { RosterSquadSpawn } from "@/lib/squad/squad.roster";
 import type { VehicleModelId } from "@/lib/vehicles/vehicle.types";
 import { SKIRMISH_SQUADS } from "@/feature/vehciles/spawns";
 import { useArenaActions } from "@/store/arena/arena-selectors";
+import { perfMetrics } from "@/feature/debug/perf-metrics";
 import { useCombatRoster } from "@/store/combat/combat-selectors";
 import { useCombatStore } from "@/store/combat/combat-store-provider";
 import { MissionStoreProvider } from "@/store/missions/mission-store-provider";
@@ -138,7 +139,15 @@ export function MissionSessionProvider({ children }: { children: ReactNode }) {
   );
 
   const [runner] = useState(
-    () => new MissionRunner(host, { playerUnitId: COMBAT_CONFIG.PLAYER_ID }),
+    () =>
+      new MissionRunner(host, {
+        playerUnitId: COMBAT_CONFIG.PLAYER_ID,
+        onProfile: (phase, durationMs) => {
+          if (perfMetrics.isEnabled()) {
+            perfMetrics.recordPhase(phase, durationMs);
+          }
+        },
+      }),
   );
 
   useEffect(() => runner.attach(events), [runner, events]);

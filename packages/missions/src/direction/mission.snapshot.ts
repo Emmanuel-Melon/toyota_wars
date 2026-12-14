@@ -125,9 +125,14 @@ function buildZoneSnapshots(
 export function buildSnapshot(
   mission: Mission | null,
   run: MissionRun | null,
+  onProfile?: (phase: string, durationMs: number) => void,
 ): MissionSnapshot {
   if (!mission || !run) return createEmptySnapshot();
+  const directivesStart = onProfile ? performance.now() : 0;
   const directives = deriveSquadDirectives(buildMissionStateView(mission, run));
+  if (onProfile) {
+    onProfile("mission.directives", performance.now() - directivesStart);
+  }
   return {
     status: run.status,
     mission,

@@ -1,5 +1,5 @@
 // feature/terrain/hooks/use-wheel-emitters.ts
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { Environment, Vehicle } from "@toyota/models";
 
 export type VehicleBodyLike = {
@@ -13,6 +13,17 @@ export type VehicleWheelEmitter = Environment.WheelEmitter & {
   readonly wheelId: string;
 };
 
+type MutableWheelEmitter = {
+  vehicleId: string;
+  wheelId: string;
+  x: number;
+  z: number;
+  speed: number;
+  dirX: number;
+  dirZ: number;
+  strength: number;
+};
+
 const { trackHalfWidth, axles } = Vehicle.WHEEL_VISUAL;
 
 const WHEELS = [
@@ -24,19 +35,23 @@ const WHEELS = [
 
 export const WHEEL_IDS = WHEELS.map((w) => w.id);
 
-export function createWheelEmitters(
+export function fillWheelEmitters(
   body: VehicleBodyLike,
   isOffRoad: (x: number, z: number) => boolean,
+  out: VehicleWheelEmitter[],
+  pool: MutableWheelEmitter[],
   vehicleId = "player",
 ): VehicleWheelEmitter[] {
   const speed = body.speed;
+  const absSpeed = Math.abs(speed);
   const strength =
-    Math.abs(speed) < 1.5
+    absSpeed < 1.5
       ? 0
       : isOffRoad(body.position.x, body.position.z)
         ? 1
         : 0.12;
-  if (strength === 0) return [];
+  out.length = 0;
+  if (strength === 0) return out;
 
   const dir = Math.sign(speed) || 1;
   const sin = Math.sin(body.heading);
@@ -44,24 +59,52 @@ export function createWheelEmitters(
   const dirX = sin * dir;
   const dirZ = cos * dir;
 
-  return WHEELS.map((wheel) => ({
-    vehicleId,
-    wheelId: wheel.id,
-    x: body.position.x + wheel.x * cos + wheel.z * sin,
-    z: body.position.z - wheel.x * sin + wheel.z * cos,
-    speed: Math.abs(speed),
-    dirX,
-    dirZ,
-    strength,
-  }));
+  for (let i = 0; i < WHEELS.length; i += 1) {
+    const wheel = WHEELS[i];
+    let entry = pool[i];
+    if (!entry) {
+      entry = {
+        vehicleId,
+        wheelId: wheel.id,
+        x: 0,
+        z: 0,
+        speed: 0,
+        dirX: 0,
+        dirZ: 0,
+        strength: 0,
+      };
+      pool[i] = entry;
+    }
+    entry.vehicleId = vehicleId;
+    entry.wheelId = wheel.id;
+    entry.x = body.position.x + wheel.x * cos + wheel.z * sin;
+    entry.z = body.position.z - wheel.x * sin + wheel.z * cos;
+    entry.speed = absSpeed;
+    entry.dirX = dirX;
+    entry.dirZ = dirZ;
+    entry.strength = strength;
+    out.push(entry);
+  }
+  return out;
+}
+
+export function createWheelEmitters(
+  body: VehicleBodyLike,
+  isOffRoad: (x: number, z: number) => boolean,
+  vehicleId = "player",
+): VehicleWheelEmitter[] {
+  return fillWheelEmitters(body, isOffRoad, [], [], vehicleId);
 }
 
 export function useWheelEmitters(
   body: VehicleBodyLike,
   isOffRoad: (x: number, z: number) => boolean,
 ) {
+  const outRef = useRef<VehicleWheelEmitter[]>([]);
+  const poolRef = useRef<MutableWheelEmitter[]>([]);
   return useCallback(
-    (): VehicleWheelEmitter[] => createWheelEmitters(body, isOffRoad),
+    (): VehicleWheelEmitter[] =>
+      fillWheelEmitters(body, isOffRoad, outRef.current, poolRef.current),
     [body, isOffRoad],
   );
 }

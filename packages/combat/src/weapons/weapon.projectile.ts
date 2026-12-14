@@ -72,6 +72,14 @@ const whizzToListener = new THREE.Vector3();
 const whizzClosest = new THREE.Vector3();
 const impactDirection = new THREE.Vector3();
 const PROXIMITY_CENTER_OFFSET: readonly [number, number, number] = [0, 0.65, 0];
+const nearestPartResult: { part: VehiclePart; distance: number } = {
+  part: "body",
+  distance: Infinity,
+};
+const damagedTargets = new Map<
+  string,
+  { part: VehiclePart; damage: number }
+>();
 
 function healthOf(context: ProjectileStepContext, id: string): number {
   return context.getHealth(id);
@@ -106,7 +114,9 @@ function nearestPart(
       bestPart = part.part;
     }
   }
-  return { part: bestPart, distance: bestDistance };
+  nearestPartResult.part = bestPart;
+  nearestPartResult.distance = bestDistance;
+  return nearestPartResult;
 }
 
 function segmentPoint(
@@ -203,7 +213,7 @@ function applyExplosionDamage(
   directPart: VehiclePart,
 ): void {
   const baseDamage = explosion.damage * projectile.damageScale;
-  const damaged = new Map<string, { part: VehiclePart; damage: number }>();
+  damagedTargets.clear();
 
   for (const target of context.targets) {
     if (!explosion.friendlyFire && target.team === projectile.team) continue;
@@ -223,19 +233,26 @@ function applyExplosionDamage(
         ? baseDamage
         : baseDamage * falloff;
 
-    damaged.set(target.id, {
-      part: target.id === directId ? directPart : nearest.part,
-      damage,
-    });
+    const existing = damagedTargets.get(target.id);
+    if (existing) {
+      existing.part = target.id === directId ? directPart : nearest.part;
+      existing.damage = damage;
+    } else {
+      damagedTargets.set(target.id, {
+        part: target.id === directId ? directPart : nearest.part,
+        damage,
+      });
+    }
   }
 
-  for (const [id, hit] of damaged) {
+  for (const [id, hit] of damagedTargets) {
     markCombatActivity();
     if (healthOf(context, id) - hit.damage <= 0) {
       context.onKill(projectile.team, id);
     }
     context.onHit(id, hit.part, hit.damage, projectile.source);
   }
+  damagedTargets.clear();
 }
 
 export const DEFAULT_PROJECTILE_POOL_SIZE = 200;
@@ -261,7 +278,13 @@ export function spawnProjectile(
   request: FireRequest,
 ): ProjectileSlot | null {
   const config = WEAPONS[request.weapon];
-  const slot = pool.find((projectile) => !projectile.active);
+  let slot: ProjectileSlot | null = null;
+  for (let i = 0; i < pool.length; i += 1) {
+    if (!pool[i].active) {
+      slot = pool[i];
+      break;
+    }
+  }
   if (!slot) return null;
 
   const spread = request.spread ?? config.spread;

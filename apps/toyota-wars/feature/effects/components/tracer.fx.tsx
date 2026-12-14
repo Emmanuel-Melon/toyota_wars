@@ -77,12 +77,12 @@ export function TracerFx({ projectiles, paused }: EffectProps) {
     const speed = 4;
     system.stop();
     system.duration = Math.max(0.12, tracer.burnTime);
-    system.startSize = new IntervalValue(tracer.width, tracer.width);
-    system.rendererEmitterSettings = {
-      speedFactor,
-      lengthFactor:
-        (tracer.length / Math.max(tracer.width, 0.02)) * speed * speedFactor,
-    };
+    const sizeGen = system.startSize as IntervalValue;
+    sizeGen.a = tracer.width;
+    sizeGen.b = tracer.width;
+    system.rendererEmitterSettings.speedFactor = speedFactor;
+    system.rendererEmitterSettings.lengthFactor =
+      (tracer.length / Math.max(tracer.width, 0.02)) * speed * speedFactor;
     setStartColor(
       system,
       tracer.color ?? (event.team === "ally" ? ALLY_TRACER : ENEMY_TRACER),

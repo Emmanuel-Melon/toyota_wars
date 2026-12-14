@@ -9,7 +9,7 @@ import { PerfScope } from "@/feature/debug/components/perf-scope";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
 import { useGameFrame } from "@/render-loop";
 import {
-  createWheelEmitters,
+  fillWheelEmitters,
   type VehicleWheelEmitter,
 } from "../hooks/use-wheel-emitters";
 
@@ -32,6 +32,19 @@ export function VehicleTrackDecals() {
   const history = useMemo(() => new Map<string, HistoryEntry>(), []);
   const seen = useMemo(() => new Set<string>(), []);
   const segments = useMemo<Environment.VehicleTrackSegment[]>(() => [], []);
+  const emittersScratch = useMemo<VehicleWheelEmitter[]>(() => [], []);
+  const emitterPoolScratch = useMemo<
+    Array<{
+      vehicleId: string;
+      wheelId: string;
+      x: number;
+      z: number;
+      speed: number;
+      dirX: number;
+      dirZ: number;
+      strength: number;
+    }>
+  >(() => [], []);
 
   useEffect(() => () => decals.dispose(), [decals]);
 
@@ -55,7 +68,13 @@ export function VehicleTrackDecals() {
         continue;
       }
 
-      const emitters = createWheelEmitters(unit.body, isOffRoad, unit.id);
+      const emitters = fillWheelEmitters(
+        unit.body,
+        isOffRoad,
+        emittersScratch,
+        emitterPoolScratch,
+        unit.id,
+      );
       for (const emitter of emitters) {
         pushSegment(emitter, now, history, seen, segments, arena.terrain);
       }

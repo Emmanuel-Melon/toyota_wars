@@ -1,10 +1,9 @@
 // apps/toyota-wars/feature/terrain/components/grass-patches.tsx
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { Environment } from "@toyota/models";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
-import { useGameFrame } from "@/render-loop";
 import type { ArenaObstacle } from "@/lib/map/arena";
 import type { RoadNetwork } from "@/lib/map/map.network";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
@@ -41,41 +40,6 @@ export function GrassPatches({
     perfMetrics.recordEvent("map.grassScatter");
     fieldRef.current?.scatter(x, z);
   });
-  const cellRef = useRef({
-    cx: Math.round(playerBody.position.x / snapStep),
-    cz: Math.round(playerBody.position.z / snapStep),
-    step: snapStep,
-  });
-
-  useEffect(() => {
-    const cx = Math.round(playerBody.position.x / snapStep);
-    const cz = Math.round(playerBody.position.z / snapStep);
-    if (
-      cellRef.current.cx === cx &&
-      cellRef.current.cz === cz &&
-      cellRef.current.step === snapStep
-    ) {
-      return;
-    }
-    cellRef.current = { cx, cz, step: snapStep };
-    perfMetrics.recordEvent("map.grassScatter");
-    fieldRef.current?.scatter(cx * snapStep, cz * snapStep);
-  }, [playerBody, snapStep]);
-
-  useGameFrame(() => {
-    const cx = Math.round(playerBody.position.x / snapStep);
-    const cz = Math.round(playerBody.position.z / snapStep);
-    if (
-      cellRef.current.cx === cx &&
-      cellRef.current.cz === cz &&
-      cellRef.current.step === snapStep
-    ) {
-      return;
-    }
-    cellRef.current = { cx, cz, step: snapStep };
-    perfMetrics.recordEvent("map.grassScatter");
-    fieldRef.current?.scatter(cx * snapStep, cz * snapStep);
-  }, "presentation");
 
   return (
     <Environment.GrassPatchField

@@ -14,6 +14,12 @@ Use `?perf=1` to unlock the debug overlay. The overlay reports frame time, JS ph
 - Road chunk geometries are rebuilt per snapped view in the manager and disposed on change; crossroads signposts use instanced parts.
 - Render-loop phase callbacks use cached per-phase snapshot arrays; projectile stepping reuses a stable context and hoisted proximity offset.
 - `render.tsx` keeps `shadows="percentage"`; do not switch to boolean or `"soft"`.
+- `MissionRunner.update()` and `evaluateNow()` defer `buildSnapshot()` until urgent state/effect changes or the 10 Hz snapshot interval, `MissionPositionBridge` no longer double-evaluates, and `load()`/`reset()` clear global mission positions.
+- `FxAudio`, `PlayerPresenter`, and `AIVehicle` sim/weapon loops register with `useGameFrame` named phases (`camera`, `presentation`, `aiSim`, `weapons`); remaining `useFrame` hooks are per-entity visual effects, `WheelDust` (`@toyota/models`), and `RendererStatsProbe`.
+- Hot-loop allocations removed across AI decision mapping, squad perception/target allocation/orchestration, player target filtering, `PositionTracker`, wheel emitters, projectile explosion damage, FX particle pools, and instanced grass scattering (with packed active instances and tight bounding sphere culling).
+- Player HUD weapon status updates (`heat`, `reloadRemaining`) are quantized/throttled in `player-store.ts`, `ObjectiveNavReadout` is throttled to 10 Hz on text changes, and HUD/radio consumers use narrow selectors.
+- `PlainsEnvironment` normalizes directional light offset distance (`110` units) across `dawn`/`day`/`dusk`/`night` presets so the `80`-unit shadow frustum stays within `[near=1, far=220]`.
+- Sub-phase `?perf=1` instrumentation added for `mission.reduce`, `mission.buildSnapshot`, `mission.directives`, `squad.perception`, `squad.situational`, and `squad.targetAllocation`.
 
 ## Measured
 
@@ -25,44 +31,44 @@ Use `?perf=1` to unlock the debug overlay. The overlay reports frame time, JS ph
 - [x] Prefer instancing for repeated static props where simple: rocks and crossroads signposts.
 - [x] Share marker/bar geometries and use mesh scale for variable sizes.
 - [x] Keep `castShadow`/`receiveShadow` only where the silhouette or grounding matters; canopy shadow casting removed.
-- [ ] Keep frustum-culled pools for short-lived effects; avoid one React mesh per particle.
+- [x] Keep frustum-culled pools for short-lived effects; avoid one React mesh per particle.
 - [ ] Audit new `map`, `filter`, `flatMap`, and object literals in render loops before shipping.
 - [ ] Vehicle mesh merging remains deferred: body/turret/accessory hierarchies are behavior-bearing and should be profiled before any merge.
 
 ## Shadows
 
-- [ ] Keep the light target tied to the active camera/player focus.
-- [ ] Snap the light target to shadow texels to reduce shimmer.
-- [ ] Keep the shadow camera bounds just large enough for the active play area.
+- [x] Keep the light target tied to the active camera/player focus.
+- [x] Snap the light target to shadow texels to reduce shimmer.
+- [x] Keep the shadow camera bounds just large enough for the active play area.
 - [ ] Raise map size only after measuring fill cost; larger maps increase shadow-pass cost.
 - [ ] Re-check bias/normal bias after geometry or terrain changes to avoid acne and peter-panning.
 - [ ] Re-run dawn/day/dusk/night presets; all use the same follow behavior.
 
 ## Allocations and frame phases
 
-- [ ] Register Canvas work with `useGameFrame` and a named phase; keep per-entity visual `useFrame` hooks local.
+- [x] Register Canvas work with `useGameFrame` and a named phase; keep per-entity visual `useFrame` hooks local.
 - [x] Hoist reusable `Vector3`, `Quaternion`, `Matrix4`, `Color`, arrays, and maps to module scope or refs where found in hot paths.
 - [x] Use partial buffer update ranges for active dust particles.
-- [ ] Do not mutate shared scratch values that are retained by events or stores.
-- [ ] Keep owned vector copies for rare Fx events such as shots and impacts.
-- [ ] Avoid `map`, `filter`, `find`, `flatMap`, `clone`, and fresh object literals inside hot frame callbacks.
-- [ ] Batch or throttle subscriptions that only feed HUD text.
+- [x] Do not mutate shared scratch values that are retained by events or stores.
+- [x] Keep owned vector copies for rare Fx events such as shots and impacts.
+- [x] Avoid `map`, `filter`, `find`, `flatMap`, `clone`, and fresh object literals inside hot frame callbacks.
+- [x] Batch or throttle subscriptions that only feed HUD text.
 - [ ] Compare phase p95 and spike counts before/after each change.
 
 ## Missions and AI
 
-- [ ] Keep `reduce()` on every tick; throttle only snapshot publication.
-- [ ] Reuse unit-position maps and `Vec2` objects in the mission position bridge.
-- [ ] Clear or replace global mission positions on reset/load.
-- [ ] Profile `buildSnapshot()`, squad situational evaluation, target allocation, and directive derivation separately.
-- [ ] Preserve immutable snapshot semantics even when source maps are reused.
+- [x] Keep `reduce()` on every tick; throttle only snapshot publication.
+- [x] Reuse unit-position maps and `Vec2` objects in the mission position bridge.
+- [x] Clear or replace global mission positions on reset/load.
+- [x] Profile `buildSnapshot()`, squad situational evaluation, target allocation, and directive derivation separately.
+- [x] Preserve immutable snapshot semantics even when source maps are reused.
 
 ## Terrain and environment
 
-- [ ] Keep terrain chunk and road-network focus snapping.
-- [ ] Keep track segments in the instanced ring buffer; do not return to full texture repaints.
+- [x] Keep terrain chunk and road-network focus snapping.
+- [x] Keep track segments in the instanced ring buffer; do not return to full texture repaints.
 - [ ] Check `map.focusSnap`, `map.trackSegment`, and renderer draw calls during long drives.
-- [ ] Keep grass/tree patches culled by focus and road/obstacle masks.
+- [x] Keep grass/tree patches culled by focus and road/obstacle masks.
 
 ## Verification
 

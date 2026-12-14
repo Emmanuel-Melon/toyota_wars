@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useGameFrame } from "@/render-loop";
 import { useBattle } from "@/store/battle/battle-selectors";
 import { useMissionRunner } from "@/store/missions/mission-store-provider";
@@ -15,6 +15,8 @@ export function MissionPositionBridge() {
   const combatApi = useCombatStoreApi();
   const playerApi = usePlayerStoreApi();
   const positionsRef = useRef(new Map<string, Vec2>());
+
+  useEffect(() => () => positionsRef.current.clear(), []);
 
   useGameFrame(() => {
     const positions = positionsRef.current;
@@ -52,9 +54,6 @@ export function MissionPositionBridge() {
     }
     runner.setUnitPositions(positions);
     setMissionUnitPositions(positions);
-    // Also evaluate on the mission clock phase via runner.setUnitPositions path;
-    // this explicit call keeps completion responsive even if no tick runs.
-    runner.evaluateNow();
   }, "missionPositions");
 
   return null;

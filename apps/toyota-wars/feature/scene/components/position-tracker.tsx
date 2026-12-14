@@ -11,19 +11,22 @@ import {
 } from "@/store/targets/targets-selectors";
 import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
+import type { UnitRegistry } from "@/lib/squad/squad.registry";
 import { useBattle } from "@/store/battle/battle-selectors";
 
 function updateTargetPositions(
   targets: EnemyTarget[],
-  units: readonly Unit[],
+  registry: UnitRegistry,
+  team: Unit["team"],
   terrain: TerrainSampler,
-  include: (unit: Unit) => boolean = () => true,
+  excludePlayer = false,
 ) {
-  for (const target of targets) {
-    const unit = units.find(
-      (candidate) => candidate.id === target.id && include(candidate),
-    );
-    if (!unit) continue;
+  for (let i = 0; i < targets.length; i += 1) {
+    const target = targets[i];
+    const unit = registry.get(target.id);
+    if (!unit || unit.team !== team || (excludePlayer && unit.kind === "player")) {
+      continue;
+    }
 
     target.position[0] = unit.position.x;
     target.position[1] = terrain.getVehicleHeight(
@@ -57,17 +60,8 @@ export function PositionTracker() {
       playerTarget.current.heading = player.body.heading;
     }
 
-    updateTargetPositions(
-      enemyTargets,
-      registry.byTeam("enemy"),
-      arena.terrain,
-    );
-    updateTargetPositions(
-      allyTargets,
-      registry.byTeam("ally"),
-      arena.terrain,
-      (unit) => unit.kind !== "player",
-    );
+    updateTargetPositions(enemyTargets, registry, "enemy", arena.terrain);
+    updateTargetPositions(allyTargets, registry, "ally", arena.terrain, true);
   }, "postSimSync");
 
   return null;

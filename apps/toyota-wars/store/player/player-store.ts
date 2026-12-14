@@ -338,7 +338,7 @@ export function createPlayerStore({
           heatRef.current >= PLAYER_HEAT_OVERHEAT ? true : get().overheated;
         if (
           overheated !== overheatedRef.current ||
-          Math.abs(heatRef.current - get().heat) > 0.001
+          Math.abs(heatRef.current - get().heat) >= 0.05
         ) {
           overheatedRef.current = overheated;
           set({ heat: heatRef.current, overheated });
@@ -435,17 +435,22 @@ export function createPlayerStore({
 
         heatRef.current = nextHeat;
         overheatedRef.current = nextOverheated;
-        if (Math.abs(nextHeat - state.heat) > 0.01) changed = true;
+        const quantizedReloadRemaining = nextReloading
+          ? Math.ceil(nextReloadRemaining * 10) / 10
+          : 0;
+        const heatCrossedZero = nextHeat === 0 && state.heat > 0;
+        if (heatCrossedZero || Math.abs(nextHeat - state.heat) >= 0.05) {
+          changed = true;
+        }
         if (nextOverheated !== state.overheated) changed = true;
         if (nextReloading !== state.reloading) changed = true;
-        if (Math.abs(nextReloadRemaining - state.reloadRemaining) > 0.02)
-          changed = true;
+        if (quantizedReloadRemaining !== state.reloadRemaining) changed = true;
         if (changed) {
           set({
             heat: nextHeat,
             overheated: nextOverheated,
             reloading: nextReloading,
-            reloadRemaining: nextReloadRemaining,
+            reloadRemaining: quantizedReloadRemaining,
           });
         }
       },

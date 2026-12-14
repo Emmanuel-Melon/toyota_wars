@@ -57,7 +57,9 @@ export function MuzzleFlashFx() {
 
     const system = systems[cursor.current++ % systems.length];
     system.duration = flash.duration;
-    system.startSize = new IntervalValue(flash.size * 0.5, flash.size);
+    const sizeGen = system.startSize as IntervalValue;
+    sizeGen.a = flash.size * 0.5;
+    sizeGen.b = flash.size;
     setStartColor(system, flash.color);
     placeSystem(system, event.origin, event.direction);
     system.restart();

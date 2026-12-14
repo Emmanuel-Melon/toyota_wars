@@ -14,6 +14,26 @@ export type TargetAllocationOptions = {
   excludedTargetIdForNonPriority?: string;
 };
 
+function findTargetById(
+  targets: PotentialTarget[],
+  id: string,
+): PotentialTarget | undefined {
+  for (let i = 0; i < targets.length; i += 1) {
+    if (targets[i].id === id) return targets[i];
+  }
+  return undefined;
+}
+
+function isTargetClaimed(
+  allocations: TargetAllocationMap,
+  targetId: string,
+): boolean {
+  for (const memberId in allocations) {
+    if (allocations[memberId] === targetId) return true;
+  }
+  return false;
+}
+
 /**
  * Sticky squad target allocator. Each member keeps its current target until
  * that target dies, then picks the best available target with an
@@ -21,6 +41,8 @@ export type TargetAllocationOptions = {
  */
 export function createTargetAllocator() {
   let allocations: TargetAllocationMap = {};
+  let previous: TargetAllocationMap = {};
+  const candidateTargets: PotentialTarget[] = [];
 
   return (
     members: { id: string; position: Vector3 }[],
@@ -28,16 +50,22 @@ export function createTargetAllocator() {
     healthMap: HealthMap,
     options: TargetAllocationOptions = {},
   ): Record<string, string | undefined> => {
-    const previous = allocations;
-    allocations = {};
+    const swap = previous;
+    previous = allocations;
+    allocations = swap;
+    for (const key in allocations) {
+      delete allocations[key];
+    }
 
-    for (const member of members) {
+    for (let i = 0; i < members.length; i += 1) {
+      const member = members[i];
       const isPriorityMember =
         options.priorityTargetId !== undefined &&
         options.priorityMemberIds?.has(member.id) === true;
-      const priorityTarget = isPriorityMember
-        ? targets.find((target) => target.id === options.priorityTargetId)
-        : undefined;
+      const priorityTarget =
+        isPriorityMember && options.priorityTargetId !== undefined
+          ? findTargetById(targets, options.priorityTargetId)
+          : undefined;
       if (
         priorityTarget &&
         (healthMap[priorityTarget.id] ?? COMBAT_CONFIG.MAX_HEALTH) > 0
@@ -48,7 +76,7 @@ export function createTargetAllocator() {
 
       const previousId = previous[member.id];
       const previousTarget = previousId
-        ? targets.find((target) => target.id === previousId)
+        ? findTargetById(targets, previousId)
         : undefined;
       const previousExcluded =
         !isPriorityMember &&
@@ -57,26 +85,31 @@ export function createTargetAllocator() {
         previousTarget !== undefined &&
         !previousExcluded &&
         (healthMap[previousTarget.id] ?? COMBAT_CONFIG.MAX_HEALTH) > 0;
-      const alreadyClaimed = Object.values(allocations).includes(
-        previousTarget?.id ?? "",
-      );
 
       // Stay locked on the current target until it is destroyed.
-      if (previousTarget && previousAlive && !alreadyClaimed) {
+      if (
+        previousTarget &&
+        previousAlive &&
+        !isTargetClaimed(allocations, previousTarget.id)
+      ) {
         allocations[member.id] = previousTarget.id;
         continue;
       }
 
-      const candidateTargets =
-        !isPriorityMember && options.excludedTargetIdForNonPriority
-          ? targets.filter(
-              (target) => target.id !== options.excludedTargetIdForNonPriority,
-            )
-          : targets;
+      let targetPool = targets;
+      if (!isPriorityMember && options.excludedTargetIdForNonPriority) {
+        candidateTargets.length = 0;
+        for (let j = 0; j < targets.length; j += 1) {
+          if (targets[j].id !== options.excludedTargetIdForNonPriority) {
+            candidateTargets.push(targets[j]);
+          }
+        }
+        targetPool = candidateTargets;
+      }
       const best = selectSquadTarget(
         member.id,
         member.position,
-        candidateTargets,
+        targetPool,
         healthMap,
         allocations,
       );

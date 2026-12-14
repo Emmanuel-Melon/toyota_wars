@@ -4,13 +4,13 @@ import {
   usePlayerIdentity,
   usePlayerWeaponStatus,
 } from "@/store/player/player-selectors";
-import { useCombatHud } from "@/store/combat/combat-selectors";
+import { useCombatAmmo } from "@/store/combat/combat-selectors";
 import { AmmoCounter } from "@/feature/combat/components/ammo-counter";
 import layout from "@/feature/hud/components/hud-layout.module.css";
 import { HudPanel } from "@/feature/hud/components/hud-parts";
 
 export function VehicleStatusPanel({ compact = false }: { compact?: boolean }) {
-  const { stats, maxAmmo } = useCombatHud();
+  const { currentAmmo, reserveAmmo, maxAmmo } = useCombatAmmo();
   const { playerWeapon } = usePlayerIdentity();
   const weaponStatus = usePlayerWeaponStatus();
 
@@ -20,9 +20,9 @@ export function VehicleStatusPanel({ compact = false }: { compact?: boolean }) {
       aria-label="Vehicle status"
     >
       <AmmoCounter
-        current={stats.currentAmmo}
+        current={currentAmmo}
         capacity={maxAmmo}
-        reserve={stats.reserveAmmo}
+        reserve={reserveAmmo}
         heat={weaponStatus.heat}
         reloading={weaponStatus.reloading}
         overheated={weaponStatus.overheated}
