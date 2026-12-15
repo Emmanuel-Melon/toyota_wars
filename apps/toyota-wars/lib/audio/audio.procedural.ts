@@ -382,6 +382,64 @@ export class ProceduralAudio {
     }
   }
 
+  public static playVehicleCollision(
+    closingSpeed = 0,
+    position?: AudioPosition,
+  ): void {
+    try {
+      const ctx = this.getContext();
+      if (!ctx) return;
+
+      const output = createSpatialOutput(ctx, position);
+      const now = ctx.currentTime;
+      const intensity = Math.max(0, Math.min(1, closingSpeed / 20));
+      const duration = 0.22 + intensity * 0.12;
+      const bufferSize = Math.floor(ctx.sampleRate * duration);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+
+      const noiseSource = ctx.createBufferSource();
+      noiseSource.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(700 + intensity * 900, now);
+      filter.frequency.exponentialRampToValueAtTime(70, now + duration * 0.8);
+
+      const gainNode = ctx.createGain();
+      gainNode.gain.setValueAtTime(0.22 + intensity * 0.5, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      noiseSource.connect(filter);
+      filter.connect(gainNode);
+      gainNode.connect(output);
+
+      noiseSource.start(now);
+      noiseSource.stop(now + duration);
+
+      const thud = ctx.createOscillator();
+      thud.type = "sine";
+      thud.frequency.setValueAtTime(95 + intensity * 35, now);
+      thud.frequency.exponentialRampToValueAtTime(45, now + duration * 0.7);
+
+      const thudGain = ctx.createGain();
+      thudGain.gain.setValueAtTime(0.18 + intensity * 0.35, now);
+      thudGain.gain.exponentialRampToValueAtTime(0.001, now + duration * 0.8);
+
+      thud.connect(thudGain);
+      thudGain.connect(output);
+
+      thud.start(now);
+      thud.stop(now + duration);
+    } catch (error) {
+      console.warn("AudioContext blocked or not supported yet:", error);
+    }
+  }
+
   public static playBulletWhizz(position?: AudioPosition): void {
     try {
       const ctx = this.getContext();

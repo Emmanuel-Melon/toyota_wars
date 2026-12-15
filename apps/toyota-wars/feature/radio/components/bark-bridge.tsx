@@ -1,11 +1,12 @@
 // apps/toyota-wars/feature/radio/components/bark-bridge.tsx
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { playDialogueLine } from "@/lib/audio/dialogue-audio";
 import { CutsceneCaptionBlock } from "@/feature/cutscene/components/CutsceneCaptionBlock";
-import type { ResolvedBark } from "@/lib/dialog/barks.types";
+import { useBarkStoreApi } from "@/store/barks/bark-store-provider";
+import { useActiveBark } from "@/store/barks/bark-selectors";
+import { useRoundReset } from "../hooks/use-trigger-helpers";
 import {
   useRadioBarkTriggers,
   useSystemBarkTriggers,
@@ -16,50 +17,18 @@ type Props = {
   round: number;
 };
 
-const BARK_EXIT_BUFFER_MS = 400;
-
-function getBarkPriority(bark: ResolvedBark): number {
-  if (bark.kind === "system" && bark.category === "prompt") return 3;
-  if (bark.kind === "radio") return 2;
-  return 1; // system feedback
-}
-
 export function BarkBridge({ active, round }: Props) {
   const flow = useMissionFlow();
-  const [activeBark, setActiveBark] = useState<ResolvedBark | null>(null);
-  const activeBarkRef = useRef<ResolvedBark | null>(null);
-  activeBarkRef.current = activeBark;
-
-  const barkTimerRef = useRef<number | null>(null);
+  const activeBark = useActiveBark();
+  const barkStore = useBarkStoreApi();
   const isRadioBusy = flow.phase !== "gameplay";
 
-  const speak = useCallback((bark: ResolvedBark | null) => {
-    if (!bark) return;
-    const current = activeBarkRef.current;
-    if (current && getBarkPriority(bark) < getBarkPriority(current)) {
-      return;
-    }
+  useRoundReset(round, () => {
+    barkStore.getState().resetBarks();
+  });
 
-    if (barkTimerRef.current !== null) {
-      window.clearTimeout(barkTimerRef.current);
-    }
-    setActiveBark(bark);
-    barkTimerRef.current = window.setTimeout(() => {
-      setActiveBark(null);
-      barkTimerRef.current = null;
-    }, bark.durationMs + BARK_EXIT_BUFFER_MS);
-  }, []);
-
-  useEffect(() => {
-    setActiveBark(null);
-    if (barkTimerRef.current !== null) {
-      window.clearTimeout(barkTimerRef.current);
-      barkTimerRef.current = null;
-    }
-  }, [round]);
-
-  useRadioBarkTriggers({ active, round, isRadioBusy, speak });
-  useSystemBarkTriggers({ active, round, isRadioBusy, speak });
+  useRadioBarkTriggers({ active, round, isRadioBusy });
+  useSystemBarkTriggers({ active, round, isRadioBusy });
 
   if (!activeBark) return null;
 

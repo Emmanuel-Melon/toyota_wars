@@ -16,6 +16,7 @@ import {
 } from "@/store/player/player-selectors";
 import { PLAYER_PALETTE } from "@/lib/palettes";
 import { resolveVehicleLoadout } from "@/lib/vehicles/vehicle.config";
+import { controllableUnitIds } from "@/lib/squad/player-squad";
 import {
   PLAYER_AI_SQUAD_ID,
   createPlayerAiSquad,
@@ -45,39 +46,41 @@ export function useVehicleSwitching(): void {
     processedSequence.current = vehicleSwitchRequest.seq;
 
     const companionId = playerCompanionId;
+
+    let targetId: string | null = null;
     if (vehicleSwitchRequest.action === "return") {
-      if (!companionId) return;
-      const companionUnit = roster.getUnit(companionId);
-      const companionBody = registry.get(companionId);
+      targetId = companionId;
+    } else if (vehicleSwitchRequest.action === "select") {
+      targetId = vehicleSwitchRequest.targetUnitId ?? null;
       if (
-        !companionUnit?.spawn ||
-        !companionBody ||
-        (health[companionId] ?? companionUnit.maxHealth) <= 0
+        targetId === COMBAT_CONFIG.PLAYER_ID &&
+        controlledUnitId !== COMBAT_CONFIG.PLAYER_ID
       ) {
-        return;
+        targetId = companionId ?? COMBAT_CONFIG.PLAYER_ID;
       }
-      possessVehicle({
-        unitId: companionId,
-        loadout: resolveVehicleLoadout(companionUnit.spawn),
-        maxHealth: companionUnit.maxHealth,
-        position: [companionBody.position.x, companionBody.position.z],
-        heading: companionBody.body.heading,
-      });
+    } else {
+      targetId = nextSwitchTargetId(
+        units,
+        health,
+        controlledUnitId,
+        companionId,
+      );
+    }
+
+    if (!targetId || targetId === controlledUnitId) return;
+    if (
+      !controllableUnitIds(controlledUnitId, companionId).includes(targetId)
+    ) {
       return;
     }
 
-    const targetId = nextSwitchTargetId(
-      units,
-      health,
-      controlledUnitId,
-      companionId,
-    );
-    if (!targetId) return;
     const targetUnit = roster.getUnit(targetId);
+    if (!targetUnit?.spawn) return;
+    if ((health[targetId] ?? targetUnit.maxHealth) <= 0) return;
     const targetBody = registry.get(targetId);
-    if (!targetUnit?.spawn || !targetBody) return;
+    if (!targetBody) return;
 
-    if (controlledUnitId === COMBAT_CONFIG.PLAYER_ID && !companionId) {
+    if (controlledUnitId === COMBAT_CONFIG.PLAYER_ID) {
       const currentUnit = roster.getUnit(controlledUnitId);
       const snapshot = {
         unitId: controlledUnitId,

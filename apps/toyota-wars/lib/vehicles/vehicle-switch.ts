@@ -1,4 +1,5 @@
 import {
+  COMBAT_CONFIG,
   partId,
   partMaxHealth,
   VEHICLE_PARTS,
@@ -12,6 +13,7 @@ import {
   UNIT_TEMPLATES,
   type UnitTemplateId,
 } from "@/lib/missions/data/templates";
+import { controllableUnitIds } from "@/lib/squad/player-squad";
 import type { RosterSquadSpawn, RosterUnit } from "@/lib/squad/squad.roster";
 import type { VehicleLoadout } from "@/lib/vehicles/vehicle.types";
 
@@ -50,34 +52,33 @@ export function remapPartHealth(
   return next;
 }
 
+/**
+ * Cycles through the player's fixed four-vehicle squad: the primary player
+ * vehicle plus the three supporting vehicles. Any other ally is ignored.
+ */
 export function nextSwitchTargetId(
   units: readonly RosterUnit[],
   health: HealthMap,
   currentId: string,
   companionId: string | null,
 ): string | null {
-  const candidates = units
-    .filter(
-      (unit) =>
-        unit.team === "ally" &&
-        unit.kind === "tank" &&
-        unit.spawn !== null &&
-        unit.id !== companionId &&
-        (health[unit.id] ?? unit.maxHealth) > 0,
-    )
-    .sort(
-      (a, b) =>
-        a.squadId.localeCompare(b.squadId) ||
-        a.index - b.index ||
-        a.id.localeCompare(b.id),
-    );
-  if (candidates.length === 0) return null;
+  const ordered = controllableUnitIds(currentId, companionId);
+  if (ordered.length <= 1) return null;
 
-  const currentIndex = candidates.findIndex((unit) => unit.id === currentId);
-  if (currentIndex >= 0 && candidates.length === 1) return null;
-  return candidates[
-    currentIndex < 0 ? 0 : (currentIndex + 1) % candidates.length
-  ].id;
+  const maxHealthById = new Map<string, number>();
+  for (const unit of units) maxHealthById.set(unit.id, unit.maxHealth);
+
+  const isAlive = (id: string) =>
+    (health[id] ?? maxHealthById.get(id) ?? COMBAT_CONFIG.MAX_HEALTH) > 0;
+
+  const currentIndex = ordered.indexOf(currentId);
+  for (let step = 1; step <= ordered.length; step += 1) {
+    const index = (currentIndex + step) % ordered.length;
+    const id = ordered[index];
+    if (id === currentId) continue;
+    if (isAlive(id)) return id;
+  }
+  return null;
 }
 
 export function createPlayerAiSquad(

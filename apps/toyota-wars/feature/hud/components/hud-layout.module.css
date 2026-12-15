@@ -133,3 +133,20 @@
     display: none;
   }
 }
+
+.squadRoster {
+  position: absolute;
+  top: 32px;
+  right: 38px;
+  z-index: 5;
+  pointer-events: auto;
+}
+
+@media (max-width: 920px), (pointer: coarse) {
+  .squadRoster {
+    top: calc(env(safe-area-inset-top) + 196px);
+    right: calc(env(safe-area-inset-right) + 8px);
+    transform: scale(0.62);
+    transform-origin: top right;
+  }
+}

@@ -1,3 +1,4 @@
+// apps/toyota-wars/lib/radio/radio.types.ts
 export type RadioChannel = "command" | "ally";
 
 export type RadioPriority = "routine" | "urgent";

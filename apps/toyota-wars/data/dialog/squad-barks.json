@@ -1,0 +1,194 @@
+
+{
+  "audioDir": "/audio/dialog/squad-barks",
+  "speakers": {
+    "tariq-gathel": {
+      "name": "LT. TARIQ GATHEL",
+      "callsign": "GATHEL",
+      "channel": "ally",
+      "personality": "Composed, observant, responsible. A young officer who leads through clear decisions rather than bravado."
+    },
+    "musa-terek": {
+      "name": "SGT. MUSA TEREK",
+      "callsign": "TEREK",
+      "channel": "ally",
+      "personality": "Experienced, pragmatic, skeptical, and dry-witted. Blunt when necessary, occasionally challenges Tariq, and rarely gets impressed."
+    },
+    "oliver-nadir": {
+      "name": "CPL. OLIVER NADIR",
+      "callsign": "NADIR",
+      "channel": "ally",
+      "personality": "Analytical, observant, and reserved. Notices small details, communicates useful information, and avoids unnecessary chatter."
+    },
+    "paul-okafor": {
+      "name": "CPL. PAUL OKAFOR",
+      "callsign": "OKAFOR",
+      "channel": "ally",
+      "personality": "Sociable, expressive, confident, and humorous. Keeps morale up with banter but knows when to drop the jokes."
+    }
+  },
+  "triggers": {
+    "squadSwitched": [
+      {
+        "id": "sq_switch_tariq_01",
+        "speakerId": "tariq-gathel",
+        "text": "Gathel taking over. Let's keep this organized.",
+        "durationMs": 2500
+      },
+      {
+        "id": "sq_switch_musa_01",
+        "speakerId": "musa-terek",
+        "text": "My turn, then. Try not to make a mess of things.",
+        "durationMs": 2500
+      },
+      {
+        "id": "sq_switch_musa_02",
+        "speakerId": "musa-terek",
+        "text": "I've got it. Been doing this long enough.",
+        "durationMs": 2400
+      },
+      {
+        "id": "sq_switch_oliver_01",
+        "speakerId": "oliver-nadir",
+        "text": "Nadir here. I'll keep an eye on our surroundings.",
+        "durationMs": 2700
+      },
+      {
+        "id": "sq_switch_oliver_02",
+        "speakerId": "oliver-nadir",
+        "text": "Taking over. There's a lot we're not seeing from here.",
+        "durationMs": 2700
+      },
+      {
+        "id": "sq_switch_paul_01",
+        "speakerId": "paul-okafor",
+        "text": "Finally! I was beginning to think you'd forgotten about me.",
+        "durationMs": 2800
+      },
+      {
+        "id": "sq_switch_paul_02",
+        "speakerId": "paul-okafor",
+        "text": "Okafor's driving. Everybody relax. Mostly.",
+        "durationMs": 2500
+      }
+    ],
+    "playerTakingFire": [
+      {
+        "id": "sq_fire_01",
+        "speakerId": "musa-terek",
+        "text": "You're exposed, Lieutenant. Get yourself out of there.",
+        "durationMs": 2600
+      },
+      {
+        "id": "sq_fire_02",
+        "speakerId": "tariq-gathel",
+        "text": "We're taking fire. Stay alert and keep moving.",
+        "durationMs": 2600
+      },
+      {
+        "id": "sq_fire_03",
+        "speakerId": "oliver-nadir",
+        "text": "Multiple contacts. We're exposed from more than one direction.",
+        "durationMs": 3000
+      },
+      {
+        "id": "sq_fire_04",
+        "speakerId": "paul-okafor",
+        "text": "Well, that's unpleasant. We're getting hammered over here!",
+        "durationMs": 2700
+      }
+    ],
+    "enemyDestroyed": [
+      {
+        "id": "sq_kill_01",
+        "speakerId": "tariq-gathel",
+        "text": "Target down. Stay focused. There's still work to do.",
+        "durationMs": 2700
+      },
+      {
+        "id": "sq_kill_02",
+        "speakerId": "musa-terek",
+        "text": "Good. One less problem to worry about.",
+        "durationMs": 2200
+      },
+      {
+        "id": "sq_kill_03",
+        "speakerId": "oliver-nadir",
+        "text": "Target eliminated. No further movement detected.",
+        "durationMs": 2600
+      },
+      {
+        "id": "sq_kill_04",
+        "speakerId": "paul-okafor",
+        "text": "There we go! That's one way to settle an argument.",
+        "durationMs": 2600
+      }
+    ],
+    "allyDamaged": [
+      {
+        "id": "sq_ally_hit_01",
+        "speakerId": "musa-terek",
+        "text": "Taking hits! This vehicle wasn't built for punishment.",
+        "durationMs": 2700
+      },
+      {
+        "id": "sq_ally_hit_02",
+        "speakerId": "tariq-gathel",
+        "text": "We're taking damage. Keep together and stay alert.",
+        "durationMs": 2600
+      },
+      {
+        "id": "sq_ally_hit_03",
+        "speakerId": "oliver-nadir",
+        "text": "Vehicle's damaged. I'll need to check the extent of it.",
+        "durationMs": 2700
+      },
+      {
+        "id": "sq_ally_hit_04",
+        "speakerId": "paul-okafor",
+        "text": "Little warning next time! I rather liked this vehicle.",
+        "durationMs": 2600
+      }
+    ],
+    "playerReloading": [
+      {
+        "id": "sq_reload_01",
+        "speakerId": "musa-terek",
+        "text": "Reloading. Keep an eye on things for me.",
+        "durationMs": 2300
+      },
+      {
+        "id": "sq_reload_02",
+        "speakerId": "tariq-gathel",
+        "text": "Reloading. Keep your positions.",
+        "durationMs": 2000
+      },
+      {
+        "id": "sq_reload_03",
+        "speakerId": "oliver-nadir",
+        "text": "Reloading. Give me a moment.",
+        "durationMs": 2000
+      },
+      {
+        "id": "sq_reload_04",
+        "speakerId": "paul-okafor",
+        "text": "Empty already? Give me a second.",
+        "durationMs": 2200
+      }
+    ],
+    "lowHealth": [
+      {
+        "id": "sq_low_hp_01",
+        "speakerId": "musa-terek",
+        "text": "We're not going to last much longer like this. Find repairs.",
+        "durationMs": 3000
+      },
+      {
+        "id": "sq_low_hp_02",
+        "speakerId": "oliver-nadir",
+        "text": "Structural integrity is critically low. We need repairs.",
+        "durationMs": 2900
+      }
+    ]
+  }
+}

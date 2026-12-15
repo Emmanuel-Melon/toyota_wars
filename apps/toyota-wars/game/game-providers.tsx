@@ -9,6 +9,7 @@ import {
 import { useMission } from "@/store/missions/mission-selectors";
 import { ArenaStoreProvider } from "@/store/arena/arena-store-provider";
 import { CameraModeStoreProvider } from "@/store/camera-mode/camera-mode-store-provider";
+import { BarkStoreProvider } from "@/store/barks/bark-store-provider";
 import { PlayerStoreProvider } from "@/store/player/player-store-provider";
 import { TargetsStoreProvider } from "@/store/targets/targets-store-provider";
 import type { GameMode } from "@/feature/game/game.types";
@@ -87,7 +88,9 @@ function GameRuntime({
   return (
     <TargetsStoreProvider playerModel={loadout.model}>
       <PlayerStoreProvider paused={paused} loadout={loadout}>
-        <CameraLookProvider screenMode={mode}>{children}</CameraLookProvider>
+        <BarkStoreProvider>
+          <CameraLookProvider screenMode={mode}>{children}</CameraLookProvider>
+        </BarkStoreProvider>
       </PlayerStoreProvider>
     </TargetsStoreProvider>
   );

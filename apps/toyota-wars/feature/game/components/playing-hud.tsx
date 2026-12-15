@@ -18,6 +18,7 @@ import { Speedometer } from "@/feature/vehciles/components/speedometer";
 import { VehicleStatusPanel } from "@/feature/vehciles/components/vehicle-status-panel";
 import layout from "@/feature/hud/components/hud-layout.module.css";
 import { HudPanel } from "@/feature/hud/components/hud-parts";
+import { SquadHudBridge } from "@/feature/hud/components/squad-hud/SquadHudBridge";
 
 type Props = { game: GameState; shellRef: RefObject<HTMLElement | null> };
 
@@ -31,6 +32,9 @@ export function PlayingHud({ game, shellRef }: Props) {
   return (
     <>
       <DangerVignette />
+      <div className={layout.squadRoster}>
+        <SquadHudBridge />
+      </div>
       {isMobile ? (
         <>
           <PlayerHealthBar compact />

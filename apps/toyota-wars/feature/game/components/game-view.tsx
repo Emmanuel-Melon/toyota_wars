@@ -33,6 +33,7 @@ import {
   useCombatRoster,
   useSquadOrders,
 } from "@/store/combat/combat-selectors";
+import { controllableUnitIds } from "@/lib/squad/player-squad";
 import { RadioBridge } from "@/feature/radio/components/radio-bridge";
 import { BarkBridge } from "@/feature/radio/components/bark-bridge";
 import { RadioFeed } from "@/feature/radio/components/radio-feed";
@@ -120,14 +121,14 @@ export function GameView({
     requestVehicleSwitch("return");
   }, [requestVehicleSwitch]);
 
-  const hasSwitchTarget = units.some(
-    (unit) =>
-      unit.team === "ally" &&
-      unit.kind === "tank" &&
-      unit.id !== controlledUnitId &&
-      unit.id !== playerCompanionId &&
-      (health[unit.id] ?? unit.maxHealth) > 0,
-  );
+  const hasSwitchTarget = controllableUnitIds(
+    controlledUnitId,
+    playerCompanionId,
+  ).some((id) => {
+    if (id === controlledUnitId) return false;
+    const unit = units.find((candidate) => candidate.id === id);
+    return (health[id] ?? unit?.maxHealth ?? COMBAT_CONFIG.MAX_HEALTH) > 0;
+  });
   const vehicleSwitchGates =
     game.graphicsReady &&
     game.hasActiveRound &&

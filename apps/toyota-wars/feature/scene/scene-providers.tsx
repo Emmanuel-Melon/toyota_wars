@@ -3,7 +3,6 @@
 
 import type { ReactNode } from "react";
 import { Physics } from "@react-three/rapier";
-import { BarkStoreProvider } from "@/store/barks/bark-store-provider";
 import { FxStoreProvider } from "@/store/fx/fx-store-provider";
 import {
   MissionClock,
@@ -37,14 +36,12 @@ export function SceneProviders({ children, runner, paused, onReady }: Props) {
           <PlainsEnvironment />
           <QuarksStoreProvider paused={paused}>
             <FxStoreProvider>
-              <BarkStoreProvider>
-                <BattleStoreProvider>
-                  <VehicleTrackDecals />
-                  <Mission2OpeningDirector />
-                  <SceneReadyProbe onReady={onReady} />
-                  {children}
-                </BattleStoreProvider>
-              </BarkStoreProvider>
+              <BattleStoreProvider>
+                <VehicleTrackDecals />
+                <Mission2OpeningDirector />
+                <SceneReadyProbe onReady={onReady} />
+                {children}
+              </BattleStoreProvider>
             </FxStoreProvider>
           </QuarksStoreProvider>
         </Physics>

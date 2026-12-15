@@ -1,0 +1,97 @@
+{
+  "squadId": "iron-jackal-1",
+  "squadName": "Iron Jackal 1st Recon Crew",
+  "factionId": "southern-command",
+  "unitId": "17th-armored-recon",
+  "defaultLeaderId": "tariq-gathel",
+  "members": [
+    {
+      "characterId": "tariq-gathel",
+      "slot": 1,
+      "squadRole": "Squad Leader",
+      "isLeader": true,
+      "isAlly": false,
+      "archetype": "Tactical Commander",
+      "vehicleStation": "commander_cupola",
+      "vehicle": { "name": "Iron Jackal", "role": "primary" },
+      "traits": ["Decisive", "Duty-bound", "Adaptive"],
+      "bioSummary": "Junior officer leading the 1st Recon Crew through Kordara's contested corridors.",
+      "gameplay": {
+        "specialty": "Command & Support",
+        "abilities": ["tactical_mark", "artillery_coord", "rally_crew"],
+        "defaultLoadout": {
+          "primary": "carbine_stc_standard",
+          "secondary": "sidearm_9mm",
+          "utility": "field_binoculars_laser"
+        }
+      }
+    },
+    {
+      "characterId": "musa-terek",
+      "slot": 2,
+      "squadRole": "Second-in-Command",
+      "isLeader": false,
+      "isAlly": true,
+      "archetype": "Veteran Crew Chief",
+      "vehicleStation": "gunner_turret",
+      "vehicle": {
+        "name": "Jackal Two",
+        "model": "land-cruiser",
+        "template": "medium"
+      },
+      "traits": ["Experienced", "Pragmatic", "Outspoken Skeptic"],
+      "bioSummary": "Tariq's most experienced companion. Keeps the vehicle running and frequently challenges risky orders.",
+      "gameplay": {
+        "specialty": "Heavy Ordnance & Field Repair",
+        "abilities": ["field_repair", "armor_piercing_volley", "breach_charge"],
+        "defaultLoadout": {
+          "primary": "battle_rifle_heavy",
+          "secondary": "anti_armor_launcher",
+          "utility": "armored_welding_kit"
+        }
+      }
+    },
+    {
+      "characterId": "oliver-nadir",
+      "slot": 3,
+      "squadRole": "Reconnaissance Specialist",
+      "isLeader": false,
+      "isAlly": true,
+      "archetype": "Forward Scout",
+      "vehicleStation": "sensor_optics",
+      "vehicle": { "name": "Jackal Three", "model": "hilux", "template": "light" },
+      "traits": ["Observant", "Analytical", "Detail-oriented"],
+      "bioSummary": "Forward scout and signals analyst; almost always the first to spot ambushes or anomalies.",
+      "gameplay": {
+        "specialty": "Detection & Electronic Recon",
+        "abilities": ["recon_drone", "thermal_scan", "signal_intercept"],
+        "defaultLoadout": {
+          "primary": "marksman_rifle_suppressed",
+          "secondary": "sidearm_9mm",
+          "utility": "micro_uav_kit"
+        }
+      }
+    },
+    {
+      "characterId": "paul-okafor",
+      "slot": 4,
+      "squadRole": "Squad Support",
+      "isLeader": false,
+      "isAlly": true,
+      "archetype": "Heavy Gunner & Medic",
+      "vehicleStation": "driver_loader",
+      "vehicle": { "name": "Jackal Four", "model": "hiace", "template": "heavy" },
+      "traits": ["Sociable", "Outspoken", "Ground-level perspective"],
+      "bioSummary": "Provides heavy suppression, medical support, and candid commentary that cuts through military stiffness.",
+      "gameplay": {
+        "specialty": "Suppression & Sustainment",
+        "abilities": ["suppressive_fire", "combat_triage", "smoke_screen"],
+        "defaultLoadout": {
+          "primary": "light_machine_gun",
+          "secondary": "shotgun_compact",
+          "utility": "trauma_medkit"
+        }
+      }
+    }
+  ]
+}

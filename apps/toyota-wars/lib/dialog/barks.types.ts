@@ -1,3 +1,4 @@
+// apps/toyota-wars/lib/dialog/barks.types.ts
 import type { RadioChannel } from "@/lib/radio/radio.types";
 
 export type BarkKind = "radio" | "system";

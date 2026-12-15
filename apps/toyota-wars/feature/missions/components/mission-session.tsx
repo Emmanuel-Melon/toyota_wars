@@ -24,6 +24,7 @@ import {
   UNIT_TEMPLATES,
   type UnitTemplateId,
 } from "@/lib/missions/data/templates";
+import { createPlayerSupportSquad } from "@/lib/squad/player-squad";
 import type { RosterSquadSpawn } from "@/lib/squad/squad.roster";
 import type { VehicleModelId } from "@/lib/vehicles/vehicle.types";
 import { SKIRMISH_SQUADS } from "@/feature/vehciles/spawns";
@@ -114,6 +115,17 @@ export function MissionSessionProvider({ children }: { children: ReactNode }) {
           COMBAT_CONFIG.PLAYER_ID,
           COMBAT_CONFIG.PLAYER_MAX_HEALTH,
         );
+        const playerHeading =
+          arena.heading ??
+          (arena.playerSpawn.x === 0 && arena.playerSpawn.z === 0
+            ? 0
+            : Math.atan2(-arena.playerSpawn.x, -arena.playerSpawn.z));
+        roster.addSquad(
+          createPlayerSupportSquad(
+            { x: arena.playerSpawn.x, z: arena.playerSpawn.z },
+            playerHeading,
+          ),
+        );
       },
       spawnSquad(squad) {
         const spawned = roster.addSquad(
@@ -173,6 +185,12 @@ export function MissionSessionProvider({ children }: { children: ReactNode }) {
       COMBAT_CONFIG.PLAYER_MAX_HEALTH,
     );
     for (const squad of SKIRMISH_SQUADS) roster.addSquad(squad);
+    roster.addSquad(
+      createPlayerSupportSquad(
+        DEFAULT_ARENA.arena.playerSpawn,
+        DEFAULT_ARENA.arena.heading ?? 0,
+      ),
+    );
   }, [resetBattle, roster, runner, setArenaSource]);
 
   const value = useMemo<MissionSessionValue>(

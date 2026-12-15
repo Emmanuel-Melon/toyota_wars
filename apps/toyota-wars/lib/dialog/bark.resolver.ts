@@ -1,3 +1,4 @@
+// apps/toyota-wars/lib/dialog/bark.resolver.ts
 import type {
   RadioBarkPickOptions,
   RadioBarkSchema,

@@ -14,6 +14,7 @@ export function useBarkActions() {
     useShallow((s) => ({
       speak: s.speak,
       triggerRadioBark: s.triggerRadioBark,
+      triggerSquadBark: s.triggerSquadBark,
       triggerSystemBark: s.triggerSystemBark,
       dismissBark: s.dismissBark,
       resetBarks: s.resetBarks,

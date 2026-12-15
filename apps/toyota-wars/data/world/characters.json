@@ -36,6 +36,24 @@
     "factionId": "southern-command",
     "portrait": "portraits/musa_terek.png"
   },
+  "oliver-nadir": {
+    "name": "Oliver Nadir",
+    "rank": "Corporal",
+    "role": "Reconnaissance Specialist",
+    "unit": "17th Armored Reconnaissance Group",
+    "callsign": "IRON JACKAL 1-C",
+    "factionId": "southern-command",
+    "portrait": "portraits/oliver_nadir.png"
+  },
+  "paul-okafor": {
+    "name": "Paul Okafor",
+    "rank": "Corporal",
+    "role": "Squad Support",
+    "unit": "17th Armored Reconnaissance Group",
+    "callsign": "IRON JACKAL 1-D",
+    "factionId": "southern-command",
+    "portrait": "portraits/paul_okafor.png"
+  },
   "rayan-el-marek": {
     "name": "Rayan El-Marek",
     "rank": "Colonel",

@@ -40,11 +40,12 @@ type PlayerAggroEntry = {
   expiresAt: number;
 };
 
-export type VehicleSwitchAction = "cycle" | "return";
+export type VehicleSwitchAction = "cycle" | "return" | "select";
 
 export type VehicleSwitchRequest = {
   seq: number;
   action: VehicleSwitchAction;
+  targetUnitId?: string;
 };
 
 function countLiving(
@@ -111,7 +112,10 @@ export interface CombatStoreState {
   setCurrentAmmo: (currentAmmo: number) => void;
   setReserveAmmo: (reserveAmmo: number) => void;
   setControlledUnitId: (id: string) => void;
-  requestVehicleSwitch: (action: VehicleSwitchAction) => void;
+  requestVehicleSwitch: (
+    action: VehicleSwitchAction,
+    targetUnitId?: string,
+  ) => void;
   setPlayerCompanionId: (id: string | null) => void;
   onAllyDirectiveChange: (directive: SquadDirective) => void;
   issueAllyAttack: (
@@ -315,13 +319,14 @@ export function createCombatStore() {
         perfMetrics.recordEvent("vehicle.switch");
       },
 
-      requestVehicleSwitch: (action) => {
+      requestVehicleSwitch: (action, targetUnitId) => {
         vehicleSwitchSequence += 1;
         perfMetrics.recordEvent("vehicle.switchRequest");
         set({
           vehicleSwitchRequest: {
             seq: vehicleSwitchSequence,
             action,
+            targetUnitId,
           },
         });
       },
