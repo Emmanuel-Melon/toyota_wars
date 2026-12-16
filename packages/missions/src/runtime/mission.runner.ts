@@ -23,6 +23,7 @@ export interface MissionRunnerOptions {
 }
 
 const SNAPSHOT_INTERVAL = 0.1;
+const TICK_EVENT: MissionEvent = { type: "tick", dt: 0 };
 
 function zoneClearancePoints(zone: Mission["zones"][number]): Vec2[] {
   const { x, z } = zone.position;
@@ -95,11 +96,6 @@ export class MissionRunner {
   setUnitPositions(positions: ReadonlyMap<string, Vec2>) {
     if (!this.run) return;
     this.run.unitPositions = positions;
-    if (this.run.status === "active" && this.mission) {
-      // Keep objective evaluation responsive (reach/escort) even when
-      // snapshot publish is throttled.
-      this.evaluateNow();
-    }
   }
 
   setPlayerUnitId(playerUnitId: string) {
@@ -112,10 +108,8 @@ export class MissionRunner {
   evaluateNow() {
     if (!this.mission || !this.run || this.run.status !== "active") return;
     this.syncPositions();
-    const { effects, changed } = this.reduceWithProfile({
-      type: "tick",
-      dt: 0,
-    });
+    TICK_EVENT.dt = 0;
+    const { effects, changed } = this.reduceWithProfile(TICK_EVENT);
     const performed = this.perform(effects);
     if (changed || performed || this.run.status !== "active") {
       this.snapshotAccumulator = 0;
@@ -161,10 +155,8 @@ export class MissionRunner {
     if (!this.mission || !this.run || this.run.status !== "active") return;
     this.syncPositions();
 
-    const { effects, changed } = this.reduceWithProfile({
-      type: "tick",
-      dt,
-    });
+    TICK_EVENT.dt = dt;
+    const { effects, changed } = this.reduceWithProfile(TICK_EVENT);
     const performed = this.perform(effects);
 
     const second = Math.floor(this.run.elapsed);

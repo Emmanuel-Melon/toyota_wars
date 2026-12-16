@@ -12,6 +12,8 @@ import type {
   ZoneRuntimeState,
 } from "./mission.run.types";
 
+const routePositionsScratch: Vec2[] = [];
+
 export interface MissionRun {
   status: MissionStatus;
   elapsed: number;
@@ -179,14 +181,18 @@ export function updateZones(
   return changed;
 }
 
-export function alivePositions(run: MissionRun, squadId: string): Vec2[] {
-  const positions: Vec2[] = [];
+export function alivePositions(
+  run: MissionRun,
+  squadId: string,
+  out: Vec2[] = [],
+): Vec2[] {
+  out.length = 0;
   for (const [unitId, unit] of run.units) {
     if (unit.squadId !== squadId || !unit.alive) continue;
     const position = run.unitPositions.get(unitId);
-    if (position) positions.push(position);
+    if (position) out.push(position);
   }
-  return positions;
+  return out;
 }
 
 export function updateRoutes(run: MissionRun, mission: Mission): boolean {
@@ -196,7 +202,7 @@ export function updateRoutes(run: MissionRun, mission: Mission): boolean {
     const route = squad.route;
     if (!progress || !route || progress.arrivedAt !== null) continue;
 
-    const positions = alivePositions(run, squad.id);
+    const positions = alivePositions(run, squad.id, routePositionsScratch);
     if (positions.length === 0) continue;
 
     const reached = (point: Vec2) =>

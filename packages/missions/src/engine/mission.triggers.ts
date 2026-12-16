@@ -40,11 +40,24 @@ function squadDestroyedDelay(mission: Mission, squadId: string): number {
     : 0;
 }
 
+const NO_DUE_SPAWNS: string[] = [];
+
 export function takeDueSpawns(run: MissionRun, elapsed: number): string[] {
-  const due = run.pendingSpawns.filter((p) => p.at <= elapsed);
-  if (due.length === 0) return [];
-  run.pendingSpawns = run.pendingSpawns.filter((p) => p.at > elapsed);
-  return due.map((p) => p.squadId);
+  let dueCount = 0;
+  for (let i = 0; i < run.pendingSpawns.length; i += 1) {
+    if (run.pendingSpawns[i].at <= elapsed) dueCount += 1;
+  }
+  if (dueCount === 0) return NO_DUE_SPAWNS;
+
+  const due: string[] = [];
+  const remaining: ScheduledSpawn[] = [];
+  for (let i = 0; i < run.pendingSpawns.length; i += 1) {
+    const spawn = run.pendingSpawns[i];
+    if (spawn.at <= elapsed) due.push(spawn.squadId);
+    else remaining.push(spawn);
+  }
+  run.pendingSpawns = remaining;
+  return due;
 }
 
 export function nextUnspawnedEnemySquad(

@@ -11,7 +11,7 @@ import {
   type Team,
 } from "@toyota/combat";
 import type { Obstacle } from "@/lib/movement/movement.types";
-import type { SquadDirectiveView } from "@toyota/missions";
+import type { SquadDirectiveView, Vec2 } from "@toyota/missions";
 import { SQUAD_CONFIG } from "@/lib/squad/squad.config";
 import { adaptDirectiveView } from "@/lib/squad/squad.directive-adapter";
 import {
@@ -33,6 +33,7 @@ import { createTargetAllocator } from "@/lib/squad/squad.targets";
 import {
   ALLY_ATTACK_MODE,
   SQUAD_DIRECTIVE,
+  type SquadDirective,
   type SquadOrderContext,
 } from "@/lib/squad/squad.types";
 import { AgentIntent } from "@toyota/agents";
@@ -41,6 +42,13 @@ import type { SquadShared } from "../../squad/components/squad-vehicles";
 import { applyAllySplitAssignments } from "@/lib/squad/squad.ally-assignments";
 
 const RALLY_POINT = new THREE.Vector3();
+
+type StrategicState = {
+  directive: SquadDirective | null;
+  objectiveTarget: Vec2 | null;
+  targetStopDistance: number | undefined;
+  targetIsObjective: boolean | undefined;
+};
 
 type UseSquadOrchestrationParams = {
   team: Team;
@@ -78,6 +86,13 @@ export function useSquadOrchestration({
   const perceivedTargetsRef = useRef<PotentialTarget[]>([]);
   const orchestrationTargetsRef = useRef<PotentialTarget[]>([]);
   const referencePointRef = useRef({ x: 0, z: 0 });
+  const playerTargetPointRef = useRef<Vec2>({ x: 0, z: 0 });
+  const strategicRef = useRef<StrategicState>({
+    directive: null,
+    objectiveTarget: null,
+    targetStopDistance: undefined,
+    targetIsObjective: undefined,
+  });
   const tacticalElapsedMsRef = useRef(0);
 
   const tactics = useMemo(() => new EnemySquadTactics(), []);
@@ -182,18 +197,21 @@ export function useSquadOrchestration({
       );
     }
 
-    let strategic = adaptDirectiveView(directiveView, situational.squadCenter);
+    const adapted = adaptDirectiveView(directiveView, situational.squadCenter);
+    const strategic = strategicRef.current;
+    strategic.directive = adapted.directive;
+    strategic.objectiveTarget = adapted.objectiveTarget;
+    strategic.targetStopDistance = adapted.targetStopDistance;
+    strategic.targetIsObjective = adapted.targetIsObjective;
     if (
       team === "enemy" &&
       strategic.directive === null &&
       situational.threatPoint
     ) {
-      strategic = {
-        directive: SQUAD_DIRECTIVE.ADVANCE,
-        objectiveTarget: situational.threatPoint,
-        targetStopDistance: 0,
-        targetIsObjective: false,
-      };
+      strategic.directive = SQUAD_DIRECTIVE.ADVANCE;
+      strategic.objectiveTarget = situational.threatPoint;
+      strategic.targetStopDistance = 0;
+      strategic.targetIsObjective = false;
     }
     const moveOrder = shared?.moveOrder ?? null;
     if (
@@ -205,26 +223,27 @@ export function useSquadOrchestration({
     ) {
       const playerPos = registry.get(controlledUnitId)?.position;
       if (playerPos) {
-        strategic = {
-          directive: SQUAD_DIRECTIVE.ADVANCE,
-          objectiveTarget: { x: playerPos.x, z: playerPos.z },
-          targetStopDistance: 0,
-          targetIsObjective: false,
-        };
+        const point = playerTargetPointRef.current;
+        point.x = playerPos.x;
+        point.z = playerPos.z;
+        strategic.directive = SQUAD_DIRECTIVE.ADVANCE;
+        strategic.objectiveTarget = point;
+        strategic.targetStopDistance = 0;
+        strategic.targetIsObjective = false;
       }
     }
     const holdingPosition = team === "ally" && shared?.holdPosition === true;
     if (holdingPosition) {
-      strategic = { directive: null, objectiveTarget: null };
+      strategic.directive = null;
+      strategic.objectiveTarget = null;
+      strategic.targetStopDistance = undefined;
+      strategic.targetIsObjective = undefined;
     }
     if (moveOrder && !shared?.attackOrder) {
-      strategic = {
-        ...strategic,
-        objectiveTarget: moveOrder.point,
-        targetStopDistance: 4,
-        targetIsObjective: true,
-        directive: SQUAD_DIRECTIVE.ADVANCE,
-      };
+      strategic.directive = SQUAD_DIRECTIVE.ADVANCE;
+      strategic.objectiveTarget = moveOrder.point;
+      strategic.targetStopDistance = 4;
+      strategic.targetIsObjective = true;
     }
     const hasMissionDirective = holdingPosition
       ? false

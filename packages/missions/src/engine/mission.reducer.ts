@@ -1,5 +1,11 @@
 import { FAIL_TYPE } from "../missions.config";
-import type { Mission, MissionZone, Objective } from "../missions.types";
+import type {
+  Mission,
+  MissionZone,
+  Objective,
+  Team,
+  Vec2,
+} from "../missions.types";
 import { OBJECTIVE_EVALUATORS } from "./objectives/objective.evaluators";
 import type {
   ObjectiveContext,
@@ -31,6 +37,54 @@ export interface Reduction {
 }
 
 const unchanged: Reduction = { effects: [], changed: false };
+const EMPTY_EFFECTS: MissionEffect[] = [];
+
+function spawnEffects(squadIds: readonly string[]): MissionEffect[] {
+  if (squadIds.length === 0) return EMPTY_EFFECTS;
+  const effects: MissionEffect[] = [];
+  for (let i = 0; i < squadIds.length; i += 1) {
+    effects.push({ type: "spawnSquad", squadId: squadIds[i] });
+  }
+  return effects;
+}
+
+const zoneIndexCache = new WeakMap<Mission, ReadonlyMap<string, MissionZone>>();
+
+function zoneIndexFor(mission: Mission): ReadonlyMap<string, MissionZone> {
+  let index = zoneIndexCache.get(mission);
+  if (!index) {
+    index = new Map<string, MissionZone>();
+    for (const zone of mission.zones) index.set(zone.id, zone);
+    zoneIndexCache.set(mission, index);
+  }
+  return index;
+}
+
+let contextRun: MissionRun | null = null;
+let contextZoneIndex: ReadonlyMap<string, MissionZone> | null = null;
+const objectivePositionsScratch: Vec2[] = [];
+
+const objectiveContext: ObjectiveContext = {
+  elapsed: 0,
+  kills: { ally: 0, enemy: 0 } as Record<Team, number>,
+  squad: (id) => contextRun!.squads.get(id),
+  positions: (squadId) => {
+    const run = contextRun!;
+    if (squadId === "player" || squadId === run.playerUnitId) {
+      const position =
+        run.unitPositions.get(run.playerUnitId) ??
+        run.unitPositions.get("player");
+      objectivePositionsScratch.length = 0;
+      if (position) objectivePositionsScratch.push(position);
+      return objectivePositionsScratch;
+    }
+    return alivePositions(run, squadId, objectivePositionsScratch);
+  },
+  zone: (zoneId) => contextZoneIndex!.get(zoneId),
+  zoneState: (zoneId) => contextRun!.zoneStates.get(zoneId),
+  route: (squadId) => contextRun!.routes.get(squadId),
+  holdSeconds: (objectiveId) => contextRun!.objectiveHolds.get(objectiveId) ?? 0,
+};
 
 export function reduce(
   run: MissionRun,
@@ -55,19 +109,14 @@ export function beginMission(
   run.pendingSpawns = initialPendingSpawns(mission);
   updateRoutes(run, mission);
   evaluateObjectives(run, mission);
-  return takeDueSpawns(run, 0).map((squadId) => ({
-    type: "spawnSquad",
-    squadId,
-  }));
+  return spawnEffects(takeDueSpawns(run, 0));
 }
 
 function tick(run: MissionRun, mission: Mission, dt: number): Reduction {
   if (run.status !== "active") return unchanged;
 
   run.elapsed += dt;
-  const effects: MissionEffect[] = takeDueSpawns(run, run.elapsed).map(
-    (squadId) => ({ type: "spawnSquad", squadId }),
-  );
+  const effects = spawnEffects(takeDueSpawns(run, run.elapsed));
 
   let changed = false;
   if (run.notice && run.elapsed >= run.notice.expiresAt) {
@@ -150,29 +199,11 @@ function evaluateObjectives(run: MissionRun, mission: Mission): boolean {
   const dt = Math.max(0, run.elapsed - run.lastEvaluatedElapsed);
   run.lastEvaluatedElapsed = run.elapsed;
 
-  const zoneById = new Map<string, MissionZone>(
-    mission.zones.map((zone) => [zone.id, zone]),
-  );
-  const ctx: ObjectiveContext = {
-    elapsed: run.elapsed,
-    kills: run.kills,
-    squad: (id) => run.squads.get(id),
-    positions: (squadId) => {
-      // "player" aliases to the currently controlled unit so player-driven
-      // objectives (reach/escort) follow vehicle switching.
-      if (squadId === "player" || squadId === run.playerUnitId) {
-        const position =
-          run.unitPositions.get(run.playerUnitId) ??
-          run.unitPositions.get("player");
-        return position ? [position] : [];
-      }
-      return alivePositions(run, squadId);
-    },
-    zone: (zoneId) => zoneById.get(zoneId),
-    zoneState: (zoneId) => run.zoneStates.get(zoneId),
-    route: (squadId) => run.routes.get(squadId),
-    holdSeconds: (objectiveId) => run.objectiveHolds.get(objectiveId) ?? 0,
-  };
+  contextRun = run;
+  contextZoneIndex = zoneIndexFor(mission);
+  objectiveContext.elapsed = run.elapsed;
+  objectiveContext.kills = run.kills;
+  const ctx = objectiveContext;
 
   let changed = false;
   mission.objectives.forEach((o, i) => {
@@ -202,16 +233,28 @@ function evaluateObjectives(run: MissionRun, mission: Mission): boolean {
   });
 
   if (run.status === "active") {
-    const required = run.objectives.filter((o) => o.required);
-    if (required.some((o) => o.status === "failed")) {
-      finishRun(run, mission, "failed");
-      changed = true;
-    } else {
-      const goals = required.filter((o) => o.kind === "goal");
-      if (goals.length > 0 && goals.every((o) => o.status === "complete")) {
-        finishRun(run, mission, "success");
-        changed = true;
+    let failed = false;
+    let hasGoal = false;
+    let goalsComplete = true;
+    for (let i = 0; i < run.objectives.length; i += 1) {
+      const progress = run.objectives[i];
+      if (!progress.required) continue;
+      if (progress.status === "failed") {
+        failed = true;
+        break;
       }
+      if (progress.kind === "goal") {
+        hasGoal = true;
+        if (progress.status !== "complete") goalsComplete = false;
+      }
+    }
+    if (failed) {
+      finishRun(run, mission, "failed");
+      return true;
+    }
+    if (hasGoal && goalsComplete) {
+      finishRun(run, mission, "success");
+      return true;
     }
   }
   return changed;
