@@ -1,0 +1,143 @@
+"use client";
+
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { BufferGeometry, Group, Material, Matrix4, Mesh, Object3D } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+
+export const STATIC_BATCH_SKIP = "staticBatchSkip";
+const STATIC_BATCH_ROOT = "staticBatchRoot";
+
+type Bucket = {
+  material: Material;
+  castShadow: boolean;
+  receiveShadow: boolean;
+  frustumCulled: boolean;
+  renderOrder: number;
+  geometries: BufferGeometry[];
+  meshes: Mesh[];
+};
+
+function attributeKey(geometry: BufferGeometry): string {
+  return Object.keys(geometry.attributes)
+    .sort()
+    .map((name) => {
+      const attribute = geometry.attributes[name];
+      return `${name}:${attribute.itemSize}:${attribute.normalized ? 1 : 0}`;
+    })
+    .join("|");
+}
+
+function canBatch(mesh: Mesh): boolean {
+  const geometry = mesh.geometry as BufferGeometry | undefined;
+  if (!geometry?.attributes?.position) return false;
+  if (Array.isArray(mesh.material) || !mesh.material) return false;
+  if ((mesh as { isInstancedMesh?: boolean }).isInstancedMesh) return false;
+  if ((mesh as { isSkinnedMesh?: boolean }).isSkinnedMesh) return false;
+  if (Object.keys(geometry.morphAttributes).length > 0) return false;
+  if (Object.keys(mesh.userData).length > 0) return false;
+  return true;
+}
+
+export function StaticBatch({
+  children,
+  batchKey,
+}: {
+  children: ReactNode;
+  batchKey?: unknown;
+}) {
+  const groupRef = useRef<Group>(null);
+
+  useLayoutEffect(() => {
+    const group = groupRef.current;
+    if (!group) return;
+
+    group.updateWorldMatrix(true, true);
+    const inverse = new Matrix4().copy(group.matrixWorld).invert();
+    const buckets = new Map<string, Bucket>();
+    const mergedMeshes: Mesh[] = [];
+
+    const walk = (object: Object3D) => {
+      if (object !== group) {
+        if (!object.visible) return;
+        if (object.userData[STATIC_BATCH_SKIP]) return;
+        if (object.userData[STATIC_BATCH_ROOT]) return;
+      }
+
+      const mesh = object as Mesh;
+      if (mesh.isMesh && canBatch(mesh)) {
+        let geometry = (mesh.geometry as BufferGeometry).clone();
+        if (geometry.index) {
+          const flat = geometry.toNonIndexed();
+          geometry.dispose();
+          geometry = flat;
+        }
+        geometry.applyMatrix4(new Matrix4().multiplyMatrices(inverse, mesh.matrixWorld));
+
+        const material = mesh.material as Material;
+        const key = [
+          material.uuid,
+          mesh.castShadow ? 1 : 0,
+          mesh.receiveShadow ? 1 : 0,
+          mesh.frustumCulled ? 1 : 0,
+          mesh.renderOrder,
+          attributeKey(geometry),
+        ].join(":");
+
+        let bucket = buckets.get(key);
+        if (!bucket) {
+          bucket = {
+            material,
+            castShadow: mesh.castShadow,
+            receiveShadow: mesh.receiveShadow,
+            frustumCulled: mesh.frustumCulled,
+            renderOrder: mesh.renderOrder,
+            geometries: [],
+            meshes: [],
+          };
+          buckets.set(key, bucket);
+        }
+        bucket.geometries.push(geometry);
+        bucket.meshes.push(mesh);
+      }
+
+      for (const child of [...object.children]) walk(child);
+    };
+
+    walk(group);
+
+    for (const bucket of buckets.values()) {
+      if (bucket.geometries.length < 2) {
+        for (const geometry of bucket.geometries) geometry.dispose();
+        continue;
+      }
+      const merged = mergeGeometries(bucket.geometries, false);
+      for (const geometry of bucket.geometries) geometry.dispose();
+      if (!merged) continue;
+
+      const mesh = new Mesh(merged, bucket.material);
+      mesh.castShadow = bucket.castShadow;
+      mesh.receiveShadow = bucket.receiveShadow;
+      mesh.frustumCulled = bucket.frustumCulled;
+      mesh.renderOrder = bucket.renderOrder;
+      group.add(mesh);
+      mergedMeshes.push(mesh);
+      for (const source of bucket.meshes) source.visible = false;
+    }
+
+    return () => {
+      for (const mesh of mergedMeshes) {
+        group.remove(mesh);
+        (mesh.geometry as BufferGeometry).dispose();
+      }
+      for (const bucket of buckets.values()) {
+        for (const mesh of bucket.meshes) mesh.visible = true;
+      }
+    };
+  }, [batchKey]);
+
+  return (
+    <group ref={groupRef} userData={{ [STATIC_BATCH_ROOT]: true }}>
+      {children}
+    </group>
+  );
+}

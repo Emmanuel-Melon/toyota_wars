@@ -1,5 +1,6 @@
 // soldier/soldier.tsx
-import type { ComponentProps } from "react";
+import { useMemo, type ComponentProps } from "react";
+import { StaticBatch } from "../static-batch";
 import { SoldierArms } from "./parts/arms";
 import { SoldierHead } from "./parts/head";
 import { SoldierLegs } from "./parts/legs";
@@ -27,13 +28,19 @@ export function Soldier({
 }: SoldierProps) {
   const assets = useSoldierAssets(resolveSoldierPalette(palette));
   const gear: SoldierLoadout = { ...DEFAULT_LOADOUT, ...loadout };
+  const batchKey = useMemo(
+    () => ({ assets, vest: gear.vest, radio: gear.radio }),
+    [assets, gear.vest, gear.radio],
+  );
 
   return (
     <group {...groupProps}>
       <SoldierLegs pose={pose} assets={assets} />
-      <SoldierTorso assets={assets} loadout={gear} />
+      <StaticBatch batchKey={batchKey}>
+        <SoldierTorso assets={assets} loadout={gear} />
+        <SoldierHead assets={assets} />
+      </StaticBatch>
       <SoldierArms pose={pose} assets={assets} />
-      <SoldierHead assets={assets} />
     </group>
   );
 }

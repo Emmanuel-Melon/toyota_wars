@@ -1,5 +1,6 @@
 // packages/models/src/environment/components/arena-structures.tsx
 import { useMemo, type ComponentType } from "react";
+import { StaticBatch } from "../../static-batch";
 import type { StructureVisual } from "../types";
 import { Building } from "./structures/building";
 import { Checkpoint } from "./structures/checkpoint";
@@ -65,11 +66,13 @@ export function ArenaStructures({
             ]}
             rotation={[0, structure.yaw, 0]}
           >
-            <Part
-              structure={structure}
-              materials={materials}
-              unitBox={unitBox}
-            />
+            <StaticBatch batchKey={structure.id}>
+              <Part
+                structure={structure}
+                materials={materials}
+                unitBox={unitBox}
+              />
+            </StaticBatch>
           </group>
         );
       })}

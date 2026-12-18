@@ -5,6 +5,7 @@ import { useEffect, useMemo } from "react";
 import type { PickupShellProps } from "../../types";
 import { createFlareGeometry } from "../../geometry/pickup";
 import { getPickupDetailMaterials } from "./pickup-detail-materials";
+import { StaticBatch } from "../../../static-batch";
 import { PICKUP_SHELL_FRONT } from "./pickup.config";
 import { AxlesAndSuspension } from "./shell/axles-and-suspension";
 import { BullBar } from "./shell/bull-bar";
@@ -19,7 +20,7 @@ export function PickupShell({ materials, children }: PickupShellProps) {
   useEffect(() => () => flare.dispose(), [flare]);
 
   return (
-    <>
+    <StaticBatch batchKey={materials}>
       <FrontFascia materials={materials} d={d} />
       {PICKUP_SHELL_FRONT.bullBar && (
         <BullBar darkMat={materials.dark} steelMat={d.steel} />
@@ -31,6 +32,6 @@ export function PickupShell({ materials, children }: PickupShellProps) {
       <ChassisAndTank materials={materials} d={d} />
       <AxlesAndSuspension materials={materials} d={d} />
       <DrivetrainAndExhaust darkMat={materials.dark} exhaustMat={d.exhaust} />
-    </>
+    </StaticBatch>
   );
 }

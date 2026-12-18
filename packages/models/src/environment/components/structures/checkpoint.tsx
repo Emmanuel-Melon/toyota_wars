@@ -1,5 +1,6 @@
 // structures/checkpoint.tsx
 import { useMemo } from "react";
+import { STATIC_BATCH_SKIP } from "../../../static-batch";
 import * as Soldier from "../../../soldier";
 import { Box } from "./structure-box";
 import { Watchtower } from "./watchtower";
@@ -145,6 +146,7 @@ export function Checkpoint({
       {guards.map((guard) => (
         <group
           key={guard.id}
+          userData={{ [STATIC_BATCH_SKIP]: true }}
           position={[
             guard.position.x,
             guard.position.y + Soldier.poses.standing.pelvisHeight,

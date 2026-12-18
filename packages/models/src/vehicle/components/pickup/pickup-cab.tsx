@@ -5,6 +5,7 @@ import { useEffect, useMemo } from "react";
 import type { PickupCabProps } from "../../types";
 import { createCabGeometry } from "../../geometry/pickup";
 import { sliceGeometryBelowY } from "../../geometry/slice";
+import { StaticBatch } from "../../../static-batch";
 import { CabCutawayEdge } from "./cab/cab-cutaway-edge";
 import { CabExteriorDetails } from "./cab/cab-exterior-details"; // NEW
 import { CabFullRoofExtras } from "./cab/cab-full-roof-extras";
@@ -23,6 +24,10 @@ export function PickupCab({
   cutaway = true,
 }: PickupCabProps) {
   const d = getPickupDetailMaterials();
+  const batchKey = useMemo(
+    () => ({ materials, cutaway }),
+    [materials, cutaway],
+  );
 
   const cab = useMemo(() => {
     const full = createCabGeometry();
@@ -36,21 +41,25 @@ export function PickupCab({
 
   return (
     <>
-      <CabShell cab={cab} materials={materials} d={d} cutaway={cutaway} />
+      <StaticBatch batchKey={batchKey}>
+        <CabShell cab={cab} materials={materials} d={d} cutaway={cutaway} />
 
-      {cutaway ? (
-        <>
-          <CabCutawayEdge materials={materials} rubberMat={d.rubber} />
-          <PickupCabInterior materials={materials} />
-        </>
-      ) : (
+        {cutaway && (
+          <>
+            <CabCutawayEdge materials={materials} rubberMat={d.rubber} />
+            <PickupCabInterior materials={materials} />
+          </>
+        )}
+
+        <CabExteriorDetails materials={materials} d={d} /> {/* NEW */}
+        <CabSideMirrors materials={materials} gasketMat={d.gasket} />
+        <CabRunningBoards materials={materials} d={d} />
+      </StaticBatch>
+
+      {!cutaway && (
         <CabFullRoofExtras materials={materials} windows={windows} />
       )}
-
-      <CabExteriorDetails materials={materials} d={d} /> {/* NEW */}
       {doors}
-      <CabSideMirrors materials={materials} gasketMat={d.gasket} />
-      <CabRunningBoards materials={materials} d={d} />
       {extra}
     </>
   );
