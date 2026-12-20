@@ -90,6 +90,12 @@ export function ArenaObstacles({
     [obstacles, terrain],
   );
 
+  const variantCounts = useMemo(() => {
+    const counts = new Array<number>(ROCK_VARIANTS).fill(0);
+    for (const rock of rockEntries) counts[rock.variant] += 1;
+    return counts;
+  }, [rockEntries]);
+
   const visibleRocks = useMemo(() => {
     if (!focus || visibleRadius === undefined) return rockEntries;
     const radiusSq = (visibleRadius + 8) ** 2;
@@ -138,8 +144,10 @@ export function ArenaObstacles({
         index += 1;
       }
       mesh.count = index;
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      if (index > 0) {
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      }
     }
   }, [color, dummy, visibleRocks]);
 
@@ -159,7 +167,7 @@ export function ArenaObstacles({
           ref={(mesh) => {
             meshes.current[variant] = mesh;
           }}
-          args={[geometry, material, Math.max(1, rockEntries.length)]}
+          args={[geometry, material, Math.max(1, variantCounts[variant])]}
           castShadow
           receiveShadow
           frustumCulled={false}

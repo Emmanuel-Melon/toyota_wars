@@ -128,6 +128,15 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
         .filter((c): c is CircleXZ => c !== null);
       return [...fromObstacles, ...clearings];
     }, [obstacles, clearings]);
+    const blockerKey = useMemo(
+      () =>
+        blockers
+          .map(({ x, z, radius }) =>
+            `${x.toFixed(2)}:${z.toFixed(2)}:${radius.toFixed(2)}`,
+          )
+          .join("|"),
+      [blockers],
+    );
 
     const roadClearance =
       roadWidth / 2 +
@@ -229,7 +238,7 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
       scatterAround(centerRef.current.x, centerRef.current.z);
     }, [
       terrain,
-      blockers,
+      blockerKey,
       roads,
       roadClearance,
       bound,

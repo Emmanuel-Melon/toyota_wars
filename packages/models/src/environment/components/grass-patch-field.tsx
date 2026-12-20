@@ -229,6 +229,15 @@ export const GrassPatchField = forwardRef<
         ),
     [obstacles],
   );
+  const obstacleKey = useMemo(
+    () =>
+      parsedObstacles
+        .map(({ x, z, radius }) =>
+          `${x.toFixed(2)}:${z.toFixed(2)}:${radius.toFixed(2)}`,
+        )
+        .join("|"),
+    [parsedObstacles],
+  );
 
   const snapStep = Math.max(20, areaSize * 0.25);
   const roadClearance = roadWidth / 2 + ROAD_EDGE_MARGIN;
@@ -322,7 +331,7 @@ export const GrassPatchField = forwardRef<
     scatterAround(centerRef.current.x, centerRef.current.z);
   }, [
     terrain,
-    parsedObstacles,
+    obstacleKey,
     roads,
     roadClearance,
     bound,
