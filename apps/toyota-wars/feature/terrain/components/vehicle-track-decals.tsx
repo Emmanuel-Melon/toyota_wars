@@ -1,3 +1,4 @@
+// apps/toyota-wars/feature/terrain/components/vehicle-track-decals.tsx
 "use client";
 
 import { useCallback, useEffect, useMemo } from "react";

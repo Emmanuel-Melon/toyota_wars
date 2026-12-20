@@ -1,4 +1,5 @@
-import * as THREE from "three";
+// packages/models/src/environment/textures/road.texture.ts
+ import * as THREE from "three";
 
 const TEXTURE_SIZE = 256;
 const ROAD_SEED = 0x51a7d0f3;

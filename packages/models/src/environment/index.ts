@@ -4,7 +4,6 @@ export * from "./geometry/rock.geometry";
 export * from "./geometry/road-chunk.geometry";
 export * from "./textures/ground.texture";
 export * from "./textures/road.texture";
-export * from "./materials/terrain-chunk-material";
 export * from "./components/terrain-chunk";
 export * from "./components/grass-patch-field";
 export * from "./components/arena-obstacles";

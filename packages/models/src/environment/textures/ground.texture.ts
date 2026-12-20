@@ -1,3 +1,4 @@
+// packages/models/src/environment/textures/ground.texture.ts
 import * as THREE from "three";
 
 function createNoiseCanvas(

@@ -2,17 +2,14 @@
 import { memo, useMemo } from "react";
 import * as THREE from "three";
 import type { TerrainSampler } from "../types";
-import { TerrainChunkMaterial } from "../materials/terrain-chunk-material";
 
 type TerrainChunkProps = {
   chunkX: number;
   chunkZ: number;
   terrain: TerrainSampler;
+  material: THREE.Material;
   size?: number;
   segments?: number;
-  worldMin: [number, number];
-  worldSpan: number;
-  trackMap: THREE.Texture;
 };
 
 const geometryCaches = new WeakMap<
@@ -87,11 +84,9 @@ export const TerrainChunk = memo(function TerrainChunk({
   chunkX,
   chunkZ,
   terrain,
+  material,
   size = 120,
   segments = 64,
-  worldMin,
-  worldSpan,
-  trackMap,
 }: TerrainChunkProps) {
   const originX = chunkX * size;
   const originZ = chunkZ * size;
@@ -117,16 +112,8 @@ export const TerrainChunk = memo(function TerrainChunk({
       position={[originX, 0, originZ]}
       rotation={[-Math.PI / 2, 0, 0]}
       geometry={geometry}
+      material={material}
       receiveShadow
-    >
-      <TerrainChunkMaterial
-        size={size}
-        chunkX={chunkX}
-        chunkZ={chunkZ}
-        worldMin={worldMin}
-        worldSpan={worldSpan}
-        trackMap={trackMap}
-      />
-    </mesh>
+    />
   );
 });

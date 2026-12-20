@@ -1,3 +1,4 @@
+// packages/models/src/static-batch.tsx
 "use client";
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";

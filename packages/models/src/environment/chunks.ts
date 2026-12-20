@@ -1,3 +1,4 @@
+// packages/models/src/environment/chunks.ts
 export type ChunkCoord = {
   x: number;
   z: number;

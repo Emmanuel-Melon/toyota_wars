@@ -1,3 +1,4 @@
+// apps/toyota-wars/feature/terrain/components/plains-environment.config.ts
 import { TIME_OF_DAY } from "@toyota/missions";
 
 type EnvironmentPreset = {

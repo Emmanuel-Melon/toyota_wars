@@ -129,8 +129,57 @@ export const TerrainManager = memo(function TerrainManager({
   );
   const worldMin = useMemo<[number, number]>(() => [-bound, -bound], [bound]);
   const worldSpan = Math.max(1, bound * 2);
+  const material = useMemo(() => {
+    const { colorMap, roughnessMap } = Environment.getProceduralGroundTextures(
+      chunkSize / 12,
+    );
+    const mat = new THREE.MeshStandardMaterial({
+      map: colorMap,
+      roughnessMap,
+      roughness: 0.85,
+      metalness: 0.05,
+    });
+
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uTrack = { value: trackMap };
+      shader.uniforms.uWorldMin = { value: new THREE.Vector2(...worldMin) };
+      shader.uniforms.uWorldSpan = { value: worldSpan };
+
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          "#include <common>",
+          `#include <common>
+          varying vec2 vWorldXZ;`,
+        )
+        .replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>
+          vec4 terrainWorldPos = modelMatrix * vec4(transformed, 1.0);
+          vWorldXZ = terrainWorldPos.xz;`,
+        );
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <common>",
+          `#include <common>
+          varying vec2 vWorldXZ;
+          uniform sampler2D uTrack;
+          uniform vec2 uWorldMin;
+          uniform float uWorldSpan;`,
+        )
+        .replace(
+          "#include <map_fragment>",
+          `#include <map_fragment>
+          vec2 trackUv = (vWorldXZ - uWorldMin) / uWorldSpan;
+          float roadTrack = texture2D(uTrack, trackUv).r;
+          diffuseColor.rgb *= mix(1.0, 0.45, roadTrack);`,
+        );
+    };
+    return mat;
+  }, [chunkSize, trackMap, worldMin, worldSpan]);
 
   useEffect(() => () => trackMap.dispose(), [trackMap]);
+  useEffect(() => () => material.dispose(), [material]);
   useEffect(
     () => () => Environment.clearTerrainChunkGeometry(terrain),
     [terrain],
@@ -144,11 +193,9 @@ export const TerrainManager = memo(function TerrainManager({
           chunkX={chunk.chunkX}
           chunkZ={chunk.chunkZ}
           terrain={terrain}
+          material={material}
           size={chunkSize}
           segments={chunk.segments}
-          worldMin={worldMin}
-          worldSpan={worldSpan}
-          trackMap={trackMap}
         />
       ))}
     </group>
