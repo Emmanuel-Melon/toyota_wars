@@ -1,5 +1,6 @@
 // packages/models/src/environment/components/structures/watchtower.tsx
 import type { BufferGeometry, Material } from "three";
+import { wallBatchUserData } from "./structure-assets";
 import type { StructurePartProps } from "./structure.types";
 
 type TowerMaterials = StructurePartProps["materials"];
@@ -134,7 +135,8 @@ function TowerCabinAndRoof({
         position={[0, cabinY, 0]}
         scale={[width * 0.72, cabinHeight, depth * 0.72]}
         geometry={unitBox}
-        material={materials.wall}
+        material={materials.wallMat}
+        userData={wallBatchUserData(materials)}
         castShadow
         receiveShadow
       />

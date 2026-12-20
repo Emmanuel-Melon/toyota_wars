@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { STATIC_BATCH_SKIP } from "../../../static-batch";
 import * as Soldier from "../../../soldier";
 import { Box } from "./structure-box";
+import { wallBatchUserData } from "./structure-assets";
 import { Watchtower } from "./watchtower";
 import { CHECKPOINT, getCheckpointSlots } from "./structure-slots";
 import type { StructurePartProps } from "./structure.types";
@@ -17,7 +18,8 @@ function Booth({
     <group position={[x, 0, z]}>
       <Box
         unitBox={unitBox}
-        material={materials.wall}
+        material={materials.wallMat}
+        userData={wallBatchUserData(materials)}
         position={[0, 1.2, 0]}
         size={[2.2, 2.4, 2.2]}
       />

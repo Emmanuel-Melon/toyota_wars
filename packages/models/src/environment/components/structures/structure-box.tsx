@@ -7,6 +7,7 @@ type BoxProps = {
   position: [number, number, number];
   size: [number, number, number];
   rotationY?: number;
+  userData?: Record<string, unknown>;
 };
 
 export function Box({
@@ -15,6 +16,7 @@ export function Box({
   position,
   size,
   rotationY = 0,
+  userData,
 }: BoxProps) {
   return (
     <mesh
@@ -23,6 +25,7 @@ export function Box({
       scale={size}
       geometry={unitBox}
       material={material}
+      userData={userData}
       castShadow
       receiveShadow
     />

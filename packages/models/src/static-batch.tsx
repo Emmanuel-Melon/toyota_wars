@@ -2,10 +2,21 @@
 "use client";
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { BufferGeometry, Group, Material, Matrix4, Mesh, Object3D } from "three";
+import {
+  BufferGeometry,
+  Color,
+  Float32BufferAttribute,
+  Group,
+  Material,
+  Matrix4,
+  Mesh,
+  Object3D,
+} from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 export const STATIC_BATCH_SKIP = "staticBatchSkip";
+export const STATIC_BATCH_COLOR = "staticBatchColor";
+export const STATIC_BATCH_MATERIAL = "staticBatchMaterial";
 const STATIC_BATCH_ROOT = "staticBatchRoot";
 
 type Bucket = {
@@ -15,7 +26,8 @@ type Bucket = {
   frustumCulled: boolean;
   renderOrder: number;
   geometries: BufferGeometry[];
-  meshes: Mesh[];
+  meshes: Map<Mesh, boolean>;
+  forceMerge: boolean;
 };
 
 function attributeKey(geometry: BufferGeometry): string {
@@ -74,7 +86,24 @@ export function StaticBatch({
         }
         geometry.applyMatrix4(new Matrix4().multiplyMatrices(inverse, mesh.matrixWorld));
 
-        const material = mesh.material as Material;
+        const batchColor = mesh.userData[STATIC_BATCH_COLOR] as
+          | string
+          | undefined;
+        if (batchColor) {
+          const color = new Color(batchColor);
+          const count = geometry.attributes.position.count;
+          const colors = new Float32Array(count * 3);
+          for (let i = 0; i < count; i += 1) {
+            colors[i * 3] = color.r;
+            colors[i * 3 + 1] = color.g;
+            colors[i * 3 + 2] = color.b;
+          }
+          geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+        }
+
+        const material = (mesh.userData[STATIC_BATCH_MATERIAL] as
+          | Material
+          | undefined) ?? (mesh.material as Material);
         const key = [
           material.uuid,
           mesh.castShadow ? 1 : 0,
@@ -93,12 +122,14 @@ export function StaticBatch({
             frustumCulled: mesh.frustumCulled,
             renderOrder: mesh.renderOrder,
             geometries: [],
-            meshes: [],
+            meshes: new Map(),
+            forceMerge: false,
           };
           buckets.set(key, bucket);
         }
         bucket.geometries.push(geometry);
-        bucket.meshes.push(mesh);
+        bucket.meshes.set(mesh, mesh.visible);
+        if (batchColor) bucket.forceMerge = true;
       }
 
       for (const child of [...object.children]) walk(child);
@@ -107,7 +138,7 @@ export function StaticBatch({
     walk(group);
 
     for (const bucket of buckets.values()) {
-      if (bucket.geometries.length < 2) {
+      if (bucket.geometries.length < 2 && !bucket.forceMerge) {
         for (const geometry of bucket.geometries) geometry.dispose();
         continue;
       }
@@ -122,7 +153,7 @@ export function StaticBatch({
       mesh.renderOrder = bucket.renderOrder;
       group.add(mesh);
       mergedMeshes.push(mesh);
-      for (const source of bucket.meshes) source.visible = false;
+      for (const source of bucket.meshes.keys()) source.visible = false;
     }
 
     return () => {
@@ -131,7 +162,7 @@ export function StaticBatch({
         (mesh.geometry as BufferGeometry).dispose();
       }
       for (const bucket of buckets.values()) {
-        for (const mesh of bucket.meshes) mesh.visible = true;
+        for (const [mesh, visible] of bucket.meshes) mesh.visible = visible;
       }
     };
   }, [batchKey]);

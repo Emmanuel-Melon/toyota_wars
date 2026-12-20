@@ -3,13 +3,14 @@ import type { BoxGeometry, MeshStandardMaterial } from "three";
 import type { StructureVisual } from "../../types";
 
 export type StructureMaterials = {
-  wall: MeshStandardMaterial;
   trim: MeshStandardMaterial;
   roof: MeshStandardMaterial;
   wood: MeshStandardMaterial;
   sandbag: MeshStandardMaterial;
   stripeRed: MeshStandardMaterial;
   stripeWhite: MeshStandardMaterial;
+  wallMat: MeshStandardMaterial;
+  wallColor?: string;
 };
 
 export type StructurePartProps = {

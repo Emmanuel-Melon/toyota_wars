@@ -1,4 +1,5 @@
 // packages/models/src/environment/components/structures/building.tsx
+import { wallBatchUserData } from "./structure-assets";
 import type { StructurePartProps } from "./structure.types";
 
 export function Building({
@@ -37,7 +38,8 @@ export function Building({
         position={[0, plinthHeight + wallHeight / 2, 0]}
         scale={[width, wallHeight, depth]}
         geometry={unitBox}
-        material={materials.wall}
+        material={materials.wallMat}
+        userData={wallBatchUserData(materials)}
         castShadow
         receiveShadow
       />

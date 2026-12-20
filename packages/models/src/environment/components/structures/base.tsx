@@ -1,6 +1,7 @@
 // structures/base.tsx
 import { useMemo } from "react";
 import { Box } from "./structure-box";
+import { wallBatchUserData } from "./structure-assets";
 import { getBaseLayout } from "./base-layout";
 import { BASE_PART_COMPONENTS } from "./structure-parts";
 import type { StructurePartProps } from "./structure.types";
@@ -14,7 +15,8 @@ export function Base({ structure, materials, unitBox }: StructurePartProps) {
         <Box
           key={wall.id}
           unitBox={unitBox}
-          material={materials.wall}
+          material={materials.wallMat}
+          userData={wallBatchUserData(materials)}
           position={wall.position}
           size={wall.size}
         />

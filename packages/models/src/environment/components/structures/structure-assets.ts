@@ -1,6 +1,11 @@
 // packages/models/src/environment/components/structures/structure-assets.ts
 import { useEffect, useMemo } from "react";
 import { BoxGeometry, MeshStandardMaterial } from "three";
+import {
+  STATIC_BATCH_COLOR,
+  STATIC_BATCH_MATERIAL,
+} from "../../../static-batch";
+import type { StructureMaterials } from "./structure.types";
 
 const WALL_COLORS = ["#a78f6a", "#9d8464", "#b09a76", "#8f7a5e"] as const;
 const ROOF_COLOR = "#5d4634";
@@ -16,6 +21,15 @@ export function colorFor(id: string): string {
     hash = (hash * 31 + id.charCodeAt(index)) >>> 0;
   }
   return WALL_COLORS[hash % WALL_COLORS.length];
+}
+
+export function wallBatchUserData(
+  materials: Pick<StructureMaterials, "wallMat" | "wallColor">,
+) {
+  return {
+    [STATIC_BATCH_COLOR]: materials.wallColor ?? WALL_COLORS[0],
+    [STATIC_BATCH_MATERIAL]: materials.wallMat,
+  };
 }
 
 /** Shared unit box + material set for every structure in the arena. */
@@ -53,17 +67,12 @@ export function useStructureAssets() {
       roughness: 0.8,
       metalness: 0.05,
     });
-    const wallMats = new Map<string, MeshStandardMaterial>();
-    for (const hex of WALL_COLORS) {
-      wallMats.set(
-        hex,
-        new MeshStandardMaterial({
-          color: hex,
-          roughness: 0.88,
-          metalness: 0.04,
-        }),
-      );
-    }
+    const wallMat = new MeshStandardMaterial({
+      color: "#ffffff",
+      vertexColors: true,
+      roughness: 0.88,
+      metalness: 0.04,
+    });
     return {
       trimMat,
       roofMat,
@@ -71,7 +80,7 @@ export function useStructureAssets() {
       sandbag,
       stripeRed,
       stripeWhite,
-      wallMats,
+      wallMat,
     };
   }, []);
 
@@ -84,7 +93,7 @@ export function useStructureAssets() {
       sharedAssets.sandbag.dispose();
       sharedAssets.stripeRed.dispose();
       sharedAssets.stripeWhite.dispose();
-      sharedAssets.wallMats.forEach((m) => m.dispose());
+      sharedAssets.wallMat.dispose();
     };
   }, [unitBox, sharedAssets]);
 
