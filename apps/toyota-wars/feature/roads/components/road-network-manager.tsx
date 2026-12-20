@@ -26,7 +26,7 @@ export const RoadNetworkManager = memo(function RoadNetworkManager({
   visibleRadius,
 }: Props) {
   const material = useMemo(() => {
-    const t = Environment.createProceduralRoadTextures();
+    const t = Environment.getProceduralRoadTextures();
     for (const tex of [t.colorMap, t.roughnessMap]) {
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(1, 1);
@@ -42,14 +42,7 @@ export const RoadNetworkManager = memo(function RoadNetworkManager({
       polygonOffsetUnits: -2,
     });
   }, []);
-  useEffect(
-    () => () => {
-      material.map?.dispose();
-      material.roughnessMap?.dispose();
-      material.dispose();
-    },
-    [material],
-  );
+  useEffect(() => () => material.dispose(), [material]);
 
   const view = useMemo(() => {
     const radius = visibleRadius ?? Math.hypot(bound, bound);

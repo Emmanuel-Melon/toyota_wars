@@ -2,10 +2,7 @@
 import { useMemo, type ComponentType } from "react";
 import { StaticBatch } from "../../static-batch";
 import type { StructureVisual } from "../types";
-import { Building } from "./structures/building";
-import { Checkpoint } from "./structures/checkpoint";
 import type { StructurePartProps } from "./structures/structure.types";
-import { Watchtower } from "./structures/watchtower";
 import { colorFor, useStructureAssets } from "./structures/structure-assets";
 import { BASE_PART_COMPONENTS } from "./structures/structure-parts";
 import { Base } from "./structures/base";
@@ -41,41 +38,71 @@ export function ArenaStructures({
     });
   }, [structures, focus?.x, focus?.z, visibleRadius]);
 
+  const groups = useMemo(() => {
+    const byKey = new Map<
+      string,
+      {
+        key: string;
+        structures: StructureVisual[];
+      }
+    >();
+
+    for (const structure of visibleStructures) {
+      const wallHex = colorFor(structure.id);
+      const key = `${structure.structure}:${wallHex}`;
+      let group = byKey.get(key);
+      if (!group) {
+        group = { key, structures: [] };
+        byKey.set(key, group);
+      }
+      group.structures.push(structure);
+    }
+
+    return [...byKey.values()].map((group) => ({
+      ...group,
+      batchKey: `${group.key}:${group.structures.map((s) => s.id).join(",")}`,
+    }));
+  }, [visibleStructures]);
+
   return (
     <group name="arena-structures">
-      {visibleStructures.map((structure) => {
-        const wallHex = colorFor(structure.id);
-        const Part = STRUCTURE_PARTS[structure.structure];
-        const materials = {
-          wall: sharedAssets.wallMats.get(wallHex) ?? sharedAssets.woodMat,
-          trim: sharedAssets.trimMat,
-          roof: sharedAssets.roofMat,
-          wood: sharedAssets.woodMat,
-          sandbag: sharedAssets.sandbag,
-          stripeRed: sharedAssets.stripeRed,
-          stripeWhite: sharedAssets.stripeWhite,
-        };
+      {groups.map((group) => (
+        <StaticBatch key={group.key} batchKey={group.batchKey}>
+          <group>
+            {group.structures.map((structure) => {
+              const wallHex = colorFor(structure.id);
+              const Part = STRUCTURE_PARTS[structure.structure];
+              const materials = {
+                wall: sharedAssets.wallMats.get(wallHex) ?? sharedAssets.woodMat,
+                trim: sharedAssets.trimMat,
+                roof: sharedAssets.roofMat,
+                wood: sharedAssets.woodMat,
+                sandbag: sharedAssets.sandbag,
+                stripeRed: sharedAssets.stripeRed,
+                stripeWhite: sharedAssets.stripeWhite,
+              };
 
-        return (
-          <group
-            key={structure.id}
-            position={[
-              structure.position.x,
-              structure.position.y,
-              structure.position.z,
-            ]}
-            rotation={[0, structure.yaw, 0]}
-          >
-            <StaticBatch batchKey={structure.id}>
-              <Part
-                structure={structure}
-                materials={materials}
-                unitBox={unitBox}
-              />
-            </StaticBatch>
+              return (
+                <group
+                  key={structure.id}
+                  position={[
+                    structure.position.x,
+                    structure.position.y,
+                    structure.position.z,
+                  ]}
+                  rotation={[0, structure.yaw, 0]}
+                >
+                  <Part
+                    structure={structure}
+                    materials={materials}
+                    unitBox={unitBox}
+                  />
+                </group>
+              );
+            })}
           </group>
-        );
-      })}
+        </StaticBatch>
+      ))}
     </group>
   );
 }

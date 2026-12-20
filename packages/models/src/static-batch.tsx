@@ -35,7 +35,7 @@ function canBatch(mesh: Mesh): boolean {
   if ((mesh as { isInstancedMesh?: boolean }).isInstancedMesh) return false;
   if ((mesh as { isSkinnedMesh?: boolean }).isSkinnedMesh) return false;
   if (Object.keys(geometry.morphAttributes).length > 0) return false;
-  if (Object.keys(mesh.userData).length > 0) return false;
+  if (mesh.userData[STATIC_BATCH_SKIP]) return false;
   return true;
 }
 

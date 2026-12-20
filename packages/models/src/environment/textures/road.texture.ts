@@ -106,12 +106,29 @@ function createTexture(
   return texture;
 }
 
-export function createProceduralRoadTextures(): {
+export type ProceduralRoadTextures = {
   colorMap: THREE.CanvasTexture;
   roughnessMap: THREE.CanvasTexture;
-} {
+};
+
+export function createProceduralRoadTextures(): ProceduralRoadTextures {
   return {
     colorMap: createTexture(createRoadCanvas(false), true),
     roughnessMap: createTexture(createRoadCanvas(true), false),
   };
+}
+
+let roadTextureCache: ProceduralRoadTextures | null = null;
+
+export function getProceduralRoadTextures(): ProceduralRoadTextures {
+  if (roadTextureCache) return roadTextureCache;
+  roadTextureCache = createProceduralRoadTextures();
+  return roadTextureCache;
+}
+
+export function disposeRoadTextures(): void {
+  if (!roadTextureCache) return;
+  roadTextureCache.colorMap.dispose();
+  roadTextureCache.roughnessMap.dispose();
+  roadTextureCache = null;
 }

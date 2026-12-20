@@ -140,6 +140,7 @@ export const TerrainManager = memo(function TerrainManager({
       roughness: 0.85,
       metalness: 0.05,
     });
+    mat.customProgramCacheKey = () => "terrain-road-track-v1";
 
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTrack = { value: trackMap };

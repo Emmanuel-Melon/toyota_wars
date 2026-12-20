@@ -18,3 +18,11 @@ export * from "./components/trees/tree-species";
 export * from "./components/trenches/trenches";
 export * from "./components/trenches/trench-layout";
 export * from "./systems";
+
+import { disposeGroundTextures } from "./textures/ground.texture";
+import { disposeRoadTextures } from "./textures/road.texture";
+
+export function disposeEnvironmentTextures(): void {
+  disposeGroundTextures();
+  disposeRoadTextures();
+}
