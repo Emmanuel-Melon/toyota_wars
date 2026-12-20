@@ -151,38 +151,39 @@ export function buildRoadChunkGeometry(
         : arc[r];
   }
 
-  const turnSign = new Float32Array(rows.length);
-  const innerLimit = new Float64Array(rows.length);
-  innerLimit.fill(Infinity);
+  const turnRadius = new Float64Array(rows.length);
+  turnRadius.fill(Infinity);
   for (let r = 0; r < rows.length; r++) {
     const prev = rows[Math.max(0, r - 1)];
     const next = rows[Math.min(rows.length - 1, r + 1)];
     const cross = prev.dirX * next.dirZ - prev.dirZ * next.dirX;
     const dot = prev.dirX * next.dirX + prev.dirZ * next.dirZ;
-    const angle = Math.atan2(cross, dot);
+    const angle = Math.abs(Math.atan2(cross, dot));
     const span =
       arc[Math.min(rows.length - 1, r + 1)] - arc[Math.max(0, r - 1)];
-    if (Math.abs(angle) > 1e-4 && span > 1e-4) {
-      turnSign[r] = Math.sign(angle);
-      innerLimit[r] = Math.max(0, (span / Math.abs(angle)) * 0.9);
+    if (angle > 1e-4 && span > 1e-4) {
+      turnRadius[r] = Math.max(half * 0.35, (span / angle) * 0.9);
     }
   }
 
   const pos = new Float32Array(rows.length * columns * 3);
   const uv = new Float32Array(rows.length * columns * 2);
-  const idx: number[] = [];
+  const vertexCount = rows.length * columns;
+  const idx =
+    vertexCount > 65535
+      ? new Uint32Array((rows.length - 1) * lateralSegments * 6)
+      : new Uint16Array((rows.length - 1) * lateralSegments * 6);
+  let indexCursor = 0;
 
   for (let r = 0; r < rows.length; r++) {
     const row = rows[r];
     const nx = -row.dirZ;
     const nz = row.dirX;
+    const radius = turnRadius[r];
+    const effectiveHalf = Number.isFinite(radius) ? Math.min(half, radius) : half;
     for (let j = 0; j < columns; j++) {
       const lateral = -1 + (2 * j) / lateralSegments;
-      const side = Math.sign(lateral);
-      let offset = lateral * half;
-      if (side === turnSign[r] && Number.isFinite(innerLimit[r])) {
-        offset = side * Math.min(Math.abs(offset), innerLimit[r]);
-      }
+      const offset = lateral * effectiveHalf;
       const x = row.x + nx * offset;
       const z = row.z + nz * offset;
       const k = r * columns + j;
@@ -200,14 +201,19 @@ export function buildRoadChunkGeometry(
       const b = a + 1;
       const c = a + columns;
       const d = c + 1;
-      idx.push(a, b, c, b, d, c);
+      idx[indexCursor++] = a;
+      idx[indexCursor++] = b;
+      idx[indexCursor++] = c;
+      idx[indexCursor++] = b;
+      idx[indexCursor++] = d;
+      idx[indexCursor++] = c;
     }
   }
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-  geometry.setIndex(idx);
+  geometry.setIndex(new THREE.BufferAttribute(idx, 1));
   geometry.computeVertexNormals();
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
