@@ -12,6 +12,14 @@ type TerrainChunkProps = {
   segments?: number;
 };
 
+export type TerrainChunkGeometryOptions = {
+  chunkX: number;
+  chunkZ: number;
+  terrain: TerrainSampler;
+  size: number;
+  segments: number;
+};
+
 const geometryCaches = new WeakMap<
   TerrainSampler,
   Map<string, THREE.PlaneGeometry>
@@ -80,6 +88,30 @@ export function clearTerrainChunkGeometry(terrain: TerrainSampler): void {
   geometryCaches.delete(terrain);
 }
 
+export function getTerrainChunkGeometry({
+  chunkX,
+  chunkZ,
+  terrain,
+  size,
+  segments,
+}: TerrainChunkGeometryOptions): THREE.PlaneGeometry {
+  let cache = geometryCaches.get(terrain);
+  if (!cache) {
+    cache = new Map();
+    geometryCaches.set(terrain, cache);
+  }
+
+  const key = geometryKey(chunkX, chunkZ, size, segments);
+  let mesh = cache.get(key);
+  if (!mesh) {
+    const originX = chunkX * size;
+    const originZ = chunkZ * size;
+    mesh = buildGeometry(originX, originZ, size, segments, terrain);
+    cache.set(key, mesh);
+  }
+  return mesh;
+}
+
 export const TerrainChunk = memo(function TerrainChunk({
   chunkX,
   chunkZ,
@@ -91,21 +123,10 @@ export const TerrainChunk = memo(function TerrainChunk({
   const originX = chunkX * size;
   const originZ = chunkZ * size;
 
-  const geometry = useMemo(() => {
-    let cache = geometryCaches.get(terrain);
-    if (!cache) {
-      cache = new Map();
-      geometryCaches.set(terrain, cache);
-    }
-
-    const key = geometryKey(chunkX, chunkZ, size, segments);
-    let mesh = cache.get(key);
-    if (!mesh) {
-      mesh = buildGeometry(originX, originZ, size, segments, terrain);
-      cache.set(key, mesh);
-    }
-    return mesh;
-  }, [chunkX, chunkZ, originX, originZ, size, segments, terrain]);
+  const geometry = useMemo(
+    () => getTerrainChunkGeometry({ chunkX, chunkZ, terrain, size, segments }),
+    [chunkX, chunkZ, size, segments, terrain],
+  );
 
   return (
     <mesh

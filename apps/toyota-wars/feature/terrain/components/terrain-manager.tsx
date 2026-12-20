@@ -5,6 +5,7 @@ import { memo, useEffect, useMemo, useRef } from "react";
 import { Environment } from "@toyota/models";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { RoadNetwork } from "@/lib/map/map.network";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
 
@@ -178,8 +179,38 @@ export const TerrainManager = memo(function TerrainManager({
     return mat;
   }, [chunkSize, trackMap, worldMin, worldSpan]);
 
+  const terrainGeometry = useMemo(() => {
+    if (view.length === 0) return null;
+    const geometries = view.map((chunk) => {
+      const source = Environment.getTerrainChunkGeometry({
+        chunkX: chunk.chunkX,
+        chunkZ: chunk.chunkZ,
+        terrain,
+        size: chunkSize,
+        segments: chunk.segments,
+      });
+      const geometry = source.clone();
+      geometry.rotateX(-Math.PI / 2);
+      geometry.translate(chunk.chunkX * chunkSize, 0, chunk.chunkZ * chunkSize);
+      return geometry;
+    });
+    const merged =
+      geometries.length === 1 ? geometries[0] : mergeGeometries(geometries, false);
+    for (const geometry of geometries) {
+      if (geometry !== merged) geometry.dispose();
+    }
+    if (merged && geometries.length > 1) {
+      merged.computeBoundingBox();
+      merged.computeBoundingSphere();
+    }
+    return merged;
+  }, [chunkSize, terrain, view]);
+
   useEffect(() => () => trackMap.dispose(), [trackMap]);
   useEffect(() => () => material.dispose(), [material]);
+  useEffect(() => () => {
+    terrainGeometry?.dispose();
+  }, [terrainGeometry]);
   useEffect(
     () => () => Environment.clearTerrainChunkGeometry(terrain),
     [terrain],
@@ -187,17 +218,9 @@ export const TerrainManager = memo(function TerrainManager({
 
   return (
     <group>
-      {view.map((chunk) => (
-        <Environment.TerrainChunk
-          key={chunk.key}
-          chunkX={chunk.chunkX}
-          chunkZ={chunk.chunkZ}
-          terrain={terrain}
-          material={material}
-          size={chunkSize}
-          segments={chunk.segments}
-        />
-      ))}
+      {terrainGeometry ? (
+        <mesh geometry={terrainGeometry} material={material} receiveShadow />
+      ) : null}
     </group>
   );
 });

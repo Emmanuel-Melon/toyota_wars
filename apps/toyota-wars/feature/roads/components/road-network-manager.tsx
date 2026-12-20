@@ -5,6 +5,7 @@ import { memo, useEffect, useMemo, useRef } from "react";
 import { Environment } from "@toyota/models";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { RoadNetwork } from "@/lib/map/map.network";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
 import type { LocationId } from "@/lib/map/map.world";
@@ -58,19 +59,26 @@ export const RoadNetworkManager = memo(function RoadNetworkManager({
     };
   }, [bound, focus.x, focus.z, network, visibleRadius]);
 
-  const chunkGeometries = useMemo(
-    () =>
-      view.chunks.map((chunk) =>
-        Environment.buildRoadChunkGeometry(chunk, terrain),
-      ),
-    [terrain, view.chunks],
-  );
-  useEffect(
-    () => () => {
-      chunkGeometries.forEach((geometry) => geometry.dispose());
-    },
-    [chunkGeometries],
-  );
+  const roadGeometry = useMemo(() => {
+    if (view.chunks.length === 0) return null;
+    const geometries = view.chunks.map((chunk) =>
+      Environment.buildRoadChunkGeometry(chunk, terrain),
+    );
+    const merged =
+      geometries.length === 1 ? geometries[0] : mergeGeometries(geometries, false);
+    for (const geometry of geometries) {
+      if (geometry !== merged) geometry.dispose();
+    }
+    if (merged && geometries.length > 1) {
+      merged.computeBoundingBox();
+      merged.computeBoundingSphere();
+    }
+    return merged;
+  }, [terrain, view.chunks]);
+
+  useEffect(() => () => {
+    roadGeometry?.dispose();
+  }, [roadGeometry]);
 
   const previousChunkKeys = useRef<Set<string>>(new Set());
   const previousSiteIds = useRef<Set<LocationId>>(new Set());
@@ -106,13 +114,15 @@ export const RoadNetworkManager = memo(function RoadNetworkManager({
 
   return (
     <group>
-      {view.chunks.map((chunk, index) => (
-        <Environment.RoadChunk
-          key={chunk.key}
-          geometry={chunkGeometries[index]}
+      {roadGeometry ? (
+        <mesh
+          geometry={roadGeometry}
           material={material}
+          renderOrder={1}
+          receiveShadow
+          castShadow={false}
         />
-      ))}
+      ) : null}
       {view.sites.map((loc) => (
         <Environment.LocationSite key={loc.id} location={loc} />
       ))}
