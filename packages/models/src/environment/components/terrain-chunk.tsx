@@ -88,6 +88,28 @@ export function clearTerrainChunkGeometry(terrain: TerrainSampler): void {
   geometryCaches.delete(terrain);
 }
 
+export function getTerrainChunkGeometryKey({
+  chunkX,
+  chunkZ,
+  size,
+  segments,
+}: Omit<TerrainChunkGeometryOptions, "terrain">): string {
+  return geometryKey(chunkX, chunkZ, size, segments);
+}
+
+export function pruneTerrainChunkGeometry(
+  terrain: TerrainSampler,
+  activeKeys: ReadonlySet<string>,
+): void {
+  const cache = geometryCaches.get(terrain);
+  if (!cache) return;
+  cache.forEach((geometry, key) => {
+    if (activeKeys.has(key)) return;
+    geometry.dispose();
+    cache.delete(key);
+  });
+}
+
 export function getTerrainChunkGeometry({
   chunkX,
   chunkZ,

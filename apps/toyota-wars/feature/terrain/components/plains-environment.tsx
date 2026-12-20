@@ -60,6 +60,9 @@ export function PlainsEnvironment() {
   const focusPointRef = useRef(focusPoint);
   const lightRef = useRef<DirectionalLight | null>(null);
   const lightTarget = useMemo(() => new Object3D(), []);
+  const lastShadowX = useRef(Number.NaN);
+  const lastShadowZ = useRef(Number.NaN);
+  const lastLightOffset = useRef<readonly [number, number, number] | null>(null);
   const lightOffset = useMemo<[number, number, number]>(() => {
     const [lx, ly, lz] = preset.lightPosition;
     const len = Math.hypot(lx, ly, lz) || 1;
@@ -104,6 +107,23 @@ export function PlainsEnvironment() {
     if (!light) return;
     const x = snapShadow(focus.position.x);
     const z = snapShadow(focus.position.z);
+    const previousOffset = lastLightOffset.current;
+    const offsetChanged =
+      !previousOffset ||
+      previousOffset[0] !== lightOffset[0] ||
+      previousOffset[1] !== lightOffset[1] ||
+      previousOffset[2] !== lightOffset[2];
+    if (
+      !offsetChanged &&
+      x === lastShadowX.current &&
+      z === lastShadowZ.current
+    ) {
+      return;
+    }
+
+    lastShadowX.current = x;
+    lastShadowZ.current = z;
+    lastLightOffset.current = lightOffset;
     lightTarget.position.set(x, 0, z);
     lightTarget.updateMatrixWorld();
     light.position.set(
