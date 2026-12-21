@@ -28,6 +28,12 @@ type ViewChunk = {
   segments: number;
 };
 
+type TerrainMesh = {
+  key: string;
+  geometry: THREE.BufferGeometry;
+  material: THREE.MeshStandardMaterial;
+};
+
 const TRACK_TEXTURE_SIZE = 256;
 
 function createTrackMap(network: RoadNetwork, bound: number): THREE.Texture {
@@ -124,6 +130,20 @@ export const TerrainManager = memo(function TerrainManager({
     if (removed > 0) perfMetrics.recordEvent("map.terrainChunkRemove", removed);
   }, [view]);
 
+  useEffect(() => {
+    const activeKeys = new Set(
+      view.map((chunk) =>
+        Environment.getTerrainChunkGeometryKey({
+          chunkX: chunk.chunkX,
+          chunkZ: chunk.chunkZ,
+          size: chunkSize,
+          segments: chunk.segments,
+        }),
+      ),
+    );
+    Environment.pruneTerrainChunkGeometry(terrain, activeKeys);
+  }, [chunkSize, terrain, view]);
+
   const trackMap = useMemo(
     () => createTrackMap(network, bound),
     [bound, network],
@@ -180,38 +200,58 @@ export const TerrainManager = memo(function TerrainManager({
     return mat;
   }, [chunkSize, trackMap, worldMin, worldSpan]);
 
-  const terrainGeometry = useMemo(() => {
-    if (view.length === 0) return null;
-    const geometries = view.map((chunk) => {
-      const source = Environment.getTerrainChunkGeometry({
-        chunkX: chunk.chunkX,
-        chunkZ: chunk.chunkZ,
-        terrain,
-        size: chunkSize,
-        segments: chunk.segments,
+  const terrainMeshes = useMemo<TerrainMesh[]>(() => {
+    if (view.length === 0) return [];
+    const bySegments = new Map<number, ViewChunk[]>();
+    for (const chunk of view) {
+      let bucket = bySegments.get(chunk.segments);
+      if (!bucket) {
+        bucket = [];
+        bySegments.set(chunk.segments, bucket);
+      }
+      bucket.push(chunk);
+    }
+
+    const meshes: TerrainMesh[] = [];
+    for (const [segments, chunks] of bySegments) {
+      const geometries = chunks.map((chunk) => {
+        const source = Environment.getTerrainChunkGeometry({
+          chunkX: chunk.chunkX,
+          chunkZ: chunk.chunkZ,
+          terrain,
+          size: chunkSize,
+          segments: chunk.segments,
+        });
+        const geometry = source.clone();
+        geometry.rotateX(-Math.PI / 2);
+        geometry.translate(chunk.chunkX * chunkSize, 0, chunk.chunkZ * chunkSize);
+        return geometry;
       });
-      const geometry = source.clone();
-      geometry.rotateX(-Math.PI / 2);
-      geometry.translate(chunk.chunkX * chunkSize, 0, chunk.chunkZ * chunkSize);
-      return geometry;
-    });
-    const merged =
-      geometries.length === 1 ? geometries[0] : mergeGeometries(geometries, false);
-    for (const geometry of geometries) {
-      if (geometry !== merged) geometry.dispose();
+      const merged =
+        geometries.length === 1 ? geometries[0] : mergeGeometries(geometries, false);
+      for (const geometry of geometries) {
+        if (geometry !== merged) geometry.dispose();
+      }
+      if (!merged) continue;
+      if (geometries.length > 1) {
+        merged.computeBoundingBox();
+        merged.computeBoundingSphere();
+      }
+      meshes.push({
+        key: `${segments}:${chunks.map((chunk) => chunk.key).join(",")}`,
+        geometry: merged,
+        material,
+      });
     }
-    if (merged && geometries.length > 1) {
-      merged.computeBoundingBox();
-      merged.computeBoundingSphere();
-    }
-    return merged;
-  }, [chunkSize, terrain, view]);
+
+    return meshes;
+  }, [chunkSize, material, terrain, view]);
 
   useEffect(() => () => trackMap.dispose(), [trackMap]);
   useEffect(() => () => material.dispose(), [material]);
   useEffect(() => () => {
-    terrainGeometry?.dispose();
-  }, [terrainGeometry]);
+    for (const mesh of terrainMeshes) mesh.geometry.dispose();
+  }, [terrainMeshes]);
   useEffect(
     () => () => Environment.clearTerrainChunkGeometry(terrain),
     [terrain],
@@ -219,9 +259,14 @@ export const TerrainManager = memo(function TerrainManager({
 
   return (
     <group>
-      {terrainGeometry ? (
-        <mesh geometry={terrainGeometry} material={material} receiveShadow />
-      ) : null}
+      {terrainMeshes.map((mesh) => (
+        <mesh
+          key={mesh.key}
+          geometry={mesh.geometry}
+          material={mesh.material}
+          receiveShadow
+        />
+      ))}
     </group>
   );
 });
