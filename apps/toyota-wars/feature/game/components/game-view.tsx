@@ -12,6 +12,7 @@ import {
 import { useViewport } from "@/context/viewport-context";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
+import { FlowTransitionVeil } from "@/feature/mission-flow/components/flow-transition-veil";
 import { TutorialOverlay } from "@/feature/game/components/tutorial-overlay";
 import type { GameState } from "@/feature/game/game.types";
 import { MissionLaunchBridge } from "@/feature/game/components/mission-launch-bridge";
@@ -220,6 +221,7 @@ export function GameView({
       />
       <BarkBridge active={radioActive} round={game.round} />
       <GameScreenRouter screen={screen} game={game} flow={flow} />
+      <FlowTransitionVeil active={screen.kind === "playing"} />
       {showRadioUi && <RadioFeed />}
       {isMobile &&
         screen.kind === "playing" &&
