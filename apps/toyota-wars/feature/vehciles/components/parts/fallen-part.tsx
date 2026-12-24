@@ -54,20 +54,28 @@ export function FallenPart({
     if (!destroyed) {
       progress.current = 0;
       setLanded(false);
+      const group = groupRef.current;
+      if (group) {
+        group.visible = true;
+        group.position.set(position[0], position[1], position[2]);
+        group.rotation.set(rotation[0], rotation[1], rotation[2]);
+      }
     }
-  }, [destroyed]);
+  }, [destroyed, position, rotation]);
 
   useFrame((_, delta) => {
-    progress.current = THREE.MathUtils.damp(
-      progress.current,
-      destroyed ? 1 : 0,
-      5,
-      delta,
-    );
-    const t = easeOutCubic(progress.current);
+    const target = destroyed ? 1 : 0;
+    const prev = progress.current;
+    if (prev === target) return;
+
+    let next = THREE.MathUtils.damp(prev, target, 5, delta);
+    if (Math.abs(next - target) < 0.001) next = target;
+    progress.current = next;
+
+    const t = easeOutCubic(next);
     const group = groupRef.current;
     if (group) {
-      group.visible = progress.current < 0.94;
+      group.visible = next < 0.94;
       group.position.set(
         position[0] + scatterOffset[0],
         position[1] - drop * t,
@@ -79,7 +87,7 @@ export function FallenPart({
         rotation[2] + spin[2] * t,
       );
     }
-    if (destroyed && progress.current > 0.76) setLanded(true);
+    if (destroyed && !landed && next > 0.76) setLanded(true);
   });
 
   return (

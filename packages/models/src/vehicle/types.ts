@@ -51,11 +51,13 @@ export type PickupCabProps = {
 
 export type PickupBedProps = {
   materials: VehicleMaterials;
+  batch?: boolean;
 };
 
 export type PickupShellProps = {
   materials: VehicleMaterials;
   children?: ReactNode;
+  batch?: boolean;
 };
 
 export type PickupHullVisualProps = {

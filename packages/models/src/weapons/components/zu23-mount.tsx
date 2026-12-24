@@ -1,8 +1,9 @@
 // packages/models/src/weapons/components/zu23-mount.tsx
-import { useEffect, useMemo } from "react";
-import { CylinderGeometry, MeshStandardMaterial } from "three";
+import { CylinderGeometry } from "three";
+import { StaticBatch } from "../../static-batch";
 import type { MountProps } from "../types";
 import {
+  getSharedWeaponMaterial,
   MountAccent,
   MountAmmoFeed,
   MountBasePlate,
@@ -12,51 +13,36 @@ import {
   useUnitBoxGeometry,
 } from "./mount-shared";
 
+let pedalBarGeo: CylinderGeometry | null = null;
+let zu23Geometries: {
+  barrel: CylinderGeometry;
+  collar: CylinderGeometry;
+  flashHider: CylinderGeometry;
+} | null = null;
+
+function getZu23Geometries() {
+  return (zu23Geometries ??= {
+    // Subtle taper from receiver to muzzle on twin 23mm barrels
+    barrel: new CylinderGeometry(0.044, 0.062, 1.38, 12),
+    collar: new CylinderGeometry(0.068, 0.068, 0.08, 12),
+    flashHider: new CylinderGeometry(0.076, 0.066, 0.18, 12),
+  });
+}
+
 export function Zu23Pedals() {
   const unitBox = useUnitBoxGeometry();
-
-  const geometries = useMemo(
-    () => ({
-      bar: new CylinderGeometry(0.022, 0.022, 0.36, 10),
-    }),
-    [],
-  );
-
-  const materials = useMemo(
-    () => ({
-      bar: new MeshStandardMaterial({
-        color: "#1b1b1b",
-        metalness: 0.78,
-        roughness: 0.38,
-      }),
-      arm: new MeshStandardMaterial({
-        color: "#262626",
-        metalness: 0.55,
-        roughness: 0.55,
-      }),
-      pad: new MeshStandardMaterial({
-        color: "#1a1a18",
-        metalness: 0.1,
-        roughness: 0.9,
-      }),
-    }),
-    [],
-  );
-
-  useEffect(() => {
-    return () => {
-      Object.values(geometries).forEach((g) => g.dispose());
-      Object.values(materials).forEach((m) => m.dispose());
-    };
-  }, [geometries, materials]);
+  const barGeo = (pedalBarGeo ??= new CylinderGeometry(0.022, 0.022, 0.36, 10));
+  const barMat = getSharedWeaponMaterial("#1b1b1b", 0.38, 0.78);
+  const armMat = getSharedWeaponMaterial("#262626", 0.55, 0.55);
+  const padMat = getSharedWeaponMaterial("#1a1a18", 0.9, 0.1);
 
   return (
     <group position={[0, -0.25, -0.2]}>
       <mesh
         position={[0, 0, 0]}
         rotation={[0, 0, Math.PI / 2]}
-        geometry={geometries.bar}
-        material={materials.bar}
+        geometry={barGeo}
+        material={barMat}
         castShadow
       />
 
@@ -70,16 +56,15 @@ export function Zu23Pedals() {
             position={[0, 0.06, -0.05]}
             scale={[0.03, 0.12, 0.03]}
             geometry={unitBox}
-            material={materials.arm}
+            material={armMat}
             castShadow
           />
           <mesh
             position={[0, 0, 0]}
             scale={[0.08, 0.03, 0.08]}
             geometry={unitBox}
-            material={materials.pad}
+            material={padMat}
             castShadow
-            receiveShadow
           />
         </group>
       ))}
@@ -89,47 +74,13 @@ export function Zu23Pedals() {
 
 export function Zu23Mount({ palette }: MountProps) {
   const unitBox = useUnitBoxGeometry();
-
-  const geometries = useMemo(
-    () => ({
-      // Subtle taper from receiver to muzzle on twin 23mm barrels
-      barrel: new CylinderGeometry(0.044, 0.062, 1.38, 12),
-      collar: new CylinderGeometry(0.068, 0.068, 0.08, 12),
-      flashHider: new CylinderGeometry(0.076, 0.066, 0.18, 12),
-    }),
-    [],
-  );
-
-  const materials = useMemo(
-    () => ({
-      barrel: new MeshStandardMaterial({
-        color: "#1e1e1e",
-        roughness: 0.38,
-        metalness: 0.75,
-      }),
-      collar: new MeshStandardMaterial({
-        color: "#2c2c2c",
-        roughness: 0.48,
-        metalness: 0.65,
-      }),
-      flashHider: new MeshStandardMaterial({
-        color: "#151515",
-        roughness: 0.45,
-        metalness: 0.68,
-      }),
-    }),
-    [],
-  );
-
-  useEffect(() => {
-    return () => {
-      Object.values(geometries).forEach((g) => g.dispose());
-      Object.values(materials).forEach((m) => m.dispose());
-    };
-  }, [geometries, materials]);
+  const geometries = getZu23Geometries();
+  const barrelMat = getSharedWeaponMaterial("#1e1e1e", 0.38, 0.75);
+  const collarMat = getSharedWeaponMaterial("#2c2c2c", 0.48, 0.65);
+  const flashHiderMat = getSharedWeaponMaterial("#151515", 0.45, 0.68);
 
   return (
-    <>
+    <StaticBatch batchKey={palette.accent}>
       <MountBasePlate size={[0.38, 0.12, 0.45]} />
       <MountAccent
         palette={palette}
@@ -147,7 +98,7 @@ export function Zu23Mount({ palette }: MountProps) {
         position={[0, 0.02, 1.15]}
         scale={[0.28, 0.035, 0.07]}
         geometry={unitBox}
-        material={materials.collar}
+        material={collarMat}
         castShadow
       />
       {[-1, 1].map((side) => (
@@ -156,21 +107,21 @@ export function Zu23Mount({ palette }: MountProps) {
             position={[side * 0.11, 0, 0.94]}
             rotation={[Math.PI / 2, 0, 0]}
             geometry={geometries.barrel}
-            material={materials.barrel}
+            material={barrelMat}
             castShadow
           />
           <mesh
             position={[side * 0.11, 0, 0.62]}
             rotation={[Math.PI / 2, 0, 0]}
             geometry={geometries.collar}
-            material={materials.collar}
+            material={collarMat}
             castShadow
           />
           <mesh
             position={[side * 0.11, 0, 1.68]}
             rotation={[Math.PI / 2, 0, 0]}
             geometry={geometries.flashHider}
-            material={materials.flashHider}
+            material={flashHiderMat}
             castShadow
           />
         </group>
@@ -183,6 +134,6 @@ export function Zu23Mount({ palette }: MountProps) {
         to={[0.14, 0.04, 0.12]}
         links={4}
       />
-    </>
+    </StaticBatch>
   );
 }

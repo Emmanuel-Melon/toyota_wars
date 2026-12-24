@@ -30,7 +30,6 @@ function HeadAnatomy({ geo, mat }: HeadAnatomyProps) {
         position={[0, -0.02, 0.108]}
         geometry={geo.nose}
         material={mat.skin}
-        castShadow
       />
       {SIDES.map((side) => (
         <group key={side}>
@@ -39,7 +38,6 @@ function HeadAnatomy({ geo, mat }: HeadAnatomyProps) {
             scale={[0.5, 1, 0.8]}
             geometry={geo.ear}
             material={mat.skin}
-            castShadow
           />
           <mesh
             position={[side * 0.04, 0.02, 0.095]}

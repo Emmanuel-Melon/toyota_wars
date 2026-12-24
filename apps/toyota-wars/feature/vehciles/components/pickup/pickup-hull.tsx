@@ -37,7 +37,7 @@ export function PickupHull({
       <HoodPanel paintMat={materials.paint} />
       <PlayerDamageSmokeFx />
       <Vehicle.PickupShell materials={materials}>
-        <Vehicle.PickupBed materials={materials} />
+        <Vehicle.PickupBed materials={materials} batch={false} />
       </Vehicle.PickupShell>
     </TankPart>
   );

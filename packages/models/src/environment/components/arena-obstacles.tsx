@@ -6,6 +6,8 @@ import {
   InstancedMesh,
   MeshStandardMaterial,
   Object3D,
+  Sphere,
+  Vector3,
 } from "three";
 import type { RockObstacleVisual, TerrainSampler } from "../types";
 
@@ -147,9 +149,26 @@ export function ArenaObstacles({
       if (index > 0) {
         mesh.instanceMatrix.needsUpdate = true;
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        if (focus && visibleRadius !== undefined) {
+          const radius = visibleRadius + 16;
+          if (!mesh.boundingSphere) {
+            mesh.boundingSphere = new Sphere(
+              new Vector3(focus.x, 0, focus.z),
+              radius,
+            );
+          } else {
+            mesh.boundingSphere.center.set(focus.x, 0, focus.z);
+            mesh.boundingSphere.radius = radius;
+          }
+          mesh.frustumCulled = true;
+        } else {
+          mesh.frustumCulled = false;
+        }
+      } else {
+        mesh.frustumCulled = true;
       }
     }
-  }, [color, dummy, visibleRocks]);
+  }, [color, dummy, focus?.x, focus?.z, visibleRadius, visibleRocks]);
 
   useEffect(
     () => () => {

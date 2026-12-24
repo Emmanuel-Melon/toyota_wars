@@ -14,13 +14,17 @@ import { DrivetrainAndExhaust } from "./shell/drivetrain-and-exhaust";
 import { FrontFascia } from "./shell/front-fascia";
 import { WheelArchFlares } from "./shell/wheel-arch-flares";
 
-export function PickupShell({ materials, children }: PickupShellProps) {
+export function PickupShell({
+  materials,
+  children,
+  batch = true,
+}: PickupShellProps) {
   const d = getPickupDetailMaterials();
   const flare = useMemo(createFlareGeometry, []);
   useEffect(() => () => flare.dispose(), [flare]);
 
-  return (
-    <StaticBatch batchKey={materials}>
+  const content = (
+    <>
       <FrontFascia materials={materials} d={d} />
       {PICKUP_SHELL_FRONT.bullBar && (
         <BullBar darkMat={materials.dark} steelMat={d.steel} />
@@ -32,6 +36,8 @@ export function PickupShell({ materials, children }: PickupShellProps) {
       <ChassisAndTank materials={materials} d={d} />
       <AxlesAndSuspension materials={materials} d={d} />
       <DrivetrainAndExhaust darkMat={materials.dark} exhaustMat={d.exhaust} />
-    </StaticBatch>
+    </>
   );
+
+  return batch ? <StaticBatch batchKey={materials}>{content}</StaticBatch> : content;
 }

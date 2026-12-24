@@ -1,11 +1,36 @@
 // packages/models/src/vehicle/components/pickup/pickup-detail-materials.ts
 import { BackSide, MeshStandardMaterial } from "three";
+import {
+  STATIC_BATCH_COLOR,
+  STATIC_BATCH_MATERIAL,
+} from "../../../static-batch";
 
 function create() {
-  const std = (color: string, roughness: number, metalness = 0) =>
-    new MeshStandardMaterial({ color, roughness, metalness });
+  const batchMatte = new MeshStandardMaterial({
+    color: "#ffffff",
+    vertexColors: true,
+    roughness: 0.88,
+    metalness: 0.04,
+  });
+  const batchMetal = new MeshStandardMaterial({
+    color: "#ffffff",
+    vertexColors: true,
+    roughness: 0.45,
+    metalness: 0.68,
+  });
+
+  const std = (color: string, roughness: number, metalness = 0) => {
+    const mat = new MeshStandardMaterial({ color, roughness, metalness });
+    mat.userData[STATIC_BATCH_COLOR] = color;
+    mat.userData[STATIC_BATCH_MATERIAL] =
+      metalness >= 0.4 ? batchMetal : batchMatte;
+    return mat;
+  };
 
   return {
+    // Shared vertex-colored batch targets used by StaticBatch
+    batchMatte,
+    batchMetal,
     // cab
     cabInner: new MeshStandardMaterial({
       color: "#2b2a25",

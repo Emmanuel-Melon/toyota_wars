@@ -116,9 +116,7 @@ export const RoadNetworkManager = memo(function RoadNetworkManager({
           castShadow={false}
         />
       ) : null}
-      {view.sites.map((loc) => (
-        <Environment.LocationSite key={loc.id} location={loc} />
-      ))}
+      <Environment.LocationSites locations={view.sites} />
     </group>
   );
 });

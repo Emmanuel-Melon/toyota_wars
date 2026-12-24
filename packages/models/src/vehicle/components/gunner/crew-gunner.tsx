@@ -27,6 +27,7 @@ export function CrewGunner({ palette, role = "gunner" }: CrewGunnerProps) {
       pose={pose}
       position={position}
       rotation={rotation}
+      staticPose
     />
   );
 }

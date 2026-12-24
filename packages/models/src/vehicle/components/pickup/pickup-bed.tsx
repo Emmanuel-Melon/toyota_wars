@@ -9,14 +9,16 @@ import { BedCargo } from "./bed/bed-cargo";
 import { RearBumperAssembly } from "./bed/rear-bumper-assembly";
 import { TailgateAssembly } from "./bed/tailgate-assembly";
 
-export function PickupBed({ materials }: PickupBedProps) {
-  return (
-    <StaticBatch batchKey={materials}>
+export function PickupBed({ materials, batch = true }: PickupBedProps) {
+  const content = (
+    <>
       <BedEnclosure materials={materials} />
       <TailgateAssembly materials={materials} />
       <RearBumperAssembly materials={materials} />
       <BedCargo materials={materials} />
       <RollHoops darkMat={materials.dark} />
-    </StaticBatch>
+    </>
   );
+
+  return batch ? <StaticBatch batchKey={materials}>{content}</StaticBatch> : content;
 }

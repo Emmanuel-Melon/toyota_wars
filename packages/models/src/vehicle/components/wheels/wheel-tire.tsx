@@ -1,5 +1,9 @@
 import { MeshStandardMaterial } from "three";
-import { StaticBatch } from "../../../static-batch";
+import {
+  STATIC_BATCH_COLOR,
+  STATIC_BATCH_MATERIAL,
+  StaticBatch,
+} from "../../../static-batch";
 import { WHEEL_VISUAL } from "../../config/vehicle-visual.config";
 
 type WheelTireProps = {
@@ -29,46 +33,31 @@ type WheelHubProps = {
 
 const spokeAngles = [0, Math.PI / 3, (2 * Math.PI) / 3];
 
+const wheelMetalBatchMat = new MeshStandardMaterial({
+  color: "#ffffff",
+  vertexColors: true,
+  metalness: 0.72,
+  roughness: 0.32,
+});
+
+function taggedMetal(color: string, metalness: number, roughness: number) {
+  const mat = new MeshStandardMaterial({ color, metalness, roughness });
+  mat.userData[STATIC_BATCH_COLOR] = color;
+  mat.userData[STATIC_BATCH_MATERIAL] = wheelMetalBatchMat;
+  return mat;
+}
+
 const carcassMat = new MeshStandardMaterial({ color: "#181818", roughness: 0.95 });
-const wireMat = new MeshStandardMaterial({
-  color: "#111111",
-  roughness: 1,
-  wireframe: true,
-});
-const rimOuterMat = new MeshStandardMaterial({
-  color: "#94a3b8",
-  metalness: 0.7,
-  roughness: 0.3,
-});
-const rimInnerMat = new MeshStandardMaterial({
-  color: "#334155",
-  metalness: 0.5,
-  roughness: 0.5,
-});
-const spokeMat = new MeshStandardMaterial({
-  color: "#64748b",
-  metalness: 0.8,
-  roughness: 0.3,
-});
-const hubMat = new MeshStandardMaterial({
-  color: "#0f172a",
-  metalness: 0.9,
-  roughness: 0.2,
-});
+const rimOuterMat = taggedMetal("#94a3b8", 0.7, 0.3);
+const rimInnerMat = taggedMetal("#334155", 0.5, 0.5);
+const spokeMat = taggedMetal("#64748b", 0.8, 0.3);
+const hubMat = taggedMetal("#0f172a", 0.9, 0.2);
 
 function TireCarcass({ radius, width }: TireCarcassProps) {
   return (
-    <>
-      <mesh rotation={[0, 0, Math.PI / 2]} material={carcassMat} castShadow>
-        <cylinderGeometry args={[radius, radius, width, 24]} />
-      </mesh>
-
-      <mesh rotation={[0, 0, Math.PI / 2]} material={wireMat}>
-        <cylinderGeometry
-          args={[radius * 1.01, radius * 1.01, width * 0.7, 16]}
-        />
-      </mesh>
-    </>
+    <mesh rotation={[0, 0, Math.PI / 2]} material={carcassMat} castShadow>
+      <cylinderGeometry args={[radius, radius, width, 20]} />
+    </mesh>
   );
 }
 
@@ -119,7 +108,7 @@ export function WheelTire({
   width = WHEEL_VISUAL.width,
 }: WheelTireProps) {
   return (
-    <StaticBatch>
+    <StaticBatch batchKey={`${radius}:${width}`}>
       <TireCarcass radius={radius} width={width} />
       <WheelRim radius={radius} width={width} />
       <WheelSpokes radius={radius} width={width} />

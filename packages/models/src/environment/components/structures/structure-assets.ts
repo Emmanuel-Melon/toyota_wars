@@ -37,42 +37,24 @@ export function useStructureAssets() {
   const unitBox = useMemo(() => new BoxGeometry(1, 1, 1), []);
 
   const sharedAssets = useMemo(() => {
-    const trimMat = new MeshStandardMaterial({
-      color: TRIM_COLOR,
-      roughness: 0.9,
-      metalness: 0.05,
-    });
-    const roofMat = new MeshStandardMaterial({
-      color: ROOF_COLOR,
-      roughness: 0.92,
-      metalness: 0.08,
-    });
-    const woodMat = new MeshStandardMaterial({
-      color: WOOD,
-      roughness: 0.9,
-      metalness: 0.02,
-    });
-    const sandbag = new MeshStandardMaterial({
-      color: SANDBAG,
-      roughness: 0.95,
-      metalness: 0,
-    });
-    const stripeRed = new MeshStandardMaterial({
-      color: STRIPE_RED,
-      roughness: 0.8,
-      metalness: 0.05,
-    });
-    const stripeWhite = new MeshStandardMaterial({
-      color: STRIPE_WHITE,
-      roughness: 0.8,
-      metalness: 0.05,
-    });
     const wallMat = new MeshStandardMaterial({
       color: "#ffffff",
       vertexColors: true,
       roughness: 0.88,
       metalness: 0.04,
     });
+    const partMat = (color: string, roughness: number, metalness: number) => {
+      const mat = new MeshStandardMaterial({ color, roughness, metalness });
+      mat.userData[STATIC_BATCH_COLOR] = color;
+      mat.userData[STATIC_BATCH_MATERIAL] = wallMat;
+      return mat;
+    };
+    const trimMat = partMat(TRIM_COLOR, 0.9, 0.05);
+    const roofMat = partMat(ROOF_COLOR, 0.92, 0.08);
+    const woodMat = partMat(WOOD, 0.9, 0.02);
+    const sandbag = partMat(SANDBAG, 0.95, 0);
+    const stripeRed = partMat(STRIPE_RED, 0.8, 0.05);
+    const stripeWhite = partMat(STRIPE_WHITE, 0.8, 0.05);
     return {
       trimMat,
       roofMat,

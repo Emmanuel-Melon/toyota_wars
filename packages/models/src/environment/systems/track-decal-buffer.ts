@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { VehicleTrackSegment } from "../types";
 
-const DEFAULT_MAX_SEGMENTS = 131072;
+const DEFAULT_MAX_SEGMENTS = 32768;
 const DEFAULT_FADE_SECONDS = 120;
 const DEFAULT_HALF_WIDTH = 0.35;
 
@@ -67,7 +67,7 @@ export class VehicleTrackDecalBuffer {
     this.material = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      side: THREE.DoubleSide,
+      side: THREE.FrontSide,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,

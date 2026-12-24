@@ -28,7 +28,19 @@ type Bucket = {
   geometries: BufferGeometry[];
   meshes: Map<Mesh, boolean>;
   forceMerge: boolean;
+  hasVertexColors: boolean;
 };
+
+function addSolidVertexColor(geometry: BufferGeometry, color: Color): void {
+  const count = geometry.attributes.position.count;
+  const colors = new Float32Array(count * 3);
+  for (let i = 0; i < count; i += 1) {
+    colors[i * 3] = color.r;
+    colors[i * 3 + 1] = color.g;
+    colors[i * 3 + 2] = color.b;
+  }
+  geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+}
 
 function attributeKey(geometry: BufferGeometry): string {
   return Object.keys(geometry.attributes)
@@ -66,6 +78,8 @@ export function StaticBatch({
 
     group.updateWorldMatrix(true, true);
     const inverse = new Matrix4().copy(group.matrixWorld).invert();
+    const relativeMatrix = new Matrix4();
+    const scratchColor = new Color();
     const buckets = new Map<string, Bucket>();
     const mergedMeshes: Mesh[] = [];
 
@@ -78,32 +92,29 @@ export function StaticBatch({
 
       const mesh = object as Mesh;
       if (mesh.isMesh && canBatch(mesh)) {
-        let geometry = (mesh.geometry as BufferGeometry).clone();
-        if (geometry.index) {
-          const flat = geometry.toNonIndexed();
-          geometry.dispose();
-          geometry = flat;
-        }
-        geometry.applyMatrix4(new Matrix4().multiplyMatrices(inverse, mesh.matrixWorld));
+        const meshMaterial = mesh.material as Material;
+        const geometry = (mesh.geometry as BufferGeometry).clone();
+        relativeMatrix.multiplyMatrices(inverse, mesh.matrixWorld);
+        geometry.applyMatrix4(relativeMatrix);
 
-        const batchColor = mesh.userData[STATIC_BATCH_COLOR] as
-          | string
-          | undefined;
+        const batchColor = (mesh.userData[STATIC_BATCH_COLOR] ??
+          meshMaterial.userData?.[STATIC_BATCH_COLOR]) as string | undefined;
+        const material = (mesh.userData[STATIC_BATCH_MATERIAL] ??
+          meshMaterial.userData?.[STATIC_BATCH_MATERIAL] ??
+          meshMaterial) as Material;
+        const expectsVertexColors =
+          Boolean(batchColor) ||
+          Boolean(
+            (material as { vertexColors?: boolean }).vertexColors,
+          );
         if (batchColor) {
-          const color = new Color(batchColor);
-          const count = geometry.attributes.position.count;
-          const colors = new Float32Array(count * 3);
-          for (let i = 0; i < count; i += 1) {
-            colors[i * 3] = color.r;
-            colors[i * 3 + 1] = color.g;
-            colors[i * 3 + 2] = color.b;
-          }
-          geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+          scratchColor.set(batchColor);
+          addSolidVertexColor(geometry, scratchColor);
+        } else if (expectsVertexColors && !geometry.attributes.color) {
+          scratchColor.setRGB(1, 1, 1);
+          addSolidVertexColor(geometry, scratchColor);
         }
 
-        const material = (mesh.userData[STATIC_BATCH_MATERIAL] as
-          | Material
-          | undefined) ?? (mesh.material as Material);
         const key = [
           material.uuid,
           mesh.castShadow ? 1 : 0,
@@ -124,6 +135,7 @@ export function StaticBatch({
             geometries: [],
             meshes: new Map(),
             forceMerge: false,
+            hasVertexColors: expectsVertexColors,
           };
           buckets.set(key, bucket);
         }
@@ -141,6 +153,19 @@ export function StaticBatch({
       if (bucket.geometries.length < 2 && !bucket.forceMerge) {
         for (const geometry of bucket.geometries) geometry.dispose();
         continue;
+      }
+      const allIndexed = bucket.geometries.every((g) => Boolean(g.index));
+      const someIndexed =
+        !allIndexed && bucket.geometries.some((g) => Boolean(g.index));
+      if (someIndexed) {
+        for (let i = 0; i < bucket.geometries.length; i += 1) {
+          const g = bucket.geometries[i];
+          if (g.index) {
+            const flat = g.toNonIndexed();
+            g.dispose();
+            bucket.geometries[i] = flat;
+          }
+        }
       }
       const merged = mergeGeometries(bucket.geometries, false);
       for (const geometry of bucket.geometries) geometry.dispose();

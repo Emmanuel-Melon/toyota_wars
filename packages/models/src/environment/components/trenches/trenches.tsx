@@ -1,5 +1,6 @@
 // trenches/trenches.tsx
 import { useMemo } from "react";
+import { StaticBatch } from "../../../static-batch";
 import type { TerrainSampler, TrenchVisual } from "../../types";
 import { Box } from "../structures/structure-box";
 import { useStructureAssets } from "../structures/structure-assets";
@@ -80,16 +81,23 @@ export function Trenches({ trenches, terrain }: TrenchesProps) {
     [trenches, terrain],
   );
 
+  const batchKey = useMemo(
+    () => pieces.map((piece) => piece.id).join(","),
+    [pieces],
+  );
+
   return (
     <group name="trenches">
-      {pieces.map((piece) => (
-        <TrenchSegment
-          key={piece.id}
-          piece={piece}
-          unitBox={unitBox}
-          materials={sharedAssets}
-        />
-      ))}
+      <StaticBatch batchKey={batchKey}>
+        {pieces.map((piece) => (
+          <TrenchSegment
+            key={piece.id}
+            piece={piece}
+            unitBox={unitBox}
+            materials={sharedAssets}
+          />
+        ))}
+      </StaticBatch>
     </group>
   );
 }

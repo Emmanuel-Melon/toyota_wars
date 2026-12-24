@@ -83,7 +83,6 @@ function TacticalVest({ geo, mat }: TacticalVestProps) {
           position={position}
           geometry={geo.pouch}
           material={mat.gearSoft}
-          castShadow
         />
       ))}
     </>
@@ -104,7 +103,6 @@ function WaistBelt({ geo, mat }: WaistBeltProps) {
         position={[0, -0.2, 0.13]}
         geometry={geo.buckle}
         material={mat.buckle}
-        castShadow
       />
     </>
   );

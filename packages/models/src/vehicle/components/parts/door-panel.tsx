@@ -1,4 +1,5 @@
 // packages/models/src/vehicle/components/parts/door-panel.tsx
+import { StaticBatch } from "../../../static-batch";
 import type { DoorPanelVisualProps } from "../../types";
 import { getPickupDetailMaterials } from "../pickup/pickup-detail-materials";
 
@@ -15,9 +16,10 @@ export function DoorPanelVisual({
 }: DoorPanelVisualProps) {
   const d = getPickupDetailMaterials();
   const mirrorX = side * 0.15;
+  const batchKey = `${side}:${paintMat.uuid}:${chromeMat.uuid}:${darkMat.uuid}:${showNumber}:${numberTexture?.uuid ?? ""}:${numberColor}`;
 
   return (
-    <>
+    <StaticBatch batchKey={batchKey}>
       {/* Outer skin */}
       <mesh material={paintMat} castShadow>
         <boxGeometry args={[0.045, 0.48, 0.86]} />
@@ -118,7 +120,7 @@ export function DoorPanelVisual({
       <mesh position={[mirrorX, 0.25, 0.33 - 0.08]} material={chromeMat}>
         <boxGeometry args={[0.045, 0.09, 0.006]} />
       </mesh>
-    </>
+    </StaticBatch>
   );
 }
 

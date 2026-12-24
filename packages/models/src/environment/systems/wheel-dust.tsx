@@ -149,6 +149,11 @@ export function WheelDust({
       state.alpha[index] = (1 - t) * (1 - t) * 0.4;
     }
 
+    if (state.alive === 0) {
+      geometry.setDrawRange(0, 0);
+      return;
+    }
+
     geometry.setDrawRange(0, state.alive);
     const range = state.alive * 3;
     const position = geometry.attributes.position as THREE.BufferAttribute;

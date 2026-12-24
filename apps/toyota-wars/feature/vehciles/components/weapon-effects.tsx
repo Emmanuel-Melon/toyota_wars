@@ -3,49 +3,25 @@
 
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
+import { ConeGeometry, MeshBasicMaterial } from "three";
 import type * as THREE from "three";
 import { useVehicleRefs } from "@/store/vehicle/vehicle-selectors";
 
+const MUZZLE_FLASH_GEOMETRY = new ConeGeometry(0.12, 0.3, 4);
+const MUZZLE_FLASH_MATERIAL = new MeshBasicMaterial({
+  color: "#fff4b8",
+  transparent: true,
+  opacity: 0.9,
+});
+
 export function WeaponEffects({
   barrelIndex = 0,
-  light = true,
 }: {
   barrelIndex?: number;
   light?: boolean;
 }) {
-  const flashRef = useRef<THREE.PointLight>(null);
-  const { recoilRef } = useVehicleRefs();
-
-  useFrame(() => {
-    if (!flashRef.current) return;
-
-    // If the barrel recoil is active (greater than 0), turn on/brighten the muzzle flash light
-    const isFiring =
-      recoilRef &&
-      recoilRef.current.barrelIndex === barrelIndex &&
-      recoilRef.current.barrel > 0.05;
-
-    if (isFiring) {
-      // Randomize intensity slightly per frame during firing for a flickering effect
-      flashRef.current.intensity = 3 + Math.random() * 4;
-    } else {
-      flashRef.current.intensity = 0;
-    }
-  });
-
   return (
     <group position={[0, 0, 0.1]}>
-      {/* Dynamic warm/yellow muzzle flash light casting light onto the vehicle and ground */}
-      {light && (
-        <pointLight
-          ref={flashRef}
-          color="#ffaa33"
-          distance={6}
-          intensity={0}
-          decay={2}
-        />
-      )}
-
       {/* Procedural geometric muzzle flash burst (visible only when firing) */}
       <MuzzleFlashMesh barrelIndex={barrelIndex} />
     </group>
@@ -57,17 +33,18 @@ function MuzzleFlashMesh({ barrelIndex }: { barrelIndex: number }) {
   const { recoilRef } = useVehicleRefs();
 
   useFrame(() => {
-    if (!meshRef.current) return;
+    const mesh = meshRef.current;
+    if (!mesh) return;
     const isFiring =
       recoilRef &&
       recoilRef.current.barrelIndex === barrelIndex &&
       recoilRef.current.barrel > 0.05;
-    meshRef.current.visible = !!isFiring;
+    mesh.visible = !!isFiring;
     if (isFiring) {
       // Random scale twitch for organic flash look
       const scale = 0.8 + Math.random() * 0.5;
-      meshRef.current.scale.set(scale, scale, scale * 1.5);
-      meshRef.current.rotation.z = Math.random() * Math.PI * 2;
+      mesh.scale.set(scale, scale, scale * 1.5);
+      mesh.rotation.z = Math.random() * Math.PI * 2;
     }
   });
 
@@ -77,9 +54,8 @@ function MuzzleFlashMesh({ barrelIndex }: { barrelIndex: number }) {
       visible={false}
       position={[0, 0, 0.1]}
       rotation={[Math.PI / 2, 0, 0]}
-    >
-      <coneGeometry args={[0.12, 0.3, 4]} />
-      <meshBasicMaterial color="#fff4b8" transparent opacity={0.9} />
-    </mesh>
+      geometry={MUZZLE_FLASH_GEOMETRY}
+      material={MUZZLE_FLASH_MATERIAL}
+    />
   );
 }

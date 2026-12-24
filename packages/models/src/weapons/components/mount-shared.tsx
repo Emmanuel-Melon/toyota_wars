@@ -1,14 +1,61 @@
 // packages/models/src/weapons/components/mount-shared.tsx
 import { useEffect, useMemo } from "react";
 import { BoxGeometry, CylinderGeometry, MeshStandardMaterial } from "three";
+import {
+  STATIC_BATCH_COLOR,
+  STATIC_BATCH_MATERIAL,
+} from "../../static-batch";
 import type { V3, VehiclePalette } from "../../vehicle/types";
 
 export const SIDES = [-1, 1] as const;
 
+let sharedUnitBox: BoxGeometry | null = null;
+let sharedWeaponBatchMats: {
+  matte: MeshStandardMaterial;
+  metal: MeshStandardMaterial;
+} | null = null;
+const weaponMaterialCache = new Map<string, MeshStandardMaterial>();
+
+export function getWeaponBatchMaterials() {
+  if (!sharedWeaponBatchMats) {
+    sharedWeaponBatchMats = {
+      matte: new MeshStandardMaterial({
+        color: "#ffffff",
+        vertexColors: true,
+        roughness: 0.78,
+        metalness: 0.25,
+      }),
+      metal: new MeshStandardMaterial({
+        color: "#ffffff",
+        vertexColors: true,
+        roughness: 0.46,
+        metalness: 0.68,
+      }),
+    };
+  }
+  return sharedWeaponBatchMats;
+}
+
+export function getSharedWeaponMaterial(
+  color: string,
+  roughness: number,
+  metalness = 0,
+): MeshStandardMaterial {
+  const key = `${color}:${roughness}:${metalness}`;
+  let mat = weaponMaterialCache.get(key);
+  if (!mat) {
+    const batch = getWeaponBatchMaterials();
+    mat = new MeshStandardMaterial({ color, roughness, metalness });
+    mat.userData[STATIC_BATCH_COLOR] = color;
+    mat.userData[STATIC_BATCH_MATERIAL] =
+      metalness >= 0.4 ? batch.metal : batch.matte;
+    weaponMaterialCache.set(key, mat);
+  }
+  return mat;
+}
+
 export function useUnitBoxGeometry(): BoxGeometry {
-  const geom = useMemo(() => new BoxGeometry(1, 1, 1), []);
-  useEffect(() => () => geom.dispose(), [geom]);
-  return geom;
+  return (sharedUnitBox ??= new BoxGeometry(1, 1, 1));
 }
 
 export function MountAmmoFeed({
@@ -21,33 +68,8 @@ export function MountAmmoFeed({
   links?: number;
 }) {
   const box = useUnitBoxGeometry();
-
-  const trayMaterial = useMemo(
-    () =>
-      new MeshStandardMaterial({
-        color: "#252523",
-        roughness: 0.52,
-        metalness: 0.65,
-      }),
-    [],
-  );
-
-  const roundMaterial = useMemo(
-    () =>
-      new MeshStandardMaterial({
-        color: "#b3873f",
-        roughness: 0.35,
-        metalness: 0.82,
-      }),
-    [],
-  );
-
-  useEffect(() => {
-    return () => {
-      trayMaterial.dispose();
-      roundMaterial.dispose();
-    };
-  }, [trayMaterial, roundMaterial]);
+  const trayMaterial = getSharedWeaponMaterial("#252523", 0.52, 0.65);
+  const roundMaterial = getSharedWeaponMaterial("#b3873f", 0.35, 0.82);
 
   const dx = to[0] - from[0];
   const dy = to[1] - from[1];
@@ -66,7 +88,6 @@ export function MountAmmoFeed({
         scale={[span, 0.014, 0.11]}
         geometry={box}
         material={trayMaterial}
-        castShadow
       />
 
       {/* Individual cartridge rounds / belt links riding along the chute */}
@@ -80,7 +101,6 @@ export function MountAmmoFeed({
             scale={[0.018, 0.018, 0.085]}
             geometry={box}
             material={roundMaterial}
-            castShadow
           />
         );
       })}
@@ -99,26 +119,11 @@ export function useUnitCylinderGeometry(radialSegments = 12): CylinderGeometry {
 
 export function MountBasePlate({ size }: { size: V3 }) {
   const box = useUnitBoxGeometry();
-  const material = useMemo(
-    () =>
-      new MeshStandardMaterial({
-        color: "#1e1e1c",
-        roughness: 0.78,
-        metalness: 0.35,
-      }),
-    [],
-  );
-  useEffect(() => () => material.dispose(), [material]);
+  const material = getSharedWeaponMaterial("#1e1e1c", 0.78, 0.35);
 
   return (
     <group position={[0, -0.13, 0]}>
-      <mesh
-        scale={size}
-        geometry={box}
-        material={material}
-        castShadow
-        receiveShadow
-      />
+      <mesh scale={size} geometry={box} material={material} castShadow />
       {/* Subtle mounting flange lip */}
       <mesh
         position={[0, -size[1] * 0.35, 0]}
@@ -141,16 +146,7 @@ export function MountAccent({
   size: V3;
 }) {
   const box = useUnitBoxGeometry();
-  const material = useMemo(
-    () =>
-      new MeshStandardMaterial({
-        color: palette.accent,
-        roughness: 0.65,
-        metalness: 0.25,
-      }),
-    [palette.accent],
-  );
-  useEffect(() => () => material.dispose(), [material]);
+  const material = getSharedWeaponMaterial(palette.accent, 0.65, 0.25);
 
   return (
     <group position={position}>
@@ -181,16 +177,7 @@ export function MountBody({
   roughness?: number;
 }) {
   const box = useUnitBoxGeometry();
-  const material = useMemo(
-    () =>
-      new MeshStandardMaterial({
-        color,
-        roughness,
-        metalness,
-      }),
-    [color, roughness, metalness],
-  );
-  useEffect(() => () => material.dispose(), [material]);
+  const material = getSharedWeaponMaterial(color, roughness, metalness);
 
   return (
     <group position={position}>
@@ -209,16 +196,7 @@ export function MountBody({
 
 export function MountDarkBox({ position, size }: { position: V3; size: V3 }) {
   const box = useUnitBoxGeometry();
-  const material = useMemo(
-    () =>
-      new MeshStandardMaterial({
-        color: "#1a1a1a",
-        roughness: 0.52,
-        metalness: 0.6,
-      }),
-    [],
-  );
-  useEffect(() => () => material.dispose(), [material]);
+  const material = getSharedWeaponMaterial("#1a1a1a", 0.52, 0.6);
 
   return (
     <mesh
@@ -241,30 +219,8 @@ export function MountRearGrips({
   armZ: number;
 }) {
   const box = useUnitBoxGeometry();
-  const gripMaterial = useMemo(
-    () =>
-      new MeshStandardMaterial({
-        color: "#1b1b19",
-        roughness: 0.82,
-        metalness: 0.15,
-      }),
-    [],
-  );
-  const strutMaterial = useMemo(
-    () =>
-      new MeshStandardMaterial({
-        color: "#262626",
-        roughness: 0.5,
-        metalness: 0.65,
-      }),
-    [],
-  );
-  useEffect(() => {
-    return () => {
-      gripMaterial.dispose();
-      strutMaterial.dispose();
-    };
-  }, [gripMaterial, strutMaterial]);
+  const gripMaterial = getSharedWeaponMaterial("#1b1b19", 0.82, 0.15);
+  const strutMaterial = getSharedWeaponMaterial("#262626", 0.5, 0.65);
 
   const armLength = Math.max(0.06, Math.abs(z - armZ) + 0.06);
   const armCenterZ = (z + armZ) * 0.5;

@@ -1,9 +1,14 @@
 "use client";
 
 import { Billboard } from "@react-three/drei";
-import { useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useGameFrame } from "@/render-loop";
-import { BoxGeometry, CircleGeometry, CylinderGeometry } from "three";
+import {
+  BoxGeometry,
+  CircleGeometry,
+  CylinderGeometry,
+  RingGeometry,
+} from "three";
 import type * as THREE from "three";
 import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { useMission } from "@/store/missions/mission-selectors";
@@ -30,10 +35,15 @@ export function MissionObjectiveMarker() {
     beacon.scale.setScalar(pulse);
   }, "presentation");
 
-  if (!point || !activeObjective || activeObjective.radius <= 0) return null;
-
-  const radius = activeObjective.radius;
+  const radius = activeObjective?.radius ?? 0;
   const innerRadius = Math.max(0.1, radius - 0.45);
+  const ringGeometry = useMemo(
+    () => (radius > 0 ? new RingGeometry(innerRadius, radius, 96) : null),
+    [innerRadius, radius],
+  );
+  useEffect(() => () => ringGeometry?.dispose(), [ringGeometry]);
+
+  if (!point || !activeObjective || radius <= 0 || !ringGeometry) return null;
 
   return (
     <group position={[point.x, groundY, point.z]}>
@@ -54,8 +64,12 @@ export function MissionObjectiveMarker() {
           fog={false}
         />
       </mesh>
-      <mesh position={[0, 0.08, 0]} rotation-x={-Math.PI / 2} renderOrder={11}>
-        <ringGeometry args={[innerRadius, radius, 96]} />
+      <mesh
+        position={[0, 0.08, 0]}
+        rotation-x={-Math.PI / 2}
+        renderOrder={11}
+        geometry={ringGeometry}
+      >
         <meshBasicMaterial
           color={ZONE_HIGHLIGHT}
           transparent

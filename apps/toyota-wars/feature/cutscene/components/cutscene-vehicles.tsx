@@ -75,7 +75,7 @@ function CutsceneVehicleModel({
         <Vehicle.PickupCab materials={materials} />
         <Vehicle.HoodPanelVisual paintMat={materials.paint} />
         <Vehicle.PickupShell materials={materials}>
-          <Vehicle.PickupBed materials={materials} />
+          <Vehicle.PickupBed materials={materials} batch={false} />
         </Vehicle.PickupShell>
       </group>
     </>

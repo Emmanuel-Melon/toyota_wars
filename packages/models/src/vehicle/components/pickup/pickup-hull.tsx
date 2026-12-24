@@ -25,7 +25,7 @@ export function PickupHullVisual({
       />
       {hood ?? <HoodPanelVisual paintMat={materials.paint} />}
       <PickupShell materials={materials}>
-        <PickupBed materials={materials} />
+        <PickupBed materials={materials} batch={false} />
         {children}
       </PickupShell>
     </>

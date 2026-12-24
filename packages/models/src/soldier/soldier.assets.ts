@@ -6,6 +6,10 @@ import {
   MeshStandardMaterial,
   SphereGeometry,
 } from "three";
+import {
+  STATIC_BATCH_COLOR,
+  STATIC_BATCH_MATERIAL,
+} from "../static-batch";
 import { getKadamolAssets, type KadamolAssets } from "./parts/head.extras";
 import type { ResolvedSoldierPalette } from "./soldier.types";
 
@@ -37,9 +41,25 @@ function createGeometries() {
   };
 }
 
+let sharedSoldierBatchMat: MeshStandardMaterial | null = null;
+
+function getSharedSoldierBatchMaterial(): MeshStandardMaterial {
+  return (sharedSoldierBatchMat ??= new MeshStandardMaterial({
+    color: "#ffffff",
+    vertexColors: true,
+    roughness: 0.85,
+    metalness: 0.05,
+  }));
+}
+
 function createMaterials(p: ResolvedSoldierPalette) {
-  const std = (color: string, roughness: number, metalness = 0) =>
-    new MeshStandardMaterial({ color, roughness, metalness });
+  const batchMat = getSharedSoldierBatchMaterial();
+  const std = (color: string, roughness: number, metalness = 0) => {
+    const mat = new MeshStandardMaterial({ color, roughness, metalness });
+    mat.userData[STATIC_BATCH_COLOR] = color;
+    mat.userData[STATIC_BATCH_MATERIAL] = batchMat;
+    return mat;
+  };
 
   return {
     skin: std(p.skin, 0.8),

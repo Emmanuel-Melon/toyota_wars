@@ -130,7 +130,7 @@ function createDesertTuftGeometry(): THREE.BufferGeometry {
   ];
 
   const parts = bladeConfigs.map(({ pos, rot, scale, arch }) => {
-    const blade = createCurvedBladeGeometry(0.055, 0.48, arch, 4);
+    const blade = createCurvedBladeGeometry(0.055, 0.48, arch, 2);
     const euler = new THREE.Euler(rot[0], rot[1], rot[2], "YXZ");
     const quat = new THREE.Quaternion().setFromEuler(euler);
     const vecPos = new THREE.Vector3(pos[0], pos[1], pos[2]);

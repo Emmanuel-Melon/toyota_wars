@@ -1,6 +1,20 @@
 import * as THREE from "three";
+import {
+  STATIC_BATCH_COLOR,
+  STATIC_BATCH_MATERIAL,
+} from "../../static-batch";
 
 const X_AXIS = new THREE.Vector3(1, 0, 0);
+let sharedKadamolSolidBatchMat: THREE.MeshStandardMaterial | null = null;
+
+function getKadamolSolidBatchMat(): THREE.MeshStandardMaterial {
+  return (sharedKadamolSolidBatchMat ??= new THREE.MeshStandardMaterial({
+    color: "#ffffff",
+    vertexColors: true,
+    roughness: 0.93,
+    side: THREE.DoubleSide,
+  }));
+}
 
 /* ------------------------------------------------------------------ */
 /* Style                                                               */
@@ -459,22 +473,32 @@ function makeCloth(
 function createKadamolMaterials(style: KadamolStyle) {
   const canvas = drawPattern(style);
   const r = REPEAT[style.pattern];
-  const shade = new THREE.Color(style.base).multiplyScalar(0.82);
+  const shadeColor = new THREE.Color(style.base).multiplyScalar(0.82);
+  const trimColor = style.trim ?? style.accent;
+  const batchMat = getKadamolSolidBatchMat();
+
+  const shade = new THREE.MeshStandardMaterial({
+    color: shadeColor,
+    roughness: 0.95,
+    side: THREE.DoubleSide,
+  });
+  shade.userData[STATIC_BATCH_COLOR] = `#${shadeColor.getHexString()}`;
+  shade.userData[STATIC_BATCH_MATERIAL] = batchMat;
+
+  const trim = new THREE.MeshStandardMaterial({
+    color: trimColor,
+    roughness: 0.9,
+    side: THREE.DoubleSide,
+  });
+  trim.userData[STATIC_BATCH_COLOR] = trimColor;
+  trim.userData[STATIC_BATCH_MATERIAL] = batchMat;
 
   return {
     cloth: makeCloth(canvas, style.base, r.crown),
     veil: makeCloth(canvas, style.base, r.veil),
     tail: makeCloth(canvas, style.base, r.tail),
-    shade: new THREE.MeshStandardMaterial({
-      color: shade,
-      roughness: 0.95,
-      side: THREE.DoubleSide,
-    }),
-    trim: new THREE.MeshStandardMaterial({
-      color: style.trim ?? style.accent,
-      roughness: 0.9,
-      side: THREE.DoubleSide,
-    }),
+    shade,
+    trim,
   };
 }
 

@@ -59,10 +59,17 @@ function setInstance(
   mesh.setMatrixAt(index, DUMMY.matrix);
 }
 
-export function LocationSite({ location }: { location: LocationSiteVisual }) {
-  const [offsetX, offsetZ] = location.siteOffset ?? [0, 0];
-  const x = location.x + offsetX;
-  const z = location.z + offsetZ;
+export function LocationSites({
+  locations,
+}: {
+  locations: readonly LocationSiteVisual[];
+}) {
+  const crossroads = useMemo(
+    () => locations.filter((loc) => loc.kind === "crossroads"),
+    [locations],
+  );
+  const siteCount = crossroads.length;
+  const boardCount = siteCount * SIGN_BOARDS.length;
 
   const geometries = useMemo(
     () => ({
@@ -113,42 +120,54 @@ export function LocationSite({ location }: { location: LocationSiteVisual }) {
   const bracketRef = useRef<InstancedMesh | null>(null);
 
   useLayoutEffect(() => {
-    if (location.kind !== "crossroads") return;
-    setInstance(baseRef.current, 0, x, location.y + 0.07, z);
-    setInstance(postRef.current, 0, x, location.y + 1.6, z);
-    setInstance(capRef.current, 0, x, location.y + 3.23, z);
-    SIGN_BOARDS.forEach((board, index) => {
-      const reachOffset = board.length * 0.42;
-      const cos = Math.cos(board.yaw);
-      const sin = Math.sin(board.yaw);
-      setInstance(
-        bracketRef.current,
-        index,
-        x + cos * 0.03,
-        location.y + board.y,
-        z + sin * 0.03,
-        1,
-        1,
-        1,
-        board.yaw,
-      );
-      setInstance(
-        plankRef.current,
-        index,
-        x + cos * reachOffset,
-        location.y + board.y,
-        z + sin * reachOffset,
-        board.length,
-        board.height,
-        board.thickness,
-        board.yaw,
-      );
-    });
+    let boardIndex = 0;
+    for (let i = 0; i < crossroads.length; i += 1) {
+      const location = crossroads[i];
+      const [offsetX, offsetZ] = location.siteOffset ?? [0, 0];
+      const x = location.x + offsetX;
+      const z = location.z + offsetZ;
+      setInstance(baseRef.current, i, x, location.y + 0.07, z);
+      setInstance(postRef.current, i, x, location.y + 1.6, z);
+      setInstance(capRef.current, i, x, location.y + 3.23, z);
+      for (const board of SIGN_BOARDS) {
+        const reachOffset = board.length * 0.42;
+        const cos = Math.cos(board.yaw);
+        const sin = Math.sin(board.yaw);
+        setInstance(
+          bracketRef.current,
+          boardIndex,
+          x + cos * 0.03,
+          location.y + board.y,
+          z + sin * 0.03,
+          1,
+          1,
+          1,
+          board.yaw,
+        );
+        setInstance(
+          plankRef.current,
+          boardIndex,
+          x + cos * reachOffset,
+          location.y + board.y,
+          z + sin * reachOffset,
+          board.length,
+          board.height,
+          board.thickness,
+          board.yaw,
+        );
+        boardIndex += 1;
+      }
+    }
     [baseRef, postRef, capRef, plankRef, bracketRef].forEach((ref) => {
       const mesh = ref.current;
-      if (mesh) mesh.instanceMatrix.needsUpdate = true;
+      if (!mesh) return;
+      mesh.count =
+        ref === plankRef || ref === bracketRef ? boardIndex : crossroads.length;
+      if (mesh.count > 0) {
+        mesh.instanceMatrix.needsUpdate = true;
+      }
     });
-  }, [location.kind, location.y, x, z]);
+  }, [crossroads]);
 
   useEffect(
     () => () => {
@@ -158,38 +177,53 @@ export function LocationSite({ location }: { location: LocationSiteVisual }) {
     [geometries, materials],
   );
 
-  if (location.kind !== "crossroads") return null;
+  if (siteCount === 0) return null;
 
   return (
     <group>
       <instancedMesh
+        key={`base:${siteCount}`}
         ref={baseRef}
-        args={[geometries.baseCollar, materials.baseCollar, 1]}
+        args={[geometries.baseCollar, materials.baseCollar, siteCount]}
         castShadow
         receiveShadow
+        frustumCulled={false}
       />
       <instancedMesh
+        key={`post:${siteCount}`}
         ref={postRef}
-        args={[geometries.post, materials.post, 1]}
+        args={[geometries.post, materials.post, siteCount]}
         castShadow
         receiveShadow
+        frustumCulled={false}
       />
       <instancedMesh
+        key={`cap:${siteCount}`}
         ref={capRef}
-        args={[geometries.cap, materials.cap, 1]}
+        args={[geometries.cap, materials.cap, siteCount]}
         castShadow
+        frustumCulled={false}
       />
       <instancedMesh
+        key={`bracket:${boardCount}`}
         ref={bracketRef}
-        args={[geometries.bracket, materials.bracket, SIGN_BOARDS.length]}
+        args={[geometries.bracket, materials.bracket, boardCount]}
         castShadow
+        frustumCulled={false}
       />
       <instancedMesh
+        key={`plank:${boardCount}`}
         ref={plankRef}
-        args={[geometries.plank, materials.plank, SIGN_BOARDS.length]}
+        args={[geometries.plank, materials.plank, boardCount]}
         castShadow
         receiveShadow
+        frustumCulled={false}
       />
     </group>
   );
+}
+
+export function LocationSite({ location }: { location: LocationSiteVisual }) {
+  const locations = useMemo(() => [location], [location]);
+  return <LocationSites locations={locations} />;
 }

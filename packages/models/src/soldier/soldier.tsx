@@ -18,29 +18,45 @@ export type SoldierProps = Omit<ComponentProps<"group">, "ref"> & {
   pose: SoldierPose;
   palette?: SoldierPalette;
   loadout?: Partial<SoldierLoadout>;
+  staticPose?: boolean;
 };
 
 export function Soldier({
   pose,
   palette,
   loadout,
+  staticPose = false,
   ...groupProps
 }: SoldierProps) {
   const assets = useSoldierAssets(resolveSoldierPalette(palette));
   const gear: SoldierLoadout = { ...DEFAULT_LOADOUT, ...loadout };
   const batchKey = useMemo(
-    () => ({ assets, vest: gear.vest, radio: gear.radio }),
-    [assets, gear.vest, gear.radio],
+    () =>
+      staticPose
+        ? { assets, vest: gear.vest, radio: gear.radio, pose }
+        : { assets, vest: gear.vest, radio: gear.radio },
+    [assets, gear.vest, gear.radio, pose, staticPose],
   );
 
   return (
     <group {...groupProps}>
-      <SoldierLegs pose={pose} assets={assets} />
-      <StaticBatch batchKey={batchKey}>
-        <SoldierTorso assets={assets} loadout={gear} />
-        <SoldierHead assets={assets} />
-      </StaticBatch>
-      <SoldierArms pose={pose} assets={assets} />
+      {staticPose ? (
+        <StaticBatch batchKey={batchKey}>
+          <SoldierLegs pose={pose} assets={assets} />
+          <SoldierTorso assets={assets} loadout={gear} />
+          <SoldierHead assets={assets} />
+          <SoldierArms pose={pose} assets={assets} />
+        </StaticBatch>
+      ) : (
+        <>
+          <SoldierLegs pose={pose} assets={assets} />
+          <StaticBatch batchKey={batchKey}>
+            <SoldierTorso assets={assets} loadout={gear} />
+            <SoldierHead assets={assets} />
+          </StaticBatch>
+          <SoldierArms pose={pose} assets={assets} />
+        </>
+      )}
     </group>
   );
 }

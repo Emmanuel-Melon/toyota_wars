@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useRef } from "react";
+import type * as THREE from "three";
 import {
   ConeEmitter,
   ConstantColor,
@@ -11,15 +12,28 @@ import {
   Vector4,
 } from "three.quarks";
 import { useQuarksSystemPool } from "@/store/quarks/quarks-selectors";
+import { useGameFrame } from "@/render-loop";
 import { fadeOverLife, placeSystem, setStartColor } from "../fx-utils";
 import { useAdditiveFxMaterial } from "../fx-materials";
 import { useFxEvent } from "@/store/fx/fx-selectors";
 import { getWeaponFx } from "@/lib/fx/fx.config";
 
 const POOL_SIZE = 24;
+const LIGHT_POOL_SIZE = 2;
+const FLASH_LIGHT_DURATION = 0.07;
+
+type FlashLightState = {
+  remaining: number;
+  peak: number;
+};
 
 export function MuzzleFlashFx() {
   const cursor = useRef(0);
+  const lightCursor = useRef(0);
+  const lightRefs = useRef<Array<THREE.PointLight | null>>([]);
+  const lightStates = useRef<FlashLightState[]>(
+    Array.from({ length: LIGHT_POOL_SIZE }, () => ({ remaining: 0, peak: 0 })),
+  );
   const material = useAdditiveFxMaterial();
 
   const createSystem = useCallback(
@@ -63,11 +77,54 @@ export function MuzzleFlashFx() {
     setStartColor(system, flash.color);
     placeSystem(system, event.origin, event.direction);
     system.restart();
+
+    const lightIndex = lightCursor.current++ % LIGHT_POOL_SIZE;
+    const light = lightRefs.current[lightIndex];
+    const state = lightStates.current[lightIndex];
+    if (light && state) {
+      light.position.copy(event.origin);
+      state.peak = 4 + Math.random() * 3;
+      state.remaining = FLASH_LIGHT_DURATION;
+      light.intensity = state.peak;
+    }
   });
 
   useFxEvent("clear", () => {
     for (const system of systems) system.stop();
+    for (let i = 0; i < LIGHT_POOL_SIZE; i += 1) {
+      lightStates.current[i].remaining = 0;
+      const light = lightRefs.current[i];
+      if (light) light.intensity = 0;
+    }
   });
 
-  return null;
+  useGameFrame((_, delta) => {
+    for (let i = 0; i < LIGHT_POOL_SIZE; i += 1) {
+      const state = lightStates.current[i];
+      if (state.remaining <= 0) continue;
+      state.remaining = Math.max(0, state.remaining - delta);
+      const light = lightRefs.current[i];
+      if (light) {
+        light.intensity =
+          state.peak * (state.remaining / FLASH_LIGHT_DURATION);
+      }
+    }
+  }, "vfx");
+
+  return (
+    <>
+      {Array.from({ length: LIGHT_POOL_SIZE }, (_, index) => (
+        <pointLight
+          key={index}
+          ref={(light) => {
+            lightRefs.current[index] = light;
+          }}
+          color="#ffaa33"
+          distance={6}
+          intensity={0}
+          decay={2}
+        />
+      ))}
+    </>
+  );
 }
