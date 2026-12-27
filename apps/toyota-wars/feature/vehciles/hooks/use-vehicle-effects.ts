@@ -103,7 +103,7 @@ export function useVehicleEffects({
       const s = Math.min(r.pending, 5);
       r.pending = 0;
 
-      pitch.current.v += 0.42 * s;
+      pitch.current.v += 0.42 * s * 0.35;
       back.current.v += 1.15 * s;
       roll.current.v += 0.32 * s * (Math.random() * 2 - 1);
       shake.current = Math.min(1.6, shake.current + 0.45 * s);
@@ -113,6 +113,16 @@ export function useVehicleEffects({
       if (muzzle) {
         muzzle.getWorldPosition(_p);
         muzzle.getWorldDirection(_d);
+        dust.emit({
+          origin: _w.copy(_p),
+          dir: _up,
+          count: Math.round(10 * s),
+          speed: 1.2,
+          spread: 0.9,
+          lift: 2.2,
+          size: 1.0,
+          life: 1.2,
+        });
         const groundY = wheelContact(vehicle, 0, 0, _w).y;
         dust.emit({
           origin: _w.set(_p.x + _d.x * 2, groundY + 0.05, _p.z + _d.z * 2),

@@ -88,6 +88,7 @@ export function VehicleTrackDecals() {
         unit.id,
       );
       for (const emitter of emitters) {
+        if (emitter.strength < 1) continue;
         pushSegment(
           emitter,
           now,

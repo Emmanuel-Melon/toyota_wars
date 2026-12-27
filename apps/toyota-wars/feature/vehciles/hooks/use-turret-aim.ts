@@ -87,7 +87,7 @@ export function useTurretAim({
       aimTarget,
       aimLimits,
       delta,
-      recoilRef?.current.barrel ?? 0,
+      (recoilRef?.current.barrel ?? 0) * 0.35,
       Vehicle.MOUNT_PITCH_OFFSET[mount],
       muzzleRef?.current ?? null,
     );
