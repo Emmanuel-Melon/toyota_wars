@@ -277,27 +277,44 @@ function createFaceVeil() {
   return g;
 }
 
-function createKadamolGeometry() {
+function scaleGeometryUv(
+  geometry: THREE.BufferGeometry,
+  repeat: readonly [number, number],
+): THREE.BufferGeometry {
+  if (repeat[0] === 1 && repeat[1] === 1) return geometry;
+  const uv = geometry.attributes.uv as THREE.BufferAttribute | undefined;
+  if (!uv) return geometry;
+  for (let i = 0; i < uv.count; i += 1) {
+    uv.setXY(i, uv.getX(i) * repeat[0], uv.getY(i) * repeat[1]);
+  }
+  uv.needsUpdate = true;
+  return geometry;
+}
+
+function createKadamolGeometry(repeat: Repeat) {
   return {
-    crown: createCrown(),
+    crown: scaleGeometryUv(createCrown(), repeat.crown),
     band: new THREE.TorusGeometry(0.106, 0.013, 10, 40),
     knot: new THREE.SphereGeometry(0.02, 12, 10),
-    veil: createFaceVeil(),
+    veil: scaleGeometryUv(createFaceVeil(), repeat.veil),
     // bunched scarf roll where the wrap meets the neck
     neckRoll: new THREE.TorusGeometry(0.082, 0.018, 8, 28),
-    tail: createRibbon(
-      [
-        new THREE.Vector3(-0.06, 0.05, -0.09),
-        new THREE.Vector3(-0.1, -0.02, -0.11),
-        new THREE.Vector3(-0.125, -0.12, -0.1),
-        new THREE.Vector3(-0.12, -0.24, -0.08),
-      ],
-      0.07,
+    tail: scaleGeometryUv(
+      createRibbon(
+        [
+          new THREE.Vector3(-0.06, 0.05, -0.09),
+          new THREE.Vector3(-0.1, -0.02, -0.11),
+          new THREE.Vector3(-0.125, -0.12, -0.1),
+          new THREE.Vector3(-0.12, -0.24, -0.08),
+        ],
+        0.07,
+      ),
+      repeat.tail,
     ),
   };
 }
 
-let sharedGeo: ReturnType<typeof createKadamolGeometry> | null = null;
+const geoCache = new Map<string, ReturnType<typeof createKadamolGeometry>>();
 
 /* ------------------------------------------------------------------ */
 /* Pattern textures                                                    */
@@ -440,23 +457,22 @@ function drawPattern(style: KadamolStyle): HTMLCanvasElement | null {
   return c;
 }
 
-function makeCloth(
-  canvas: HTMLCanvasElement | null,
-  fallback: string,
-  repeat: [number, number],
-) {
+function makeCloth(canvas: HTMLCanvasElement | null, fallback: string) {
   if (!canvas) {
-    return new THREE.MeshStandardMaterial({
+    const plain = new THREE.MeshStandardMaterial({
       color: fallback,
       roughness: 0.95,
       side: THREE.DoubleSide,
     });
+    plain.userData[STATIC_BATCH_COLOR] = fallback;
+    plain.userData[STATIC_BATCH_MATERIAL] = getKadamolSolidBatchMat();
+    return plain;
   }
-  // One texture per mesh so each can have its own repeat (they share the canvas).
+  // UVs on crown/veil/tail already carry per-part repeat factors, so all three
+  // share one CanvasTexture and one material (1 batched draw call instead of 3).
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(repeat[0], repeat[1]);
   map.anisotropy = 4;
   return new THREE.MeshStandardMaterial({
     map,
@@ -472,7 +488,6 @@ function makeCloth(
 
 function createKadamolMaterials(style: KadamolStyle) {
   const canvas = drawPattern(style);
-  const r = REPEAT[style.pattern];
   const shadeColor = new THREE.Color(style.base).multiplyScalar(0.82);
   const trimColor = style.trim ?? style.accent;
   const batchMat = getKadamolSolidBatchMat();
@@ -493,10 +508,12 @@ function createKadamolMaterials(style: KadamolStyle) {
   trim.userData[STATIC_BATCH_COLOR] = trimColor;
   trim.userData[STATIC_BATCH_MATERIAL] = batchMat;
 
+  const cloth = makeCloth(canvas, style.base);
+
   return {
-    cloth: makeCloth(canvas, style.base, r.crown),
-    veil: makeCloth(canvas, style.base, r.veil),
-    tail: makeCloth(canvas, style.base, r.tail),
+    cloth,
+    veil: cloth,
+    tail: cloth,
     shade,
     trim,
   };
@@ -510,8 +527,14 @@ export type KadamolAssets = {
 const matCache = new Map<string, KadamolAssets["mat"]>();
 
 export function getKadamolAssets(style?: Partial<KadamolStyle>): KadamolAssets {
-  const geo = (sharedGeo ??= createKadamolGeometry());
   const resolved = resolveKadamolStyle(style);
+  const repeat = REPEAT[resolved.pattern];
+  const geoKey = `${repeat.crown[0]},${repeat.crown[1]}|${repeat.veil[0]},${repeat.veil[1]}|${repeat.tail[0]},${repeat.tail[1]}`;
+  let geo = geoCache.get(geoKey);
+  if (!geo) {
+    geo = createKadamolGeometry(repeat);
+    geoCache.set(geoKey, geo);
+  }
   const key = JSON.stringify(resolved);
   let mat = matCache.get(key);
   if (!mat) {

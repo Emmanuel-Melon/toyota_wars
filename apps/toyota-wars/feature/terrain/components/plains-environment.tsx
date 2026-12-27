@@ -162,63 +162,77 @@ export function PlainsEnvironment() {
       />
 
       <PerfScope id="TerrainManager">
-        <TerrainManager
-          focus={focusPoint}
-          bound={arena.bound}
-          terrain={arena.terrain}
-          network={arena.roads}
-          chunkSize={arena.chunks.size}
-          segments={arena.chunks.segments}
-          renderRadius={arena.chunks.renderRadius}
-        />
+        <group name="env:terrain">
+          <TerrainManager
+            focus={focusPoint}
+            bound={arena.bound}
+            terrain={arena.terrain}
+            network={arena.roads}
+            chunkSize={arena.chunks.size}
+            segments={arena.chunks.segments}
+            renderRadius={arena.chunks.renderRadius}
+          />
+        </group>
       </PerfScope>
 
-      <Environment.WheelDust
-        getEmitters={getEmitters}
-        terrain={arena.terrain}
-      />
+      <group name="env:wheelDust">
+        <Environment.WheelDust
+          getEmitters={getEmitters}
+          terrain={arena.terrain}
+        />
+      </group>
 
       <PerfScope id="RoadNetworkManager">
-        <RoadNetworkManager
+        <group name="env:roads">
+          <RoadNetworkManager
+            focus={focusPoint}
+            visibleRadius={visibleRadius}
+            bound={arena.bound}
+            network={arena.roads}
+            terrain={arena.terrain}
+          />
+        </group>
+      </PerfScope>
+
+      <group name="env:obstacles">
+        <Environment.ArenaObstacles
+          obstacles={solidObstacles}
+          terrain={arena.terrain}
           focus={focusPoint}
           visibleRadius={visibleRadius}
-          bound={arena.bound}
-          network={arena.roads}
-          terrain={arena.terrain}
         />
-      </PerfScope>
-
-      <Environment.ArenaObstacles
-        obstacles={solidObstacles}
-        terrain={arena.terrain}
-        focus={focusPoint}
-        visibleRadius={visibleRadius}
-      />
-      <Environment.ArenaStructures
-        structures={arena.structures}
-        focus={focusPoint}
-        visibleRadius={visibleRadius}
-      />
+      </group>
+      <group name="env:structures">
+        <Environment.ArenaStructures
+          structures={arena.structures}
+          focus={focusPoint}
+          visibleRadius={visibleRadius}
+        />
+      </group>
 
       <PerfScope id="GrassPatches">
-        <GrassPatches
-          playerBody={focus}
-          terrain={arena.terrain}
-          obstacles={arena.obstacles}
-          roads={arena.roads}
-          roadWidth={arena.roadWidth}
-          bound={arena.bound}
-        />
+        <group name="env:grass">
+          <GrassPatches
+            playerBody={focus}
+            terrain={arena.terrain}
+            obstacles={arena.obstacles}
+            roads={arena.roads}
+            roadWidth={arena.roadWidth}
+            bound={arena.bound}
+          />
+        </group>
       </PerfScope>
       <PerfScope id="TreePatches">
-        <TreePatches
-          playerBody={focus}
-          terrain={arena.terrain}
-          obstacles={solidObstacles}
-          roads={arena.roads}
-          roadWidth={arena.roadWidth}
-          bound={arena.bound}
-        />
+        <group name="env:trees">
+          <TreePatches
+            playerBody={focus}
+            terrain={arena.terrain}
+            obstacles={solidObstacles}
+            roads={arena.roads}
+            roadWidth={arena.roadWidth}
+            bound={arena.bound}
+          />
+        </group>
       </PerfScope>
     </PerfScope>
   );

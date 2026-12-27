@@ -5,6 +5,7 @@ import {
   STATIC_BATCH_MATERIAL,
   StaticBatch,
 } from "../../../static-batch";
+import { Box, Cyl } from "../primitives";
 import { getPickupDetailMaterials } from "../pickup/pickup-detail-materials";
 import { WHEEL_VISUAL } from "../../config/vehicle-visual.config";
 
@@ -43,12 +44,21 @@ export function WheelHub({ radius = WHEEL_VISUAL.radius }: WheelHubProps) {
   const { rotor, caliper } = getHubMaterials();
   return (
     <StaticBatch batchKey={radius}>
-      <mesh rotation={[0, 0, Math.PI / 2]} material={rotor}>
-        <cylinderGeometry args={[radius * 0.55, radius * 0.55, 0.04, 12]} />
-      </mesh>
-      <mesh position={[0, radius * 0.25, 0]} material={caliper}>
-        <boxGeometry args={[0.08, 0.12, 0.16]} />
-      </mesh>
+      <Cyl
+        p={[0, 0, 0]}
+        rot={[0, 0, Math.PI / 2]}
+        r={radius * 0.55}
+        len={0.04}
+        segments={12}
+        m={rotor}
+        shadow={false}
+      />
+      <Box
+        p={[0, radius * 0.25, 0]}
+        s={[0.08, 0.12, 0.16]}
+        m={caliper}
+        shadow={false}
+      />
     </StaticBatch>
   );
 }

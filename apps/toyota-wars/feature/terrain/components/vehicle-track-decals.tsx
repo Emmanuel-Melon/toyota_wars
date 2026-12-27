@@ -21,9 +21,19 @@ const TRACK_Y_BIAS = 0.035;
 
 type HistoryEntry = {
   x: number;
+  y: number;
   z: number;
   sampleAt: number;
 };
+
+function staggerOffsetSeconds(key: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < key.length; i += 1) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return ((hash >>> 0) % 16) * (SAMPLE_INTERVAL / 16);
+}
 
 export function VehicleTrackDecals() {
   const arena = useArenaRuntime();
@@ -33,6 +43,7 @@ export function VehicleTrackDecals() {
   const history = useMemo(() => new Map<string, HistoryEntry>(), []);
   const seen = useMemo(() => new Set<string>(), []);
   const segments = useMemo<Environment.VehicleTrackSegment[]>(() => [], []);
+  const segmentPool = useMemo<Environment.VehicleTrackSegment[]>(() => [], []);
   const emittersScratch = useMemo<VehicleWheelEmitter[]>(() => [], []);
   const emitterPoolScratch = useMemo<
     Array<{
@@ -77,7 +88,15 @@ export function VehicleTrackDecals() {
         unit.id,
       );
       for (const emitter of emitters) {
-        pushSegment(emitter, now, history, seen, segments, arena.terrain);
+        pushSegment(
+          emitter,
+          now,
+          history,
+          seen,
+          segments,
+          segmentPool,
+          arena.terrain,
+        );
       }
     }
 
@@ -93,7 +112,9 @@ export function VehicleTrackDecals() {
 
   return (
     <PerfScope id="VehicleTrackDecals">
-      <primitive object={decals.mesh} />
+      <group name="env:trackDecals">
+        <primitive object={decals.mesh} />
+      </group>
     </PerfScope>
   );
 }
@@ -104,6 +125,7 @@ function pushSegment(
   history: Map<string, HistoryEntry>,
   seen: Set<string>,
   segments: Environment.VehicleTrackSegment[],
+  segmentPool: Environment.VehicleTrackSegment[],
   terrain: Environment.TerrainSampler,
 ): void {
   const key = `${emitter.vehicleId}:${emitter.wheelId}`;
@@ -111,7 +133,12 @@ function pushSegment(
 
   const previous = history.get(key);
   if (!previous) {
-    history.set(key, { x: emitter.x, z: emitter.z, sampleAt: now });
+    history.set(key, {
+      x: emitter.x,
+      y: terrain.getHeight(emitter.x, emitter.z) + TRACK_Y_BIAS,
+      z: emitter.z,
+      sampleAt: now - staggerOffsetSeconds(key),
+    });
     return;
   }
   if (now - previous.sampleAt < SAMPLE_INTERVAL) return;
@@ -120,17 +147,35 @@ function pushSegment(
   const dz = emitter.z - previous.z;
   if (dx * dx + dz * dz < JITTER_SQ) return;
 
+  const y1 = terrain.getHeight(emitter.x, emitter.z) + TRACK_Y_BIAS;
+
   if (segments.length < MAX_SEGMENTS_PER_FRAME) {
-    segments.push({
-      x0: previous.x,
-      y0: terrain.getHeight(previous.x, previous.z) + TRACK_Y_BIAS,
-      z0: previous.z,
-      x1: emitter.x,
-      y1: terrain.getHeight(emitter.x, emitter.z) + TRACK_Y_BIAS,
-      z1: emitter.z,
-      strength: emitter.strength,
-    });
+    const slotIndex = segments.length;
+    let slot = segmentPool[slotIndex];
+    if (!slot) {
+      slot = {
+        x0: 0,
+        y0: 0,
+        z0: 0,
+        x1: 0,
+        y1: 0,
+        z1: 0,
+        strength: 0,
+      };
+      segmentPool[slotIndex] = slot;
+    }
+    slot.x0 = previous.x;
+    slot.y0 = previous.y;
+    slot.z0 = previous.z;
+    slot.x1 = emitter.x;
+    slot.y1 = y1;
+    slot.z1 = emitter.z;
+    slot.strength = emitter.strength;
+    segments.push(slot);
   }
 
-  history.set(key, { x: emitter.x, z: emitter.z, sampleAt: now });
+  previous.x = emitter.x;
+  previous.y = y1;
+  previous.z = emitter.z;
+  previous.sampleAt = now;
 }

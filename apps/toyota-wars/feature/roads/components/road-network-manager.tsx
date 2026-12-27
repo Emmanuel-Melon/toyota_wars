@@ -44,6 +44,24 @@ export const RoadNetworkManager = memo(function RoadNetworkManager({
   }, []);
   useEffect(() => () => material.dispose(), [material]);
 
+  const chunkCache = useRef<Map<string, THREE.BufferGeometry>>(new Map());
+  const cachedContext = useRef<{
+    network: RoadNetwork;
+    terrain: TerrainSampler;
+  } | null>(null);
+
+  if (
+    !cachedContext.current ||
+    cachedContext.current.network !== network ||
+    cachedContext.current.terrain !== terrain
+  ) {
+    for (const geometry of chunkCache.current.values()) {
+      geometry.dispose();
+    }
+    chunkCache.current.clear();
+    cachedContext.current = { network, terrain };
+  }
+
   const view = useMemo(() => {
     const radius = visibleRadius ?? Math.hypot(bound, bound);
     return {
@@ -52,26 +70,62 @@ export const RoadNetworkManager = memo(function RoadNetworkManager({
     };
   }, [bound, focus.x, focus.z, network, visibleRadius]);
 
-  const roadGeometry = useMemo(() => {
-    if (view.chunks.length === 0) return null;
-    const geometries = view.chunks.map((chunk) =>
-      Environment.buildRoadChunkGeometry(chunk, terrain),
+  const chunkSignature = useMemo(
+    () => view.chunks.map((chunk) => chunk.key).join(","),
+    [view.chunks],
+  );
+  const chunksBySignature = useRef(view.chunks);
+  chunksBySignature.current = view.chunks;
+
+  useEffect(() => {
+    const activeKeys = new Set(
+      chunksBySignature.current.map((chunk) => chunk.key),
     );
-    const merged =
-      geometries.length === 1 ? geometries[0] : mergeGeometries(geometries, false);
-    for (const geometry of geometries) {
-      if (geometry !== merged) geometry.dispose();
+    for (const [key, geometry] of chunkCache.current) {
+      if (activeKeys.has(key)) continue;
+      geometry.dispose();
+      chunkCache.current.delete(key);
     }
+  }, [chunkSignature]);
+
+  const roadGeometry = useMemo(() => {
+    const chunks = chunksBySignature.current;
+    if (chunks.length === 0) return null;
+    const geometries = chunks.map((chunk) => {
+      let geometry = chunkCache.current.get(chunk.key);
+      if (!geometry) {
+        geometry = Environment.buildRoadChunkGeometry(chunk, terrain);
+        chunkCache.current.set(chunk.key, geometry);
+      }
+      return geometry;
+    });
+    const merged =
+      geometries.length === 1
+        ? geometries[0].clone()
+        : mergeGeometries(geometries, false);
     if (merged && geometries.length > 1) {
       merged.computeBoundingBox();
       merged.computeBoundingSphere();
     }
     return merged;
-  }, [terrain, view.chunks]);
+  }, [chunkSignature, terrain]);
 
-  useEffect(() => () => {
-    roadGeometry?.dispose();
-  }, [roadGeometry]);
+  useEffect(
+    () => () => {
+      roadGeometry?.dispose();
+    },
+    [roadGeometry],
+  );
+
+  useEffect(
+    () => () => {
+      for (const geometry of chunkCache.current.values()) {
+        geometry.dispose();
+      }
+      chunkCache.current.clear();
+    },
+    [],
+  );
 
   const previousChunkKeys = useRef<Set<string>>(new Set());
   const previousSiteIds = useRef<Set<LocationId>>(new Set());

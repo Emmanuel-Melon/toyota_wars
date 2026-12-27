@@ -72,17 +72,37 @@ function createTrackMap(network: RoadNetwork, bound: number): THREE.Texture {
   return texture;
 }
 
-function segmentsForRing(
-  ring: number,
-  renderRadius: number,
-  nearSegments: number,
-): number {
+/**
+ * Terrain LOD by Chebyshev ring around the snapped focus chunk.
+ *
+ * The focus snaps to chunk-size multiples, so the player can sit anywhere in
+ * rings 0-1; both stay at full resolution. Beyond that, each step halves the
+ * grid so neighbouring LODs keep sharing edge vertices (64/32/16/8/4).
+ *
+ * Previously the full-res ring scaled with `renderRadius * 0.18`: on a large
+ * map (renderRadius 20) that put 9x9 chunks at 64 segments (~660k triangles)
+ * before shadows. This table caps the full-res area at 3x3 chunks.
+ */
+const TERRAIN_LOD_RINGS: ReadonlyArray<{ maxRing: number; divisor: number }> =
+  [
+    { maxRing: 1, divisor: 1 },
+    { maxRing: 2, divisor: 2 },
+    { maxRing: 4, divisor: 4 },
+    { maxRing: 9, divisor: 8 },
+  ];
+const TERRAIN_FAR_DIVISOR = 16;
+const TERRAIN_MIN_SEGMENTS = 2;
+
+function segmentsForRing(ring: number, nearSegments: number): number {
   const near = Math.min(64, Math.max(48, nearSegments));
-  const nearRings = Math.max(1, Math.ceil(renderRadius * 0.18));
-  const midRings = Math.max(nearRings + 1, Math.ceil(renderRadius * 0.55));
-  if (ring <= nearRings) return near;
-  if (ring <= midRings) return 16;
-  return 8;
+  const divisor =
+    TERRAIN_LOD_RINGS.find((lod) => ring <= lod.maxRing)?.divisor ??
+    TERRAIN_FAR_DIVISOR;
+  return Math.max(TERRAIN_MIN_SEGMENTS, Math.round(near / divisor));
+}
+
+function worldChunkKey(chunk: ViewChunk): string {
+  return `${chunk.key}@${chunk.segments}`;
 }
 
 export const TerrainManager = memo(function TerrainManager({
@@ -108,7 +128,7 @@ export const TerrainManager = memo(function TerrainManager({
         key,
         chunkX: x,
         chunkZ: z,
-        segments: segmentsForRing(ring, renderRadius, segments),
+        segments: segmentsForRing(ring, segments),
       });
     }
     return chunks;
@@ -130,7 +150,32 @@ export const TerrainManager = memo(function TerrainManager({
     if (removed > 0) perfMetrics.recordEvent("map.terrainChunkRemove", removed);
   }, [view]);
 
+  const worldChunkCache = useRef<Map<string, THREE.BufferGeometry>>(new Map());
+  const cachedContext = useRef<{
+    terrain: TerrainSampler;
+    chunkSize: number;
+  } | null>(null);
+
+  if (
+    !cachedContext.current ||
+    cachedContext.current.terrain !== terrain ||
+    cachedContext.current.chunkSize !== chunkSize
+  ) {
+    for (const geometry of worldChunkCache.current.values()) {
+      geometry.dispose();
+    }
+    worldChunkCache.current.clear();
+    cachedContext.current = { terrain, chunkSize };
+  }
+
   useEffect(() => {
+    const activeWorldKeys = new Set(view.map(worldChunkKey));
+    for (const [key, geometry] of worldChunkCache.current) {
+      if (activeWorldKeys.has(key)) continue;
+      geometry.dispose();
+      worldChunkCache.current.delete(key);
+    }
+
     const activeKeys = new Set(
       view.map((chunk) =>
         Environment.getTerrainChunkGeometryKey({
@@ -215,23 +260,31 @@ export const TerrainManager = memo(function TerrainManager({
     const meshes: TerrainMesh[] = [];
     for (const [segments, chunks] of bySegments) {
       const geometries = chunks.map((chunk) => {
-        const source = Environment.getTerrainChunkGeometry({
-          chunkX: chunk.chunkX,
-          chunkZ: chunk.chunkZ,
-          terrain,
-          size: chunkSize,
-          segments: chunk.segments,
-        });
-        const geometry = source.clone();
-        geometry.rotateX(-Math.PI / 2);
-        geometry.translate(chunk.chunkX * chunkSize, 0, chunk.chunkZ * chunkSize);
+        const cacheKey = worldChunkKey(chunk);
+        let geometry = worldChunkCache.current.get(cacheKey);
+        if (!geometry) {
+          const source = Environment.getTerrainChunkGeometry({
+            chunkX: chunk.chunkX,
+            chunkZ: chunk.chunkZ,
+            terrain,
+            size: chunkSize,
+            segments: chunk.segments,
+          });
+          geometry = source.clone();
+          geometry.rotateX(-Math.PI / 2);
+          geometry.translate(
+            chunk.chunkX * chunkSize,
+            0,
+            chunk.chunkZ * chunkSize,
+          );
+          worldChunkCache.current.set(cacheKey, geometry);
+        }
         return geometry;
       });
       const merged =
-        geometries.length === 1 ? geometries[0] : mergeGeometries(geometries, false);
-      for (const geometry of geometries) {
-        if (geometry !== merged) geometry.dispose();
-      }
+        geometries.length === 1
+          ? geometries[0].clone()
+          : mergeGeometries(geometries, false);
       if (!merged) continue;
       if (geometries.length > 1) {
         merged.computeBoundingBox();
@@ -253,7 +306,13 @@ export const TerrainManager = memo(function TerrainManager({
     for (const mesh of terrainMeshes) mesh.geometry.dispose();
   }, [terrainMeshes]);
   useEffect(
-    () => () => Environment.clearTerrainChunkGeometry(terrain),
+    () => () => {
+      for (const geometry of worldChunkCache.current.values()) {
+        geometry.dispose();
+      }
+      worldChunkCache.current.clear();
+      Environment.clearTerrainChunkGeometry(terrain);
+    },
     [terrain],
   );
 

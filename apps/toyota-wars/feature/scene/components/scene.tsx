@@ -87,7 +87,9 @@ export function SceneContent() {
       <BattleResetEffects />
       <PlayerUnit />
       <PositionTracker />
-      <ProjectileSystemLayer />
+      <group name="fx:projectiles">
+        <ProjectileSystemLayer />
+      </group>
       <DamageWarningBridge />
       <VehicleCollisionSystem />
       <WreckPickupSystem />
@@ -96,10 +98,14 @@ export function SceneContent() {
       <AllyMoveMarker />
       <ReconMarkMarkers />
       <PerfScope id="OpponentVehicles">
-        <OpponentVehicles />
+        <group name="units:opponents">
+          <OpponentVehicles />
+        </group>
       </PerfScope>
       <PerfScope id="AllyVehicles">
-        <AllyVehicles />
+        <group name="units:allies">
+          <AllyVehicles />
+        </group>
       </PerfScope>
       <PlayerPresenter vehicleRef={vehicleRef} />
       <VehicleStoreProvider
@@ -126,7 +132,8 @@ export function SceneContent() {
         }}
       >
         <PerfScope id="PlayerVehicle">
-          <Vehicle
+          <group name="units:player">
+            <Vehicle
             position={[
               arena.playerSpawn[0],
               arena.terrain.getVehicleHeight(
@@ -137,13 +144,16 @@ export function SceneContent() {
             ]}
             rotationY={arena.playerHeading}
             showHealthBar={false}
-          />
+            />
+          </group>
         </PerfScope>
       </VehicleStoreProvider>
       <PlayerCamera />
       <DroneRoamController />
-      <CutsceneSoldiers />
-      <CutsceneVehicles />
+      <group name="cutscene">
+        <CutsceneSoldiers />
+        <CutsceneVehicles />
+      </group>
       <FlowCameraController />
       {!isMobile && <KeyboardNavigator />}
       <PlayerController />

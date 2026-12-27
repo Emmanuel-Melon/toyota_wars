@@ -2,8 +2,8 @@
 import {
   createAcaciaGeometry,
   createShadeTreeGeometry,
-} from "../../geometry/tree-geometry";
-import type { TreeGeometry } from "../../geometry/tree-geometry";
+} from "../../geometry/tree/tree.core";
+import { TreeGeometry } from "../../geometry/tree/tree.types";
 
 type SpeciesDef = {
   weight: number;

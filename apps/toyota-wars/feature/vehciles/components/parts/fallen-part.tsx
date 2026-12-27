@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { STATIC_BATCH_SKIP } from "@toyota/models";
 import { isPartDestroyed } from "@toyota/combat";
 import { useVehicleDamage } from "@/store/vehicle/vehicle-selectors";
 import { hashUnitId } from "@/feature/vehciles/hooks/use-wreck-visual";
@@ -92,7 +93,12 @@ export function FallenPart({
 
   return (
     <>
-      <group ref={groupRef} position={position} rotation={rotation}>
+      <group
+        ref={groupRef}
+        position={position}
+        rotation={rotation}
+        userData={{ [STATIC_BATCH_SKIP]: true }}
+      >
         {children}
       </group>
       {landed && (

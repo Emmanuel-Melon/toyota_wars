@@ -4,6 +4,7 @@ import {
   STATIC_BATCH_MATERIAL,
   StaticBatch,
 } from "../../../static-batch";
+import { Box, Cyl } from "../primitives";
 import { WHEEL_VISUAL } from "../../config/vehicle-visual.config";
 
 type WheelTireProps = {
@@ -55,26 +56,39 @@ const hubMat = taggedMetal("#0f172a", 0.9, 0.2);
 
 function TireCarcass({ radius, width }: TireCarcassProps) {
   return (
-    <mesh rotation={[0, 0, Math.PI / 2]} material={carcassMat} castShadow>
-      <cylinderGeometry args={[radius, radius, width, 20]} />
-    </mesh>
+    <Cyl
+      p={[0, 0, 0]}
+      rot={[0, 0, Math.PI / 2]}
+      r={radius}
+      len={width}
+      segments={20}
+      m={carcassMat}
+    />
   );
 }
 
 function WheelRim({ radius, width }: WheelRimProps) {
   return (
     <>
-      <mesh rotation={[0, 0, Math.PI / 2]} material={rimOuterMat}>
-        <cylinderGeometry
-          args={[radius * 0.65, radius * 0.65, width * 0.85, 16]}
-        />
-      </mesh>
+      <Cyl
+        p={[0, 0, 0]}
+        rot={[0, 0, Math.PI / 2]}
+        r={radius * 0.65}
+        len={width * 0.85}
+        segments={16}
+        m={rimOuterMat}
+        shadow={false}
+      />
 
-      <mesh rotation={[0, 0, Math.PI / 2]} material={rimInnerMat}>
-        <cylinderGeometry
-          args={[radius * 0.45, radius * 0.45, width * 0.9, 16]}
-        />
-      </mesh>
+      <Cyl
+        p={[0, 0, 0]}
+        rot={[0, 0, Math.PI / 2]}
+        r={radius * 0.45}
+        len={width * 0.9}
+        segments={16}
+        m={rimInnerMat}
+        shadow={false}
+      />
     </>
   );
 }
@@ -83,13 +97,14 @@ function WheelSpokes({ radius, width }: WheelSpokesProps) {
   return (
     <>
       {spokeAngles.map((angle, index) => (
-        <mesh
+        <Box
           key={index}
-          rotation={[0, 0, angle]}
-          material={spokeMat}
-        >
-          <boxGeometry args={[width * 0.9, radius * 0.9, 0.06]} />
-        </mesh>
+          p={[0, 0, 0]}
+          r={[0, 0, angle]}
+          s={[width * 0.9, radius * 0.9, 0.06]}
+          m={spokeMat}
+          shadow={false}
+        />
       ))}
     </>
   );
@@ -97,9 +112,15 @@ function WheelSpokes({ radius, width }: WheelSpokesProps) {
 
 function WheelHub({ radius, width }: WheelHubProps) {
   return (
-    <mesh rotation={[0, 0, Math.PI / 2]} material={hubMat}>
-      <cylinderGeometry args={[radius * 0.2, radius * 0.2, width * 0.95, 12]} />
-    </mesh>
+    <Cyl
+      p={[0, 0, 0]}
+      rot={[0, 0, Math.PI / 2]}
+      r={radius * 0.2}
+      len={width * 0.95}
+      segments={12}
+      m={hubMat}
+      shadow={false}
+    />
   );
 }
 

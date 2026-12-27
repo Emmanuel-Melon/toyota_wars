@@ -21,8 +21,10 @@ const SIDE_WINDOWS: readonly { part: VehiclePart; side: number; z: number }[] =
 
 export function PickupCab({
   materials,
+  batch = true,
 }: {
   materials: Vehicle.VehicleMaterials;
+  batch?: boolean;
 }) {
   const windows = (
     <>
@@ -60,6 +62,11 @@ export function PickupCab({
   ));
 
   return (
-    <Vehicle.PickupCab materials={materials} windows={windows} doors={doors} />
+    <Vehicle.PickupCab
+      materials={materials}
+      windows={windows}
+      doors={doors}
+      batch={batch}
+    />
   );
 }

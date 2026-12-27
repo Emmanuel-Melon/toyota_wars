@@ -2,10 +2,17 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
+import { SphereGeometry } from "three";
 import { STATIC_BATCH_SKIP, StaticBatch } from "../../../static-batch";
 import type { HoodPanelVisualProps } from "../../types";
 import { createHoodGeometry } from "../../geometry/pickup";
+import { Box, Cyl } from "../primitives";
 import { getPickupDetailMaterials } from "../pickup/pickup-detail-materials";
+
+let scorchGeometry: SphereGeometry | null = null;
+function getScorchGeometry(): SphereGeometry {
+  return (scorchGeometry ??= new SphereGeometry(1, 8, 6));
+}
 
 const scorchMarks = [
   { x: -0.38, z: 1.62, size: 0.24 },
@@ -58,57 +65,41 @@ export function HoodPanelVisual({
           rotation={[numberTilt, 0, 0]}
         >
           {/* rear hood seal under the windshield */}
-          <mesh position={[0, 0, 0.02]} material={d.gasket}>
-            <boxGeometry args={[1.5, 0.012, 0.035]} />
-          </mesh>
+          <Box p={[0, 0, 0.02]} s={[1.5, 0.012, 0.035]} m={d.gasket} shadow={false} />
 
           {/* parked wipers */}
           {WIPERS.map(({ pivotX, len }) => (
             <group key={pivotX} position={[pivotX, 0.012, 0.08]}>
-              <mesh material={d.steel}>
-                <cylinderGeometry args={[0.014, 0.014, 0.03, 8]} />
-              </mesh>
-              <mesh position={[len / 2, 0.012, 0]} material={d.steel}>
-                <boxGeometry args={[len, 0.008, 0.01]} />
-              </mesh>
-              <mesh position={[len / 2, 0.004, 0.012]} material={d.gasket}>
-                <boxGeometry args={[len, 0.012, 0.02]} />
-              </mesh>
+              <Cyl p={[0, 0, 0]} r={0.014} len={0.03} m={d.steel} segments={8} shadow={false} />
+              <Box p={[len / 2, 0.012, 0]} s={[len, 0.008, 0.01]} m={d.steel} shadow={false} />
+              <Box p={[len / 2, 0.004, 0.012]} s={[len, 0.012, 0.02]} m={d.gasket} shadow={false} />
             </group>
           ))}
 
           {/* washer nozzles */}
           {[-0.12, 0.12].map((x) => (
-            <mesh key={x} position={[x, 0.004, 0.17]} material={d.steel}>
-              <boxGeometry args={[0.02, 0.01, 0.014]} />
-            </mesh>
+            <Box key={x} p={[x, 0.004, 0.17]} s={[0.02, 0.01, 0.014]} m={d.steel} shadow={false} />
           ))}
 
           {/* louvre vents */}
           {[-1, 1].map((s) => (
             <group key={s} position={[s * 0.5, 0, 0.5]}>
-              <mesh position={[0, -0.002, 0.07]} material={d.gasket}>
-                <boxGeometry args={[0.32, 0.006, 0.2]} />
-              </mesh>
+              <Box p={[0, -0.002, 0.07]} s={[0.32, 0.006, 0.2]} m={d.gasket} shadow={false} />
               {VENT_SLATS.map((i) => (
-                <mesh
+                <Box
                   key={i}
-                  position={[0, 0.006, i * 0.045]}
-                  material={paintMat}
-                >
-                  <boxGeometry args={[0.3, 0.014, 0.018]} />
-                </mesh>
+                  p={[0, 0.006, i * 0.045]}
+                  s={[0.3, 0.014, 0.018]}
+                  m={paintMat}
+                  shadow={false}
+                />
               ))}
             </group>
           ))}
 
           {/* hood latch at the nose */}
-          <mesh position={[0, 0.006, 1.2]} material={d.reflector}>
-            <boxGeometry args={[0.09, 0.016, 0.05]} />
-          </mesh>
-          <mesh position={[0, 0.012, 1.215]} material={d.steel}>
-            <boxGeometry args={[0.03, 0.012, 0.03]} />
-          </mesh>
+          <Box p={[0, 0.006, 1.2]} s={[0.09, 0.016, 0.05]} m={d.reflector} shadow={false} />
+          <Box p={[0, 0.012, 1.215]} s={[0.03, 0.012, 0.03]} m={d.steel} shadow={false} />
         </group>
 
         {numberTexture && (
@@ -132,24 +123,24 @@ export function HoodPanelVisual({
           </group>
         )}
       </StaticBatch>
-      {scorchMarks.map(({ x, z, size }) => (
-        <mesh
-          key={`${x}:${z}`}
-          position={[x, hoodSurfaceY(z) + 0.055, z]}
-          scale={[size, 0.018, size * 0.65]}
-          visible={damage > 0.01}
-          userData={{ [STATIC_BATCH_SKIP]: true }}
-        >
-          <sphereGeometry args={[1, 8, 6]} />
-          <meshStandardMaterial
-            color="#100c08"
-            roughness={1}
-            transparent
-            opacity={scorchOpacity}
-            depthWrite={false}
-          />
-        </mesh>
-      ))}
+      {damage > 0.01 &&
+        scorchMarks.map(({ x, z, size }) => (
+          <mesh
+            key={`${x}:${z}`}
+            position={[x, hoodSurfaceY(z) + 0.055, z]}
+            scale={[size, 0.018, size * 0.65]}
+            geometry={getScorchGeometry()}
+            userData={{ [STATIC_BATCH_SKIP]: true }}
+          >
+            <meshStandardMaterial
+              color="#100c08"
+              roughness={1}
+              transparent
+              opacity={scorchOpacity}
+              depthWrite={false}
+            />
+          </mesh>
+        ))}
     </group>
   );
 }

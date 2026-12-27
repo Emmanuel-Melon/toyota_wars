@@ -117,8 +117,6 @@ export function StaticBatch({
 
         const key = [
           material.uuid,
-          mesh.castShadow ? 1 : 0,
-          mesh.receiveShadow ? 1 : 0,
           mesh.frustumCulled ? 1 : 0,
           mesh.renderOrder,
           attributeKey(geometry),
@@ -138,6 +136,9 @@ export function StaticBatch({
             hasVertexColors: expectsVertexColors,
           };
           buckets.set(key, bucket);
+        } else {
+          bucket.castShadow ||= mesh.castShadow;
+          bucket.receiveShadow ||= mesh.receiveShadow;
         }
         bucket.geometries.push(geometry);
         bucket.meshes.set(mesh, mesh.visible);

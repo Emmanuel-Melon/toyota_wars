@@ -42,7 +42,6 @@ export function Render({ onSceneReady }: { onSceneReady: () => void }) {
         dpr={isMobile ? [1, 1.25] : [1, 1.5]}
         frameloop="always"
         gl={{
-          logarithmicDepthBuffer: true,
           powerPreference: "high-performance",
         }}
         onCreated={({ gl }) => {

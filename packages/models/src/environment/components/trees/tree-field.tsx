@@ -22,7 +22,7 @@ import {
 import { TREE_SPECIES, TREE_SPECIES_IDS } from "./tree-species";
 import type { TreeSpeciesId } from "./tree-species";
 import { createTreeTextures } from "./tree-textures";
-import type { TreeGeometry } from "../../geometry/tree-geometry";
+import { TreeGeometry } from "../../geometry/tree/tree.types";
 
 const EMPTY: readonly never[] = [];
 

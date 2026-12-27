@@ -2,7 +2,7 @@
 
 import { useMemo, useRef } from "react";
 import type { Group } from "three";
-import { Vehicle } from "@toyota/models";
+import { StaticBatch, Vehicle } from "@toyota/models";
 import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { VEHICLE_MODELS } from "@/lib/vehicles/vehicle.config";
 import { hashUnitId } from "@/lib/vehicle-identity";
@@ -56,7 +56,7 @@ function CutsceneVehicleModel({
   );
 
   return (
-    <>
+    <StaticBatch batchKey={materials}>
       {frame.axles.flatMap(({ z }) =>
         [-1, 1].map((side) => (
           <group
@@ -72,13 +72,13 @@ function CutsceneVehicleModel({
         )),
       )}
       <group position={[0, Vehicle.PICKUP.baseY, 0]}>
-        <Vehicle.PickupCab materials={materials} />
+        <Vehicle.PickupCab materials={materials} batch={false} />
         <Vehicle.HoodPanelVisual paintMat={materials.paint} />
-        <Vehicle.PickupShell materials={materials}>
+        <Vehicle.PickupShell materials={materials} batch={false}>
           <Vehicle.PickupBed materials={materials} batch={false} />
         </Vehicle.PickupShell>
       </group>
-    </>
+    </StaticBatch>
   );
 }
 

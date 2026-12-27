@@ -47,6 +47,7 @@ export type PickupCabProps = {
   windows?: ReactNode;
   extra?: ReactNode;
   cutaway?: boolean;
+  batch?: boolean;
 };
 
 export type PickupBedProps = {

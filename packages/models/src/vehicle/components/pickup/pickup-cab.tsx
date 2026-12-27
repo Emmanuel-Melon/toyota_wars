@@ -5,7 +5,7 @@ import { useEffect, useMemo } from "react";
 import type { PickupCabProps } from "../../types";
 import { createCabGeometry } from "../../geometry/pickup";
 import { sliceGeometryBelowY } from "../../geometry/slice";
-import { StaticBatch } from "../../../static-batch";
+import { STATIC_BATCH_SKIP, StaticBatch } from "../../../static-batch";
 import { CabCutawayEdge } from "./cab/cab-cutaway-edge";
 import { CabExteriorDetails } from "./cab/cab-exterior-details"; // NEW
 import { CabFullRoofExtras } from "./cab/cab-full-roof-extras";
@@ -22,6 +22,7 @@ export function PickupCab({
   windows,
   extra,
   cutaway = true,
+  batch = true,
 }: PickupCabProps) {
   const d = getPickupDetailMaterials();
   const batchKey = useMemo(
@@ -39,28 +40,47 @@ export function PickupCab({
 
   useEffect(() => () => cab.dispose(), [cab]);
 
-  return (
+  const staticBody = (
     <>
-      <StaticBatch batchKey={batchKey}>
-        <CabShell cab={cab} materials={materials} d={d} cutaway={cutaway} />
+      <CabShell cab={cab} materials={materials} d={d} cutaway={cutaway} />
 
-        {cutaway && (
-          <>
-            <CabCutawayEdge materials={materials} rubberMat={d.rubber} />
-            <PickupCabInterior materials={materials} />
-          </>
-        )}
+      {cutaway && (
+        <>
+          <CabCutawayEdge materials={materials} rubberMat={d.rubber} />
+          <PickupCabInterior materials={materials} />
+        </>
+      )}
 
-        <CabExteriorDetails materials={materials} d={d} /> {/* NEW */}
-        <CabSideMirrors materials={materials} gasketMat={d.gasket} />
-        <CabRunningBoards materials={materials} d={d} />
-      </StaticBatch>
+      <CabExteriorDetails materials={materials} d={d} />
+      <CabSideMirrors materials={materials} gasketMat={d.gasket} />
+      <CabRunningBoards materials={materials} d={d} />
+    </>
+  );
 
+  const hasExtras = Boolean(!cutaway || doors || extra);
+  const extras = hasExtras ? (
+    <>
       {!cutaway && (
         <CabFullRoofExtras materials={materials} windows={windows} />
       )}
       {doors}
       {extra}
+    </>
+  ) : null;
+
+  return (
+    <>
+      {batch ? (
+        <StaticBatch batchKey={batchKey}>{staticBody}</StaticBatch>
+      ) : (
+        staticBody
+      )}
+      {extras &&
+        (batch ? (
+          extras
+        ) : (
+          <group userData={{ [STATIC_BATCH_SKIP]: true }}>{extras}</group>
+        ))}
     </>
   );
 }

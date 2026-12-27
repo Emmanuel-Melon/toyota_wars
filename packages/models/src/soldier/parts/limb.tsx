@@ -1,4 +1,4 @@
-// packages/models/src/vehicle/components/gunner/limb.tsx
+// packages/models/src/soldier/parts/limb.tsx
 import { useEffect, useMemo } from "react";
 import {
   CylinderGeometry,
@@ -13,6 +13,31 @@ const _a = new Vector3();
 const _b = new Vector3();
 const _dir = new Vector3();
 const _up = new Vector3(0, 1, 0);
+
+const limbGeometryCache = new Map<string, CylinderGeometry>();
+const jointGeometryCache = new Map<number, SphereGeometry>();
+
+function getLimbGeometry(
+  radiusTo: number,
+  radiusFrom: number,
+): CylinderGeometry {
+  const key = `${radiusTo}:${radiusFrom}`;
+  let geometry = limbGeometryCache.get(key);
+  if (!geometry) {
+    geometry = new CylinderGeometry(radiusTo, radiusFrom, 1, 10);
+    limbGeometryCache.set(key, geometry);
+  }
+  return geometry;
+}
+
+function getJointGeometry(radius: number): SphereGeometry {
+  let geometry = jointGeometryCache.get(radius);
+  if (!geometry) {
+    geometry = new SphereGeometry(radius, 10, 8);
+    jointGeometryCache.set(radius, geometry);
+  }
+  return geometry;
+}
 
 type LimbProps = {
   from: V3;
@@ -55,21 +80,12 @@ export function Limb({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [from[0], from[1], from[2], to[0], to[1], to[2]]);
 
-  const geometry = useMemo(
-    () => new CylinderGeometry(radiusTo, radiusFrom, 1, 10),
-    [radiusTo, radiusFrom],
-  );
+  const geometry = getLimbGeometry(radiusTo, radiusFrom);
 
   const fallbackMaterial = useMemo(
     () => (material ? null : new MeshStandardMaterial({ color, roughness })),
     [material, color, roughness],
   );
-
-  useEffect(() => {
-    return () => {
-      geometry.dispose();
-    };
-  }, [geometry]);
 
   useEffect(() => {
     return () => {
@@ -104,18 +120,12 @@ export function Joint({
   roughness = 0.9,
   material,
 }: JointProps) {
-  const geometry = useMemo(() => new SphereGeometry(radius, 10, 8), [radius]);
+  const geometry = getJointGeometry(radius);
 
   const fallbackMaterial = useMemo(
     () => (material ? null : new MeshStandardMaterial({ color, roughness })),
     [material, color, roughness],
   );
-
-  useEffect(() => {
-    return () => {
-      geometry.dispose();
-    };
-  }, [geometry]);
 
   useEffect(() => {
     return () => {

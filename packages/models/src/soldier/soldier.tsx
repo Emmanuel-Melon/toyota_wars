@@ -19,6 +19,7 @@ export type SoldierProps = Omit<ComponentProps<"group">, "ref"> & {
   palette?: SoldierPalette;
   loadout?: Partial<SoldierLoadout>;
   staticPose?: boolean;
+  batch?: boolean;
 };
 
 export function Soldier({
@@ -26,6 +27,7 @@ export function Soldier({
   palette,
   loadout,
   staticPose = false,
+  batch = true,
   ...groupProps
 }: SoldierProps) {
   const assets = useSoldierAssets(resolveSoldierPalette(palette));
@@ -38,22 +40,37 @@ export function Soldier({
     [assets, gear.vest, gear.radio, pose, staticPose],
   );
 
+  const fullStaticBody = (
+    <>
+      <SoldierLegs pose={pose} assets={assets} />
+      <SoldierTorso assets={assets} loadout={gear} />
+      <SoldierHead assets={assets} />
+      <SoldierArms pose={pose} assets={assets} />
+    </>
+  );
+
   return (
     <group {...groupProps}>
       {staticPose ? (
-        <StaticBatch batchKey={batchKey}>
-          <SoldierLegs pose={pose} assets={assets} />
-          <SoldierTorso assets={assets} loadout={gear} />
-          <SoldierHead assets={assets} />
-          <SoldierArms pose={pose} assets={assets} />
-        </StaticBatch>
+        batch ? (
+          <StaticBatch batchKey={batchKey}>{fullStaticBody}</StaticBatch>
+        ) : (
+          fullStaticBody
+        )
       ) : (
         <>
           <SoldierLegs pose={pose} assets={assets} />
-          <StaticBatch batchKey={batchKey}>
-            <SoldierTorso assets={assets} loadout={gear} />
-            <SoldierHead assets={assets} />
-          </StaticBatch>
+          {batch ? (
+            <StaticBatch batchKey={batchKey}>
+              <SoldierTorso assets={assets} loadout={gear} />
+              <SoldierHead assets={assets} />
+            </StaticBatch>
+          ) : (
+            <>
+              <SoldierTorso assets={assets} loadout={gear} />
+              <SoldierHead assets={assets} />
+            </>
+          )}
           <SoldierArms pose={pose} assets={assets} />
         </>
       )}

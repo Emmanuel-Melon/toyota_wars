@@ -1,6 +1,8 @@
 // packages/models/src/vehicle/components/pickup/pickup-hull.tsx
 "use client";
 
+import { useMemo } from "react";
+import { StaticBatch } from "../../../static-batch";
 import type { PickupHullVisualProps } from "../../types";
 import { PickupBed } from "./pickup-bed";
 import { PickupCab } from "./pickup-cab";
@@ -15,19 +17,27 @@ export function PickupHullVisual({
   children,
   cutaway = true,
 }: PickupHullVisualProps) {
+  const batchKey = useMemo(
+    () => ({ materials, cutaway }),
+    [materials, cutaway],
+  );
+
   return (
     <>
-      <PickupCab
-        materials={materials}
-        doors={doors}
-        windows={windows}
-        cutaway={cutaway}
-      />
+      <StaticBatch batchKey={batchKey}>
+        <PickupCab
+          materials={materials}
+          doors={doors}
+          windows={windows}
+          cutaway={cutaway}
+          batch={false}
+        />
+        <PickupShell materials={materials} batch={false}>
+          <PickupBed materials={materials} batch={false} />
+        </PickupShell>
+      </StaticBatch>
       {hood ?? <HoodPanelVisual paintMat={materials.paint} />}
-      <PickupShell materials={materials}>
-        <PickupBed materials={materials} batch={false} />
-        {children}
-      </PickupShell>
+      {children}
     </>
   );
 }

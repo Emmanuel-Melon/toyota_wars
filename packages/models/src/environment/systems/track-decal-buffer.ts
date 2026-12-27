@@ -123,6 +123,8 @@ export class VehicleTrackDecalBuffer {
   }
 
   recordSegments(segments: readonly VehicleTrackSegment[], now: number): void {
+    if (segments.length === 0) return;
+
     const startAttribute = this.geometry.attributes
       .aStart as THREE.InstancedBufferAttribute;
     const endAttribute = this.geometry.attributes
@@ -131,6 +133,9 @@ export class VehicleTrackDecalBuffer {
       .aBirth as THREE.InstancedBufferAttribute;
     const strengthAttribute = this.geometry.attributes
       .aStrength as THREE.InstancedBufferAttribute;
+
+    const firstIndex = this.cursor;
+    let written = 0;
 
     for (const segment of segments) {
       if (segment.strength <= 0) continue;
@@ -145,21 +150,40 @@ export class VehicleTrackDecalBuffer {
       this.birth[index] = now;
       this.strength[index] = segment.strength;
 
-      startAttribute.addUpdateRange(offset, 3);
-      endAttribute.addUpdateRange(offset, 3);
-      birthAttribute.addUpdateRange(index, 1);
-      strengthAttribute.addUpdateRange(index, 1);
-
       this.cursor = (index + 1) % this.maxSegments;
       if (this.count < this.maxSegments) this.count += 1;
+      written += 1;
     }
 
-    if (segments.length > 0) {
-      startAttribute.needsUpdate = true;
-      endAttribute.needsUpdate = true;
-      birthAttribute.needsUpdate = true;
-      strengthAttribute.needsUpdate = true;
+    if (written === 0) return;
+
+    if (written >= this.maxSegments) {
+      startAttribute.addUpdateRange(0, this.maxSegments * 3);
+      endAttribute.addUpdateRange(0, this.maxSegments * 3);
+      birthAttribute.addUpdateRange(0, this.maxSegments);
+      strengthAttribute.addUpdateRange(0, this.maxSegments);
+    } else if (firstIndex + written <= this.maxSegments) {
+      startAttribute.addUpdateRange(firstIndex * 3, written * 3);
+      endAttribute.addUpdateRange(firstIndex * 3, written * 3);
+      birthAttribute.addUpdateRange(firstIndex, written);
+      strengthAttribute.addUpdateRange(firstIndex, written);
+    } else {
+      const tail = this.maxSegments - firstIndex;
+      const head = written - tail;
+      startAttribute.addUpdateRange(firstIndex * 3, tail * 3);
+      startAttribute.addUpdateRange(0, head * 3);
+      endAttribute.addUpdateRange(firstIndex * 3, tail * 3);
+      endAttribute.addUpdateRange(0, head * 3);
+      birthAttribute.addUpdateRange(firstIndex, tail);
+      birthAttribute.addUpdateRange(0, head);
+      strengthAttribute.addUpdateRange(firstIndex, tail);
+      strengthAttribute.addUpdateRange(0, head);
     }
+
+    startAttribute.needsUpdate = true;
+    endAttribute.needsUpdate = true;
+    birthAttribute.needsUpdate = true;
+    strengthAttribute.needsUpdate = true;
     this.geometry.instanceCount = this.count;
   }
 
