@@ -187,6 +187,14 @@ function MissionFlowBridge({ runner }: { runner: MissionFlowRunner }) {
     const sync = () => {
       const snap = runner.getSnapshot();
       const task = snap.task;
+      const contactLocked =
+        status === "active" &&
+        snap.phase === "gameplay" &&
+        !!task &&
+        !task.completed &&
+        task.locksContact;
+      combatApi.getState().setContactLocked(contactLocked);
+
       if (snap.phase === "gameplay" && task && !task.completed) {
         if (task.kind === "exit-drone" && mode !== "drone") {
           runner.completeTask(task.id);
@@ -199,7 +207,7 @@ function MissionFlowBridge({ runner }: { runner: MissionFlowRunner }) {
     };
     sync();
     return runner.subscribe(sync);
-  }, [mode, runner, setMode]);
+  }, [combatApi, mode, runner, setMode, status]);
 
   return null;
 }

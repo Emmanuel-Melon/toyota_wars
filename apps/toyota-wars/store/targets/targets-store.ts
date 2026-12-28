@@ -123,8 +123,11 @@ export function createTargetsStore({
 
   const store = createStore<TargetsStoreState>()((set, get) => {
     const recompute = () => {
-      const { units, health, controlledUnitId } = combatApi.getState();
-      const enemies = rosterTargets(units, "enemy", arena, health);
+      const { units, health, controlledUnitId, contactLocked } =
+        combatApi.getState();
+      const enemies = contactLocked
+        ? []
+        : rosterTargets(units, "enemy", arena, health);
       const allyTargets = rosterTargets(units, "ally", arena, health).filter(
         (target) => target.id !== controlledUnitId,
       );
@@ -172,17 +175,20 @@ export function createTargetsStore({
         lastUnits = state.units;
         lastHealth = state.health;
         lastControlledUnitId = state.controlledUnitId;
+        let lastContactLocked = state.contactLocked;
         unsubscribeCombat = combatApi.subscribe((next) => {
           if (
             next.units === lastUnits &&
             next.health === lastHealth &&
-            next.controlledUnitId === lastControlledUnitId
+            next.controlledUnitId === lastControlledUnitId &&
+            next.contactLocked === lastContactLocked
           ) {
             return;
           }
           lastUnits = next.units;
           lastHealth = next.health;
           lastControlledUnitId = next.controlledUnitId;
+          lastContactLocked = next.contactLocked;
           get().recompute();
         });
         get().recompute();

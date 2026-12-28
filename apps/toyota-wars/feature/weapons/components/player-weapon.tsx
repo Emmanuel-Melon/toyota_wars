@@ -220,13 +220,21 @@ export function PlayerWeapon() {
     weapon.current.tick(delta);
     const state = playerApi.getState();
     const { playerBody: body } = state;
+    const contactLocked = combatApi.getState().contactLocked;
     const canAct =
-      canFire && !playerControlsLocked && !playerDamageEffects.weaponDisabled;
+      canFire &&
+      !playerControlsLocked &&
+      !playerDamageEffects.weaponDisabled &&
+      !contactLocked;
     const celebrating = canAct && celebrationRef.current.active;
 
     if (!canAct) {
       firingRef.current = false;
       state.tickWeaponState(delta, false);
+      if (contactLocked) {
+        playerAimController.current.clearTarget();
+        aimTargetRef.current = null;
+      }
       return;
     }
 

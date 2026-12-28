@@ -170,6 +170,22 @@ export class MissionFlowRunner {
       this.dispatchQte({ type: "skip" });
       if (!this.qte.outcome) this.setQteOutcome("failure");
     }
+
+    if (step?.type === "qte") {
+      this.advance();
+      return;
+    }
+
+    if (step?.type === "cutscene") {
+      let next = this.script?.steps[this.stepIndex + 1] ?? null;
+      while (next?.type === "cutscene") {
+        this.stepIndex += 1;
+        next = this.script?.steps[this.stepIndex + 1] ?? null;
+      }
+      this.advance();
+      return;
+    }
+
     this.finish();
   }
 
@@ -358,6 +374,7 @@ export class MissionFlowRunner {
         target: step.task.target,
         radius: step.task.radius,
         completed: this.task?.completed ?? false,
+        locksContact: step.task.locksContact === true,
       };
     }
 

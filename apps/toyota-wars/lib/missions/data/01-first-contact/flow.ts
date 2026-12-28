@@ -47,6 +47,7 @@ const reconTask: FlowTaskStep = {
     kind: "drone-recon-confirm",
     target: reconTarget,
     radius: 140,
+    locksContact: true,
   },
 };
 

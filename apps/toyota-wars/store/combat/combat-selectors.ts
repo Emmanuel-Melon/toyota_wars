@@ -155,6 +155,10 @@ export function useAutoReconMarked() {
   return useCombatStore((s) => s.autoReconMarked);
 }
 
+export function useContactLocked() {
+  return useCombatStore((s) => s.contactLocked);
+}
+
 export function useCombatRoster() {
   return useCombatStore(
     useShallow((s) => ({

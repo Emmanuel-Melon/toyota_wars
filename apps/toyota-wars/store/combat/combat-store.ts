@@ -101,6 +101,7 @@ export interface CombatStoreState {
   allyMoveOrder: AllyMoveOrder | null;
   reconMarks: readonly ReconMark[];
   autoReconMarked: boolean;
+  contactLocked: boolean;
   issueAllyMove: (point: { x: number; z: number }) => void;
   clearAllyMoveOrder: () => void;
   addReconMark: (point: { x: number; z: number }) => void;
@@ -117,6 +118,7 @@ export interface CombatStoreState {
     targetUnitId?: string,
   ) => void;
   setPlayerCompanionId: (id: string | null) => void;
+  setContactLocked: (locked: boolean) => void;
   onAllyDirectiveChange: (directive: SquadDirective) => void;
   issueAllyAttack: (
     targetId?: string,
@@ -273,6 +275,7 @@ export function createCombatStore() {
       allyMoveOrder: null,
       reconMarks: [],
       autoReconMarked: false,
+      contactLocked: false,
       allyFormation: "wedge",
       fireDesignation: null,
       enemySquadDirectives: {},
@@ -426,6 +429,11 @@ export function createCombatStore() {
         }),
       clearReconMarks: () => set({ reconMarks: [], autoReconMarked: false }),
 
+      setContactLocked: (locked) =>
+        set((state) =>
+          state.contactLocked === locked ? state : { contactLocked: locked },
+        ),
+
       onAllyFormationChange: (formation) => set({ allyFormation: formation }),
 
       designateFire: (group, point, targetId) => {
@@ -541,6 +549,7 @@ export function createCombatStore() {
           allyMoveOrder: null,
           reconMarks: [],
           autoReconMarked: false,
+          contactLocked: false,
           fireDesignation: null,
           enemySquadDirectives: {},
           controlledUnitId: COMBAT_CONFIG.PLAYER_ID,

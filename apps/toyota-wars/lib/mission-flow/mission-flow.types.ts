@@ -79,6 +79,8 @@ export type FlowTaskStep = {
     radius?: number;
     /** hold-zone: how long the zone must be held. */
     seconds?: number;
+    /** When true, combat/contact with enemies is blocked until this task completes. */
+    locksContact?: boolean;
   };
 };
 
@@ -98,6 +100,7 @@ export type FlowTaskSnapshot = {
   target?: { x: number; z: number };
   radius?: number;
   completed: boolean;
+  locksContact: boolean;
 };
 
 export type FlowSnapshot = {
