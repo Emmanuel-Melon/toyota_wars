@@ -2,7 +2,7 @@
 
 import { useMemo, useRef } from "react";
 import type * as THREE from "three";
-import { Vehicle, Weapons } from "@toyota/models";
+import { StaticBatch, Vehicle, Weapons } from "@toyota/models";
 import {
   BASE_TURRET_LIMITS,
   createTurretAimLimits,
@@ -52,10 +52,12 @@ export function BedWeapon({
 
   const crew =
     mount === "rocketPod" ? null : (
-      <>
-        <Vehicle.CrewGunner role="gunner" />
-        {LOADER_MOUNTS.has(mount) && <Vehicle.CrewGunner role="loader" />}
-      </>
+      <StaticBatch batchKey={mount}>
+        <Vehicle.CrewGunner role="gunner" batch={false} />
+        {LOADER_MOUNTS.has(mount) && (
+          <Vehicle.CrewGunner role="loader" batch={false} />
+        )}
+      </StaticBatch>
     );
 
   return (

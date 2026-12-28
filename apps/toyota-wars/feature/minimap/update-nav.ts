@@ -1,7 +1,7 @@
 import { cardinalBearing, distance2D, formatDistance } from "@toyota/missions";
 import type { MinimapState } from "./minimap.types";
 
-/** Writes distance/bearing into the header spans. Called once per frame. */
+/** Writes distance/bearing into the header spans only when the formatted text changes. */
 export function updateNav(
   distanceEl: HTMLSpanElement | null,
   bearingEl: HTMLSpanElement | null,
@@ -11,12 +11,18 @@ export function updateNav(
 
   const target = state.objective?.targetPoint;
   if (!target) {
-    distanceEl.textContent = "—";
-    bearingEl.textContent = "";
+    if (distanceEl.textContent !== "—") distanceEl.textContent = "—";
+    if (bearingEl.textContent !== "") bearingEl.textContent = "";
     return;
   }
 
   const { x, z } = state.playerBody.position;
-  distanceEl.textContent = formatDistance(distance2D(x, z, target));
-  bearingEl.textContent = cardinalBearing(x, z, target);
+  const nextDistance = formatDistance(distance2D(x, z, target));
+  const nextBearing = cardinalBearing(x, z, target);
+  if (distanceEl.textContent !== nextDistance) {
+    distanceEl.textContent = nextDistance;
+  }
+  if (bearingEl.textContent !== nextBearing) {
+    bearingEl.textContent = nextBearing;
+  }
 }

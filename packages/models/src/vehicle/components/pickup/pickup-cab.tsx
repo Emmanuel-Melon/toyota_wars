@@ -5,7 +5,11 @@ import { useEffect, useMemo } from "react";
 import type { PickupCabProps } from "../../types";
 import { createCabGeometry } from "../../geometry/pickup";
 import { sliceGeometryBelowY } from "../../geometry/slice";
-import { STATIC_BATCH_SKIP, StaticBatch } from "../../../static-batch";
+import {
+  STATIC_BATCH_NO_SHADOW,
+  STATIC_BATCH_SKIP,
+  StaticBatch,
+} from "../../../static-batch";
 import { CabCutawayEdge } from "./cab/cab-cutaway-edge";
 import { CabExteriorDetails } from "./cab/cab-exterior-details"; // NEW
 import { CabFullRoofExtras } from "./cab/cab-full-roof-extras";
@@ -47,7 +51,9 @@ export function PickupCab({
       {cutaway && (
         <>
           <CabCutawayEdge materials={materials} rubberMat={d.rubber} />
-          <PickupCabInterior materials={materials} />
+          <group userData={{ [STATIC_BATCH_NO_SHADOW]: true }}>
+            <PickupCabInterior materials={materials} />
+          </group>
         </>
       )}
 

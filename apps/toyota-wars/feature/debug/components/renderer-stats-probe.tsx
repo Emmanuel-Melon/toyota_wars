@@ -77,8 +77,6 @@ function createGpuTimer(
   };
 }
 
-type SceneRenderHook = THREE.Object3D["onBeforeRender"];
-
 export function RendererStatsProbe() {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
@@ -91,37 +89,31 @@ export function RendererStatsProbe() {
     gpuTimerRef.current = gpuTimer;
     perfMetrics.setGpuTimerAvailable(gpuTimer !== null);
 
-    const previousBefore = scene.onBeforeRender;
-    const previousAfter = scene.onAfterRender;
-    let renderStart = 0;
+    const originalRender = gl.render.bind(gl);
     let depth = 0;
 
-    const onBefore: SceneRenderHook = function (this: THREE.Object3D, ...args) {
-      previousBefore.apply(this, args);
+    gl.render = ((renderScene: THREE.Object3D, renderCamera: THREE.Camera) => {
       depth += 1;
-      if (depth !== 1 || !perfMetrics.isEnabled()) return;
-      renderStart = performance.now();
-      gpuTimer?.begin();
-    };
-    const onAfter: SceneRenderHook = function (this: THREE.Object3D, ...args) {
-      previousAfter.apply(this, args);
-      depth = Math.max(0, depth - 1);
-      if (depth !== 0 || renderStart === 0) return;
-      gpuTimer?.end();
-      perfMetrics.recordRenderCpu(performance.now() - renderStart);
-      renderStart = 0;
-    };
-
-    scene.onBeforeRender = onBefore;
-    scene.onAfterRender = onAfter;
+      const track = depth === 1 && perfMetrics.isEnabled();
+      const renderStart = track ? performance.now() : 0;
+      if (track) gpuTimer?.begin();
+      try {
+        originalRender(renderScene, renderCamera);
+      } finally {
+        if (track) {
+          gpuTimer?.end();
+          perfMetrics.recordRenderCpu(performance.now() - renderStart);
+        }
+        depth = Math.max(0, depth - 1);
+      }
+    }) as typeof gl.render;
 
     return () => {
-      scene.onBeforeRender = previousBefore;
-      scene.onAfterRender = previousAfter;
+      gl.render = originalRender;
       gpuTimer?.dispose();
       gpuTimerRef.current = null;
     };
-  }, [gl, scene]);
+  }, [gl]);
 
   useFrame(() => {
     if (!perfMetrics.isEnabled()) return;
@@ -140,7 +132,12 @@ export function RendererStatsProbe() {
     const now = performance.now();
     if (now - lastBreakdownAt.current >= BREAKDOWN_INTERVAL_MS) {
       lastBreakdownAt.current = now;
+      const breakdownStart = performance.now();
       perfMetrics.setSceneBreakdown(collectSceneBreakdown(scene, camera));
+      perfMetrics.recordPhase(
+        "perf.sceneBreakdown",
+        performance.now() - breakdownStart,
+      );
     }
   });
 

@@ -11,8 +11,8 @@ export function extrudeSide(
     bevelEnabled: bevel > 0,
     bevelThickness: bevel,
     bevelSize: bevel,
-    bevelSegments: 2,
-    curveSegments: 12,
+    bevelSegments: 1,
+    curveSegments: 8,
   });
   geometry.rotateY(-Math.PI / 2);
   geometry.translate(depth / 2, 0, 0);
@@ -27,7 +27,7 @@ export function lineWithArch(
 ): void {
   const startAngle = Math.asin(-archCenterY / radius);
   shape.lineTo(centerZ - radius * Math.cos(startAngle), 0);
-  const steps = 14;
+  const steps = 10;
   for (let index = 0; index <= steps; index++) {
     const angle =
       Math.PI - startAngle - ((Math.PI - 2 * startAngle) * index) / steps;

@@ -1,7 +1,6 @@
 // apps/toyota-wars/feature/vehciles/hooks/use-ai-tank-control.ts
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { RapierRigidBody } from "@react-three/rapier";
 import {
   COMBAT_CONFIG,
   WRECK_LOOT,
@@ -32,7 +31,7 @@ export function useAITankControl({
   terrain,
   wrecks,
 }: UseAITankControlParams) {
-  const rigidBodyRef = useRef<RapierRigidBody>(null);
+  const bodyGroupRef = useRef<THREE.Group>(null);
   const registryPosition = useRef(
     new THREE.Vector3(initialPosition[0], 0, initialPosition[1]),
   );
@@ -51,20 +50,14 @@ export function useAITankControl({
     nudge: (dx: number, dz: number) => {
       runtime.body.nudge(dx, dz);
       registryPosition.current.copy(runtime.body.position);
-      rigidBodyRef.current?.setTranslation(
-        {
-          x: runtime.body.position.x,
-          y: runtime.body.position.y,
-          z: runtime.body.position.z,
-        },
-        true,
+      bodyGroupRef.current?.position.set(
+        runtime.body.position.x,
+        runtime.body.position.y,
+        runtime.body.position.z,
       );
     },
     reset: (pos: THREE.Vector3) => {
-      rigidBodyRef.current?.setTranslation(
-        { x: pos.x, y: pos.y, z: pos.z },
-        true,
-      );
+      bodyGroupRef.current?.position.set(pos.x, pos.y, pos.z);
       registryPosition.current.copy(pos);
       runtime.body.reset(pos, 0);
     },
@@ -99,7 +92,7 @@ export function useAITankControl({
   }, [destroyed, team, unitId, wrecks, runtime.body, terrain]);
 
   return {
-    rigidBodyRef,
+    bodyGroupRef,
     registryPosition,
     bodyAdapter: bodyAdapter.current,
   };

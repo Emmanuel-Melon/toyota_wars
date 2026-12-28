@@ -128,7 +128,7 @@ export function resolveKadamolStyle(
 /* ------------------------------------------------------------------ */
 
 /** Flat cloth strip following a curve, tapered, with a slight fold ripple. */
-function createRibbon(points: THREE.Vector3[], width: number, segments = 28) {
+function createRibbon(points: THREE.Vector3[], width: number, segments = 12) {
   const curve = new THREE.CatmullRomCurve3(points);
   const pos: number[] = [];
   const uv: number[] = [];
@@ -171,8 +171,8 @@ function createCrown() {
   const R = 0.113;
   const g = new THREE.SphereGeometry(
     R,
-    28,
-    18,
+    14,
+    10,
     0,
     Math.PI * 2,
     0,
@@ -236,8 +236,8 @@ function createFaceVeil() {
   const BOTTOM = -0.215;
   const FRONT_TOP = -0.1; // just under the mouth
   const BACK_TOP = 0.0;
-  const SEGMENTS = 40;
-  const RINGS = 6;
+  const SEGMENTS = 16;
+  const RINGS = 4;
 
   const pos: number[] = [];
   const uv: number[] = [];
@@ -294,11 +294,11 @@ function scaleGeometryUv(
 function createKadamolGeometry(repeat: Repeat) {
   return {
     crown: scaleGeometryUv(createCrown(), repeat.crown),
-    band: new THREE.TorusGeometry(0.106, 0.013, 10, 40),
-    knot: new THREE.SphereGeometry(0.02, 12, 10),
+    band: new THREE.TorusGeometry(0.106, 0.013, 6, 16),
+    knot: new THREE.SphereGeometry(0.02, 8, 6),
     veil: scaleGeometryUv(createFaceVeil(), repeat.veil),
     // bunched scarf roll where the wrap meets the neck
-    neckRoll: new THREE.TorusGeometry(0.082, 0.018, 8, 28),
+    neckRoll: new THREE.TorusGeometry(0.082, 0.018, 6, 14),
     tail: scaleGeometryUv(
       createRibbon(
         [

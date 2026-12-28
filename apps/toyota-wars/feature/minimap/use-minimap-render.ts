@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, type RefObject } from "react";
+import type { ArenaRuntime } from "@/lib/map/arena";
 import type { DrawContext, MinimapState } from "./minimap.types";
 import { createProjection } from "./projection";
 import {
@@ -16,6 +17,8 @@ import {
 } from "./draw";
 import { updateNav } from "./update-nav";
 
+const MINIMAP_FRAME_MS = 33;
+
 type Params = {
   canvasRef: RefObject<HTMLCanvasElement | null>;
   distanceRef: RefObject<HTMLSpanElement | null>;
@@ -25,8 +28,8 @@ type Params = {
 
 /**
  * Owns the canvas lifecycle (size, DPR, rAF) and runs the draw passes in
- * order each frame. Passes are intentionally listed explicitly — visual
- * layering is easiest to reason about when the order is right there.
+ * order. Static terrain/roads/obstacles layers are cached onto an offscreen
+ * canvas and only redrawn when the arena or canvas dimensions change.
  */
 export function useMinimapRender({
   canvasRef,
@@ -39,20 +42,62 @@ export function useMinimapRender({
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
+    const staticCanvas = document.createElement("canvas");
+    const staticCtx = staticCanvas.getContext("2d");
+
     let requestId = 0;
     let size = 0;
+    let dpr = 1;
+    let cachedArena: ArenaRuntime | null = null;
+    let cachedSize = 0;
+    let cachedDpr = 0;
+    let lastDrawAt = -Infinity;
 
     const resize = () => {
       const next = canvas.clientWidth;
       if (!next) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const pixels = Math.round(next * dpr);
+      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pixels = Math.round(next * nextDpr);
       if (canvas.width !== pixels || canvas.height !== pixels) {
         canvas.width = pixels;
         canvas.height = pixels;
       }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(nextDpr, 0, 0, nextDpr, 0, 0);
       size = next;
+      dpr = nextDpr;
+    };
+
+    const ensureStaticCache = (state: MinimapState, time: number) => {
+      if (!staticCtx) return false;
+      if (
+        cachedArena === state.arena &&
+        cachedSize === size &&
+        cachedDpr === dpr
+      ) {
+        return true;
+      }
+      const pixels = Math.round(size * dpr);
+      if (staticCanvas.width !== pixels || staticCanvas.height !== pixels) {
+        staticCanvas.width = pixels;
+        staticCanvas.height = pixels;
+      }
+      staticCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const projection = createProjection(state.arena.bound, size);
+      const staticFrame: DrawContext = {
+        ctx: staticCtx,
+        time,
+        size,
+        projection,
+        state,
+      };
+      drawBackground(staticFrame);
+      drawGrid(staticFrame);
+      drawRoads(staticFrame);
+      drawObstacles(staticFrame);
+      cachedArena = state.arena;
+      cachedSize = size;
+      cachedDpr = dpr;
+      return true;
     };
 
     const observer =
@@ -61,20 +106,23 @@ export function useMinimapRender({
     resize();
 
     const draw = (time: number) => {
-      resize();
-      if (size === 0) {
-        requestId = requestAnimationFrame(draw);
-        return;
-      }
+      requestId = requestAnimationFrame(draw);
+      if (size === 0) return;
+      if (time - lastDrawAt < MINIMAP_FRAME_MS) return;
+      lastDrawAt = time;
 
       const state = stateRef.current;
       const projection = createProjection(state.arena.bound, size);
       const frame: DrawContext = { ctx, time, size, projection, state };
 
-      drawBackground(frame);
-      drawGrid(frame);
-      drawRoads(frame);
-      drawObstacles(frame);
+      if (ensureStaticCache(state, time)) {
+        ctx.drawImage(staticCanvas, 0, 0, size, size);
+      } else {
+        drawBackground(frame);
+        drawGrid(frame);
+        drawRoads(frame);
+        drawObstacles(frame);
+      }
       drawObjective(frame);
       drawUnits(frame);
       drawReconMark(frame);
@@ -82,8 +130,6 @@ export function useMinimapRender({
       drawCompass(frame);
 
       updateNav(distanceRef.current, bearingRef.current, state);
-
-      requestId = requestAnimationFrame(draw);
     };
 
     requestId = requestAnimationFrame(draw);

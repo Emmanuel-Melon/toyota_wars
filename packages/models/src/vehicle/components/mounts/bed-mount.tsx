@@ -10,7 +10,7 @@ let sharedRingGeometry: CylinderGeometry | null = null;
 const ringMaterials = new Map<string, MeshStandardMaterial>();
 
 function getRingGeometry(): CylinderGeometry {
-  return (sharedRingGeometry ??= new CylinderGeometry(0.18, 0.18, 0.07, 14));
+  return (sharedRingGeometry ??= new CylinderGeometry(0.18, 0.18, 0.07, 10));
 }
 
 function getRingMaterial(color: string): MeshStandardMaterial {
@@ -42,7 +42,7 @@ export function BedMount({
       <Pedestal />
 
       <group ref={yawRef} position={[0, 0.78, 0]}>
-        <mesh geometry={ringGeometry} material={ringMaterial} castShadow />
+        <mesh geometry={ringGeometry} material={ringMaterial} />
 
         <group ref={pitchRef} position={[0, 0.42, 0.15]}>
           <group ref={slideRef}>{weapon}</group>

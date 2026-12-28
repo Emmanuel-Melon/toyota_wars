@@ -20,10 +20,15 @@ Use `?perf=1` to unlock the debug overlay. The overlay reports frame time, JS ph
 - Player HUD weapon status updates (`heat`, `reloadRemaining`) are quantized/throttled in `player-store.ts`, `ObjectiveNavReadout` is throttled to 10 Hz on text changes, and HUD/radio consumers use narrow selectors.
 - `PlainsEnvironment` normalizes directional light offset distance (`110` units) across `dawn`/`day`/`dusk`/`night` presets so the `80`-unit shadow frustum stays within `[near=1, far=220]`.
 - Sub-phase `?perf=1` instrumentation added for `mission.reduce`, `mission.buildSnapshot`, `mission.directives`, `squad.perception`, `squad.situational`, and `squad.targetAllocation`.
+- Minimap static layers (background, grid, roads, obstacles) are cached onto an offscreen canvas, per-frame `canvas.clientWidth` layout reflow removed, redraws throttled to ~30 Hz, and nav text skips unchanged DOM writes.
+- Removed unused `@react-three/rapier` `<Physics>` / kinematic `<RigidBody>` wrapper from `SceneProviders` and AI vehicles (positions/rotations now write directly to `THREE.Group`, matching `PlayerPresenter`).
+- `RendererStatsProbe` wraps `gl.render` directly (including shadow-map pass and `updateMatrixWorld`) and times `perf.sceneBreakdown` separately.
+- `StaticBatch` now buckets by `castShadow` and supports `STATIC_BATCH_NO_SHADOW` (applied to `PickupCabInterior`), cab occupants in `CabinSeating` pass `staticPose` and `batch={false}` so they merge into `PickupHull`, bed crew (`gunner` + `loader`) share one `StaticBatch`, and excess vehicle/soldier/kadamol/wheel tessellation was trimmed.
 
 ## Measured
 
-- User-reported after Batch A: ~7 FPS to 38+ FPS in a heavy-combat scenario (`?perf=1`). Capture before/after draw calls, triangles, and phase p95 when repeating for a full baseline.
+- User-reported after Batch A: ~7 FPS to 38+ FPS in a heavy-combat scenario (`?perf=1`).
+- Convoy scenario capture before vehicle/minimap/Rapier pass (`1920x884`, DPR 1.0): 42 FPS (`24ms` avg / `50ms` p95 RAF gap, `1.6ms` phase JS, `2.2ms` main-pass render CPU, `6.6ms` GPU, `52ms` main-thread long tasks), `440` gl calls (`393 + 47s`; vehicles = `360` main calls), `722k` tris (`606k + 116ks`; `units:player` = `51 + 28s` calls, `38k + 36ks` tris). Re-capture after this pass to compare.
 
 ## Draw calls
 

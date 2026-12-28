@@ -69,9 +69,6 @@ import {
 import { ProceduralAudio } from "@/lib/audio/audio.procedural";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 
-const UP_AXIS = new THREE.Vector3(0, 1, 0);
-const ROTATION_SCRATCH = new THREE.Quaternion();
-
 type AIVehicleProps = {
   unitId: string;
   spawn: VehicleSpawn;
@@ -369,7 +366,7 @@ export function AIVehicle({
     initialPosition[1],
   );
 
-  const { rigidBodyRef, registryPosition, bodyAdapter } = useAITankControl({
+  const { bodyGroupRef, registryPosition, bodyAdapter } = useAITankControl({
     unitId,
     team,
     destroyed,
@@ -403,8 +400,8 @@ export function AIVehicle({
       ProceduralAudio.stopVehicleLoop(unitId);
       return;
     }
-    const rb = rigidBodyRef.current;
-    if (!rb) return;
+    const bodyGroup = bodyGroupRef.current;
+    if (!bodyGroup) return;
 
     const squadOrder = squadOrdersRef?.current.get(unitId) ?? NO_SQUAD_ORDER;
     const designation = squadOrder.fireDesignation;
@@ -727,10 +724,8 @@ export function AIVehicle({
     );
     updateChassisPose(pose.current, terrain, delta);
 
-    rb.setTranslation({ x: position.x, y: position.y, z: position.z }, true);
-
-    ROTATION_SCRATCH.setFromAxisAngle(UP_AXIS, heading);
-    rb.setRotation(ROTATION_SCRATCH, true);
+    bodyGroup.position.set(position.x, position.y, position.z);
+    bodyGroup.rotation.y = heading;
 
     const visual = visualRef.current;
     if (visual) {
@@ -901,7 +896,7 @@ export function AIVehicle({
       maxHealth={maxHealth}
       partHealth={partHealth}
       destroyed={destroyed}
-      rigidBodyRef={rigidBodyRef}
+      bodyGroupRef={bodyGroupRef}
       visualRef={visualRef}
       muzzleRef={muzzleRef}
       recoilRef={recoilRef}

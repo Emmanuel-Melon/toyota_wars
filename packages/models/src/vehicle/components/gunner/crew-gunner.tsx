@@ -4,6 +4,7 @@ import { Soldier, poses, type SoldierPalette, type V3 } from "../../../soldier";
 export type CrewGunnerProps = {
   palette?: SoldierPalette;
   role?: "gunner" | "loader";
+  batch?: boolean;
 };
 
 const MOUNTS = {
@@ -19,7 +20,11 @@ const MOUNTS = {
   },
 };
 
-export function CrewGunner({ palette, role = "gunner" }: CrewGunnerProps) {
+export function CrewGunner({
+  palette,
+  role = "gunner",
+  batch = true,
+}: CrewGunnerProps) {
   const { pose, position, rotation } = MOUNTS[role];
   return (
     <Soldier
@@ -28,6 +33,7 @@ export function CrewGunner({ palette, role = "gunner" }: CrewGunnerProps) {
       position={position}
       rotation={rotation}
       staticPose
+      batch={batch}
     />
   );
 }

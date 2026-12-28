@@ -15,6 +15,7 @@ import {
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 export const STATIC_BATCH_SKIP = "staticBatchSkip";
+export const STATIC_BATCH_NO_SHADOW = "staticBatchNoShadow";
 export const STATIC_BATCH_COLOR = "staticBatchColor";
 export const STATIC_BATCH_MATERIAL = "staticBatchMaterial";
 const STATIC_BATCH_ROOT = "staticBatchRoot";
@@ -83,12 +84,15 @@ export function StaticBatch({
     const buckets = new Map<string, Bucket>();
     const mergedMeshes: Mesh[] = [];
 
-    const walk = (object: Object3D) => {
+    const walk = (object: Object3D, suppressShadow: boolean) => {
       if (object !== group) {
         if (!object.visible) return;
         if (object.userData[STATIC_BATCH_SKIP]) return;
         if (object.userData[STATIC_BATCH_ROOT]) return;
       }
+
+      const noShadow =
+        suppressShadow || Boolean(object.userData[STATIC_BATCH_NO_SHADOW]);
 
       const mesh = object as Mesh;
       if (mesh.isMesh && canBatch(mesh)) {
@@ -115,8 +119,10 @@ export function StaticBatch({
           addSolidVertexColor(geometry, scratchColor);
         }
 
+        const castShadow = noShadow ? false : mesh.castShadow;
         const key = [
           material.uuid,
+          castShadow ? 1 : 0,
           mesh.frustumCulled ? 1 : 0,
           mesh.renderOrder,
           attributeKey(geometry),
@@ -126,7 +132,7 @@ export function StaticBatch({
         if (!bucket) {
           bucket = {
             material,
-            castShadow: mesh.castShadow,
+            castShadow,
             receiveShadow: mesh.receiveShadow,
             frustumCulled: mesh.frustumCulled,
             renderOrder: mesh.renderOrder,
@@ -137,18 +143,19 @@ export function StaticBatch({
           };
           buckets.set(key, bucket);
         } else {
-          bucket.castShadow ||= mesh.castShadow;
           bucket.receiveShadow ||= mesh.receiveShadow;
         }
         bucket.geometries.push(geometry);
         bucket.meshes.set(mesh, mesh.visible);
-        if (batchColor) bucket.forceMerge = true;
+        if (batchColor || (noShadow && mesh.castShadow)) {
+          bucket.forceMerge = true;
+        }
       }
 
-      for (const child of [...object.children]) walk(child);
+      for (const child of [...object.children]) walk(child, noShadow);
     };
 
-    walk(group);
+    walk(group, false);
 
     for (const bucket of buckets.values()) {
       if (bucket.geometries.length < 2 && !bucket.forceMerge) {

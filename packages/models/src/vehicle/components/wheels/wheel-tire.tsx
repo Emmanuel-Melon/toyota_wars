@@ -61,7 +61,7 @@ function TireCarcass({ radius, width }: TireCarcassProps) {
       rot={[0, 0, Math.PI / 2]}
       r={radius}
       len={width}
-      segments={20}
+      segments={14}
       m={carcassMat}
     />
   );
@@ -75,7 +75,7 @@ function WheelRim({ radius, width }: WheelRimProps) {
         rot={[0, 0, Math.PI / 2]}
         r={radius * 0.65}
         len={width * 0.85}
-        segments={16}
+        segments={10}
         m={rimOuterMat}
         shadow={false}
       />
@@ -85,7 +85,7 @@ function WheelRim({ radius, width }: WheelRimProps) {
         rot={[0, 0, Math.PI / 2]}
         r={radius * 0.45}
         len={width * 0.9}
-        segments={16}
+        segments={10}
         m={rimInnerMat}
         shadow={false}
       />
@@ -117,7 +117,7 @@ function WheelHub({ radius, width }: WheelHubProps) {
       rot={[0, 0, Math.PI / 2]}
       r={radius * 0.2}
       len={width * 0.95}
-      segments={12}
+      segments={8}
       m={hubMat}
       shadow={false}
     />

@@ -2,7 +2,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Physics } from "@react-three/rapier";
 import { FxStoreProvider } from "@/store/fx/fx-store-provider";
 import {
   MissionClock,
@@ -32,19 +31,17 @@ export function SceneProviders({ children, runner, paused, onReady }: Props) {
         <GameLoopDriver />
         <MissionFlowClock />
         <MissionClock paused={paused} />
-        <Physics>
-          <PlainsEnvironment />
-          <QuarksStoreProvider paused={paused}>
-            <FxStoreProvider>
-              <BattleStoreProvider>
-                <VehicleTrackDecals />
-                <Mission2OpeningDirector />
-                <SceneReadyProbe onReady={onReady} />
-                {children}
-              </BattleStoreProvider>
-            </FxStoreProvider>
-          </QuarksStoreProvider>
-        </Physics>
+        <PlainsEnvironment />
+        <QuarksStoreProvider paused={paused}>
+          <FxStoreProvider>
+            <BattleStoreProvider>
+              <VehicleTrackDecals />
+              <Mission2OpeningDirector />
+              <SceneReadyProbe onReady={onReady} />
+              {children}
+            </BattleStoreProvider>
+          </FxStoreProvider>
+        </QuarksStoreProvider>
       </FrameLoopProvider>
     </MissionStoreProvider>
   );

@@ -16,26 +16,26 @@ import type { ResolvedSoldierPalette } from "./soldier.types";
 function createGeometries() {
   return {
     // head
-    neck: new CylinderGeometry(0.055, 0.065, 0.12, 10),
-    skull: new SphereGeometry(0.1, 16, 12),
+    neck: new CylinderGeometry(0.055, 0.065, 0.12, 8),
+    skull: new SphereGeometry(0.1, 10, 8),
     jaw: new BoxGeometry(0.13, 0.07, 0.12),
     nose: new BoxGeometry(0.025, 0.045, 0.04),
-    ear: new SphereGeometry(0.027, 8, 8),
-    eye: new SphereGeometry(0.011, 8, 8),
+    ear: new SphereGeometry(0.027, 6, 5),
+    eye: new SphereGeometry(0.011, 6, 5),
     // torso
-    chest: new CylinderGeometry(0.2, 0.16, 0.44, 14),
-    collar: new CylinderGeometry(0.085, 0.095, 0.05, 12),
-    vest: new CylinderGeometry(0.212, 0.178, 0.3, 14),
+    chest: new CylinderGeometry(0.2, 0.16, 0.44, 10),
+    collar: new CylinderGeometry(0.085, 0.095, 0.05, 8),
+    vest: new CylinderGeometry(0.212, 0.178, 0.3, 10),
     strap: new BoxGeometry(0.07, 0.03, 0.2),
     pouch: new BoxGeometry(0.07, 0.1, 0.04),
-    belt: new CylinderGeometry(0.172, 0.172, 0.05, 14),
+    belt: new CylinderGeometry(0.172, 0.172, 0.05, 10),
     buckle: new BoxGeometry(0.05, 0.04, 0.015),
     radio: new BoxGeometry(0.2, 0.2, 0.07),
     // arms
-    glove: new SphereGeometry(0.05, 10, 8),
+    glove: new SphereGeometry(0.05, 8, 6),
     // legs
-    pelvis: new CylinderGeometry(0.17, 0.165, 0.16, 14),
-    bootShaft: new CylinderGeometry(0.05, 0.055, 0.1, 10),
+    pelvis: new CylinderGeometry(0.17, 0.165, 0.16, 10),
+    bootShaft: new CylinderGeometry(0.05, 0.055, 0.1, 8),
     bootBody: new BoxGeometry(0.1, 0.09, 0.2),
     bootSole: new BoxGeometry(0.105, 0.03, 0.22),
   };

@@ -24,7 +24,7 @@ function getLimbGeometry(
   const key = `${radiusTo}:${radiusFrom}`;
   let geometry = limbGeometryCache.get(key);
   if (!geometry) {
-    geometry = new CylinderGeometry(radiusTo, radiusFrom, 1, 10);
+    geometry = new CylinderGeometry(radiusTo, radiusFrom, 1, 8);
     limbGeometryCache.set(key, geometry);
   }
   return geometry;
@@ -33,7 +33,7 @@ function getLimbGeometry(
 function getJointGeometry(radius: number): SphereGeometry {
   let geometry = jointGeometryCache.get(radius);
   if (!geometry) {
-    geometry = new SphereGeometry(radius, 10, 8);
+    geometry = new SphereGeometry(radius, 8, 6);
     jointGeometryCache.set(radius, geometry);
   }
   return geometry;

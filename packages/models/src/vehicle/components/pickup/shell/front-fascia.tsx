@@ -72,7 +72,7 @@ export function FrontFascia({ materials, d }: FrontFasciaProps) {
             position={[side * 0.66, 0.45, frontZ + 0.036]}
             material={materials.chrome}
           >
-            <torusGeometry args={[0.097, 0.012, 8, 28]} />
+            <torusGeometry args={[0.097, 0.012, 6, 14]} />
           </mesh>
         </group>
       ))}
@@ -111,7 +111,7 @@ export function FrontFascia({ materials, d }: FrontFasciaProps) {
             position={[side * 0.52, -0.02, frontZ + 0.236]}
             material={d.steel}
           >
-            <torusGeometry args={[0.032, 0.009, 6, 14]} />
+            <torusGeometry args={[0.032, 0.009, 5, 10]} />
           </mesh>
         </group>
       ))}

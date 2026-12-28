@@ -26,6 +26,8 @@ export function CabinSeating({ d, kadamolStyles }: CabinSeatingProps) {
             scale={0.9}
             loadout={{ vest: false, radio: false }}
             palette={{ kadamol: kadamolStyles[index] }}
+            staticPose
+            batch={false}
           />
         </group>
       ))}

@@ -27,7 +27,7 @@ export function SteeringWheel({ d }: SteeringWheelProps) {
         rotation={[wheelTilt, 0, 0]}
       >
         <mesh material={d.vinyl}>
-          <torusGeometry args={[0.16, 0.018, 12, 32]} />
+          <torusGeometry args={[0.16, 0.018, 6, 14]} />
         </mesh>
         <Cyl
           p={[0, 0, 0]}

@@ -56,8 +56,8 @@ export function createFlareGeometry() {
   const geometry = new THREE.TorusGeometry(
     radius + 0.02,
     0.035,
-    6,
-    20,
+    5,
+    12,
     Math.PI - 2 * startAngle,
   );
   geometry.rotateZ(startAngle);

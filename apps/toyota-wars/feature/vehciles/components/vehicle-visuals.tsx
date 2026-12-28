@@ -2,11 +2,6 @@
 "use client";
 
 import React from "react";
-import {
-  RigidBody,
-  RapierRigidBody,
-  CuboidCollider,
-} from "@react-three/rapier";
 
 import type * as THREE from "three";
 import {
@@ -20,7 +15,6 @@ import type {
   VehicleModelId,
   VehiclePlatformId,
 } from "@/lib/vehicles/vehicle.types";
-import { VEHICLE_MODELS } from "@/lib/vehicles/vehicle.config";
 import { VehicleStoreProvider } from "@/store/vehicle/vehicle-store-provider";
 import type { RecoilRef } from "@/feature/vehciles/hooks/use-wreck-visual";
 import { useWreckVisual } from "@/feature/vehciles/hooks/use-wreck-visual";
@@ -41,7 +35,7 @@ type VehicleVisualsProps = {
   maxHealth: number;
   partHealth?: VehiclePartHealth;
   destroyed: boolean;
-  rigidBodyRef: React.RefObject<RapierRigidBody | null>;
+  bodyGroupRef: React.RefObject<THREE.Group | null>;
   visualRef: React.RefObject<THREE.Group | null>;
   muzzleRef: React.RefObject<THREE.Object3D | null>;
   recoilRef?: RecoilRef;
@@ -67,7 +61,7 @@ export function VehicleVisuals({
   maxHealth,
   partHealth,
   destroyed,
-  rigidBodyRef,
+  bodyGroupRef,
   visualRef,
   muzzleRef,
   recoilRef,
@@ -77,7 +71,6 @@ export function VehicleVisuals({
   children,
 }: VehicleVisualsProps) {
   const wrecked = useWreckVisual(destroyed);
-  const collider = VEHICLE_MODELS[model].frame.colliderHalfExtents;
 
   if (destroyed) {
     const position: [number, number, number] = wreckPosition ?? [
@@ -119,14 +112,11 @@ export function VehicleVisuals({
   }
 
   return (
-    <RigidBody
-      ref={rigidBodyRef}
+    <group
+      ref={bodyGroupRef}
       position={[initialPosition[0], initialY, initialPosition[1]]}
       rotation={[0, initialRotationY, 0]}
-      type="kinematicPosition"
-      lockRotations
     >
-      <CuboidCollider args={collider} />
       <VehicleStoreProvider
         value={{
           unitId,
@@ -149,6 +139,6 @@ export function VehicleVisuals({
       >
         <Vehicle>{children}</Vehicle>
       </VehicleStoreProvider>
-    </RigidBody>
+    </group>
   );
 }
