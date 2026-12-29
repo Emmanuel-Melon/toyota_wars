@@ -42,7 +42,7 @@ export const TANK_CONFIG = {
     squadRoutLossFraction: 0.5,
     retreatSafeDistance: MAX_ENGAGEMENT_RANGE * 1.1,
     retreatMaxDuration: 12,
-    playerAggroRadius: MAX_ENGAGEMENT_RANGE,
+    playerAggroRadius: 340,
     playerAggroDamage: 30,
     encounterMissShots: 3,
     encounterResetMs: 5000,

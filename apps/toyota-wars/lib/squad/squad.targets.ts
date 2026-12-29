@@ -104,7 +104,10 @@ export function createTargetAllocator() {
             candidateTargets.push(targets[j]);
           }
         }
-        targetPool = candidateTargets;
+        // Engage allies when available; only fall back to suppressive player fire if no allies remain.
+        if (candidateTargets.length > 0) {
+          targetPool = candidateTargets;
+        }
       }
       const best = selectSquadTarget(
         member.id,

@@ -25,6 +25,7 @@ import { VehicleStoreProvider } from "@/store/vehicle/vehicle-store-provider";
 import { PlayerCamera } from "@/feature/camera";
 import { DroneRoamController } from "@/feature/drone/components/drone-roam-controller";
 import { DamageWarningBridge } from "@/feature/combat/components/damage-warning-bridge";
+import { EnemyEngagementDirector } from "@/feature/combat/components/enemy-engagement-director";
 import { PerfScope } from "@/feature/debug/components/perf-scope";
 import { AllyMoveMarker } from "@/feature/combat/components/ally-move-marker";
 import { FireDesignationMarker } from "@/feature/combat/components/fire-designation-marker";
@@ -87,6 +88,7 @@ export function SceneContent() {
       <BattleResetEffects />
       <PlayerUnit />
       <PositionTracker />
+      <EnemyEngagementDirector />
       <group name="fx:projectiles">
         <ProjectileSystemLayer />
       </group>

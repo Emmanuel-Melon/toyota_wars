@@ -324,7 +324,11 @@ export function stepProjectiles(
     const gravity = config.projectile.gravity ?? 0;
     const drag = config.projectile.drag ?? 0;
     const damage = config.projectile.damage * projectile.damageScale;
-    const hitRadius = config.projectile.hitRadius ?? 0;
+    const rawHitRadius = config.projectile.hitRadius ?? 0;
+    const hitRadius =
+      projectile.source === "ai" && !config.explosion
+        ? rawHitRadius * 0.35
+        : rawHitRadius;
     let remaining = Math.max(0, delta);
 
     while (remaining > 1e-6 && projectile.active) {

@@ -12,12 +12,15 @@ import {
   type ProjectileSystemHandle,
 } from "@toyota/combat";
 import { clearMissionUnitPositions } from "@toyota/missions";
+import { PlayerEngagementDirector } from "@toyota/ai";
 
 export interface BattleStoreState {
   registry: UnitRegistry;
   wrecks: WreckRegistry;
   /** Scene-level projectile pool handle. `.current` is null until <ProjectileSystem> mounts. */
   projectiles: RefObject<ProjectileSystemHandle | null>;
+  /** Global attack-token director capping how many enemies focus the player across all squads. */
+  engagementDirector: PlayerEngagementDirector;
   units: readonly Unit[];
   syncUnitsSnapshot: () => void;
   registerUnit: (def: UnitDef) => () => void;
@@ -27,6 +30,7 @@ export interface BattleStoreState {
 export function createBattleStore() {
   const registry = new UnitRegistry();
   const wrecks = new WreckRegistry();
+  const engagementDirector = new PlayerEngagementDirector();
   const projectiles: RefObject<ProjectileSystemHandle | null> = {
     current: null,
   };
@@ -35,6 +39,7 @@ export function createBattleStore() {
     registry,
     wrecks,
     projectiles,
+    engagementDirector,
     units: registry.getSnapshot(),
 
     syncUnitsSnapshot: () => {
@@ -44,9 +49,10 @@ export function createBattleStore() {
     registerUnit: (def) => get().registry.register(def),
 
     resetSceneArtifacts: () => {
-      const { wrecks: w, projectiles: p } = get();
+      const { wrecks: w, projectiles: p, engagementDirector: director } = get();
       w.clear();
       p.current?.clear();
+      director.clear();
       clearMissionUnitPositions();
       clearDamageWarnings();
     },

@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { useGameFrame } from "@/render-loop";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
 import { useArenaRuntime } from "@/store/arena/arena-selectors";
+import { useBattle } from "@/store/battle/battle-selectors";
 import {
   opposingTeam,
   type HealthMap,
@@ -78,6 +79,7 @@ export function useSquadOrchestration({
   controlledUnitId,
 }: UseSquadOrchestrationParams) {
   const arena = useArenaRuntime();
+  const { engagementDirector } = useBattle();
   const targetPositionsRef = useRef<Map<string, THREE.Vector3>>(new Map());
   const targetIdsRef = useRef<Map<string, string>>(new Map());
   const contactsRef = useRef<Map<string, SquadContact>>(new Map());
@@ -306,10 +308,12 @@ export function useSquadOrchestration({
       attackOrderActive || effectiveDirective === SQUAD_DIRECTIVE.ADVANCE
         ? shared?.fireDesignation
         : undefined;
-    const allyAttackPriorityIds =
-      team === "ally" && focusTargetId
-        ? squadUnitIds
-        : situational.priorityMemberIds;
+    const priorityMemberIds =
+      team === "enemy"
+        ? engagementDirector.getAssignedIds()
+        : team === "ally" && focusTargetId
+          ? squadUnitIds
+          : situational.priorityMemberIds;
 
     const moveOrderActive = Boolean(moveOrder && !attackOrder);
     const pressActive = team === "ally" && situational.pressPosture === true;
@@ -368,7 +372,7 @@ export function useSquadOrchestration({
         attackOrder: attackOrderActive ? attackOrder : null,
         priorityTargetId:
           team === "enemy" ? enemyPriorityTargetId : focusTargetId,
-        priorityMemberIds: allyAttackPriorityIds,
+        priorityMemberIds,
         excludedTargetIdForNonPriority:
           team === "enemy" ? controlledUnitId : undefined,
         effectiveStrengthRatio: situational.effectiveStrengthRatio,

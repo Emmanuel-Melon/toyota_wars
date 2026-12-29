@@ -57,7 +57,15 @@ import {
   SQUAD_DIRECTIVE,
   type SquadOrderContext,
 } from "@/lib/squad/squad.types";
-import { FIRETEAM_TACTIC } from "@toyota/ai";
+import {
+  computeAiShotSpread,
+  createAiFireCadenceState,
+  FIRETEAM_TACTIC,
+  getAiBurstProfile,
+  recordAiBurstShot,
+  stepAiFireCadence,
+  velocityTrackingTauForRole,
+} from "@toyota/ai";
 import type { VehiclePartHealth } from "./components/vehicle";
 import type { VehicleSpawn } from "@/lib/map/map.types";
 import { VehicleVisuals } from "./components/vehicle-visuals";
@@ -237,13 +245,17 @@ export function AIVehicle({
   const agentConfig = useMemo(
     () => ({
       ...AGENT_CONFIG,
-      fireRange: visionProfile.range,
+      fireRange: visionProfile.effectiveFireRange,
       fightingDistance: Math.min(
         AGENT_CONFIG.fightingDistance,
-        visionProfile.range * 0.9,
+        visionProfile.effectiveFireRange * 0.72,
       ),
     }),
     [visionProfile],
+  );
+  const burstProfile = useMemo(
+    () => getAiBurstProfile(weapon.id),
+    [weapon.id],
   );
   const visualRef = useRef<THREE.Group>(null);
   const pose = useRef<ChassisPose>({ pitch: 0, roll: 0 });
@@ -279,7 +291,13 @@ export function AIVehicle({
   const orderTarget = useRef(new THREE.Vector3());
   const designationTarget = useRef(new THREE.Vector3());
   const targetVelocity = useRef(new THREE.Vector3());
+  const trackedVelocity = useRef(new THREE.Vector3());
   const aimPoint = useRef(new THREE.Vector3());
+  const cameraForward = useRef(new THREE.Vector3());
+  const toShooter = useRef(new THREE.Vector3());
+  const fireCadenceRef = useRef(createAiFireCadenceState(unitId));
+  const lastTargetHeadingRef = useRef<number | null>(null);
+  const targetTurnRateRef = useRef(0);
   const motion = useRef<VehicleMotion>({ speed: 0, steer: 0 });
   const threatsScratch = useRef<TankThreat[]>([]);
   const singleFleeThreat = useRef<[TankThreat]>([
@@ -314,7 +332,7 @@ export function AIVehicle({
     speed: MOVEMENT_CONFIG.throttle.flee,
   });
   const ammo = useRef<number>(Number.POSITIVE_INFINITY);
-  const { registry, wrecks } = useBattle();
+  const { registry, wrecks, engagementDirector } = useBattle();
   const combatApi = useCombatStoreApi();
   const playerBody = usePlayerBody();
   const arena = useArenaRuntime();
@@ -453,6 +471,9 @@ export function AIVehicle({
     if (targetUnitId !== trackedTargetIdRef.current) {
       hasLastKnownPositionRef.current = false;
       trackedTargetIdRef.current = targetUnitId;
+      trackedVelocity.current.set(0, 0, 0);
+      lastTargetHeadingRef.current = null;
+      targetTurnRateRef.current = 0;
     }
     const targetUnit = targetUnitId ? registry.get(targetUnitId) : undefined;
     const observationTarget =
@@ -512,10 +533,15 @@ export function AIVehicle({
     );
 
     const { controlledUnitId } = combatApi.getState();
+    const targetingPlayer =
+      team === "enemy" && targetUnitId === controlledUnitId;
+    const engagementRole = targetingPlayer
+      ? engagementDirector.getRole(unitId)
+      : null;
     updateEncounterAimState(
       encounterAimRef.current,
       unitId,
-      team === "enemy" && targetUnitId === controlledUnitId,
+      targetingPlayer,
       performance.now(),
     );
     if (targetUnit) {
@@ -524,14 +550,34 @@ export function AIVehicle({
         0,
         Math.cos(targetUnit.body.heading) * targetUnit.body.speed,
       );
+      const prevTargetHeading = lastTargetHeadingRef.current;
+      if (prevTargetHeading !== null && delta > 1e-4) {
+        let dh = targetUnit.body.heading - prevTargetHeading;
+        while (dh > Math.PI) dh -= Math.PI * 2;
+        while (dh < -Math.PI) dh += Math.PI * 2;
+        targetTurnRateRef.current = Math.abs(dh) / delta;
+      } else {
+        targetTurnRateRef.current = 0;
+      }
+      lastTargetHeadingRef.current = targetUnit.body.heading;
+      const trackingTau = velocityTrackingTauForRole(
+        targetingPlayer,
+        engagementRole,
+      );
+      const alpha =
+        delta > 0 ? 1 - Math.exp(-delta / Math.max(0.05, trackingTau)) : 0;
+      trackedVelocity.current.lerp(targetVelocity.current, alpha);
     } else {
       targetVelocity.current.set(0, 0, 0);
+      trackedVelocity.current.set(0, 0, 0);
+      lastTargetHeadingRef.current = null;
+      targetTurnRateRef.current = 0;
     }
     const aimTarget = externalTarget
       ? calculatePredictedIntercept(
           weaponOrigin,
           externalTarget,
-          targetVelocity.current,
+          trackedVelocity.current,
           weapon.projectile.speed,
           aimPoint.current,
           weapon.projectile.gravity,
@@ -735,7 +781,7 @@ export function AIVehicle({
     updateVehicleMotion(motion.current, prevHeading, runtime.body, delta);
   }, "aiSim");
 
-  useGameFrame((_, delta) => {
+  useGameFrame((state, delta) => {
     if (destroyed || controlled) {
       ProceduralAudio.stopVehicleLoop(unitId);
       return;
@@ -761,7 +807,6 @@ export function AIVehicle({
         canFireWhileMoving: fireWhileMoving,
       },
     );
-    runtime.bloom.current.update(delta, weaponOrder.type === "fireAt");
     const retreating =
       runtime.retreatActive.current ||
       runtime.decision.current.movement.type === "flee";
@@ -785,15 +830,52 @@ export function AIVehicle({
     blockingObstacleRef.current = blocker;
     lineOfSightClearRef.current = !targetBlocked;
 
+    const currentTargetId = trackedTargetIdRef.current;
+    const hasShotWindow =
+      !paused &&
+      weaponOrder.type === "fireAt" &&
+      canObserveTargetRef.current &&
+      !targetBlocked &&
+      !runtime.damageEffects.weaponDisabled &&
+      ammo.current >= weapon.ammoCost &&
+      !outOfRange &&
+      muzzleReady;
+
+    // Lateral target speed perpendicular to line-of-fire rewards evasive driving.
+    let targetLateralSpeed = 0;
+    const ballisticTarget = ballisticTargetRef.current;
+    if (ballisticTarget) {
+      const lx = ballisticTarget.x - muzzleWorld.current.x;
+      const lz = ballisticTarget.z - muzzleWorld.current.z;
+      const lLen = Math.hypot(lx, lz);
+      if (lLen > 1e-3) {
+        const perpX = -lz / lLen;
+        const perpZ = lx / lLen;
+        targetLateralSpeed = Math.abs(
+          targetVelocity.current.x * perpX + targetVelocity.current.z * perpZ,
+        );
+      }
+    }
+    const evasiveBreak =
+      targetLateralSpeed > 9 || targetTurnRateRef.current > 1.2;
+
+    const cadenceAllowsFire = stepAiFireCadence(
+      fireCadenceRef.current,
+      burstProfile,
+      delta,
+      hasShotWindow,
+      currentTargetId,
+      evasiveBreak,
+    );
+    runtime.bloom.current.update(
+      delta,
+      weaponOrder.type === "fireAt" && cadenceAllowsFire,
+    );
+
     if (
-      weaponOrder.type !== "fireAt" ||
-      !canObserveTargetRef.current ||
-      targetBlocked ||
-      runtime.damageEffects.weaponDisabled ||
-      ammo.current < weapon.ammoCost ||
-      outOfRange ||
-      (!retreating && !aimAlignedRef.current) ||
-      !muzzleReady
+      !hasShotWindow ||
+      !cadenceAllowsFire ||
+      (!retreating && !aimAlignedRef.current)
     ) {
       return;
     }
@@ -810,31 +892,56 @@ export function AIVehicle({
     const barrel = nextBarrelRef.current % muzzleCount;
     nextBarrelRef.current = (barrel + 1) % muzzleCount;
     kickRecoil(recoilRef, weapon.recoil, barrel);
-    const spreadMultiplier = retreating
-      ? TANK_CONFIG.combat.retreatSpreadMultiplier
-      : 1;
+
+    const { controlledUnitId, health: combatHealth } = combatApi.getState();
+    const targetingPlayer =
+      team === "enemy" && currentTargetId === controlledUnitId;
+    const engagementRole = targetingPlayer
+      ? engagementDirector.getRole(unitId)
+      : null;
+
     const shotDistance = Math.max(
       1,
       muzzleWorld.current.distanceTo(weaponOrder.point),
     );
-    const precisionSpread = Math.max(
-      0.0004,
-      (weapon.projectile.hitRadius * 0.75) / shotDistance,
-    );
-    const rawSpread = runtime.bloom.current.getSpreadAngle(
-      runtime.body.speed,
-      weapon.spread * spreadMultiplier,
-    );
-    const spread = retreating
-      ? rawSpread
-      : Math.min(rawSpread, precisionSpread);
-    const ballisticTarget = ballisticTargetRef.current;
+
+    let isOffScreen = false;
+    if (targetingPlayer) {
+      state.camera.getWorldDirection(cameraForward.current);
+      toShooter.current
+        .subVectors(muzzleWorld.current, state.camera.position)
+        .normalize();
+      isOffScreen = cameraForward.current.dot(toShooter.current) < 0.45;
+    }
+
+    const playerMax = playerStoreApi.getState().playerMaxHealth;
+    const targetHealthFraction =
+      targetingPlayer && playerMax > 0
+        ? (combatHealth[controlledUnitId] ?? playerMax) / playerMax
+        : 1;
+
+    const bloomSpread = runtime.bloom.current.getSpreadAngle(0, 0);
+    const spread = computeAiShotSpread({
+      distance: shotDistance,
+      weaponBaseSpread: weapon.spread,
+      bloomSpread,
+      attackerSpeed: runtime.body.speed,
+      targetLateralSpeed,
+      targetingPlayer,
+      role: engagementRole,
+      exposureSeconds: fireCadenceRef.current.exposureSeconds,
+      isOffScreen,
+      targetHealthFraction,
+      retreating,
+      retreatSpreadMultiplier: TANK_CONFIG.combat.retreatSpreadMultiplier,
+    });
+
     const solution = ballisticTarget
       ? solveWeaponAim(
           weapon.id,
           muzzleWorld.current,
           ballisticTarget,
-          targetVelocity.current,
+          trackedVelocity.current,
         )
       : null;
     const baseDirection = solution?.launchDir ?? muzzleDirection.current;
@@ -862,6 +969,15 @@ export function AIVehicle({
       { position: muzzleWorld.current, direction: shotDirection },
       barrel,
     );
+    const pauseScale =
+      targetingPlayer && engagementRole === "suppressor"
+        ? 1.35
+        : targetingPlayer && engagementRole === "secondary"
+          ? 1.15
+          : targetingPlayer && engagementRole === null
+            ? 1.5
+            : 1.0;
+    recordAiBurstShot(fireCadenceRef.current, burstProfile, pauseScale);
     if (applyMiss) {
       encounter.remainingMissShots -= 1;
       encounter.shotsFired += 1;
