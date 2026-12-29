@@ -45,6 +45,7 @@ export type Influence = { w: number; h: number };
 export type RoadNetwork = {
   locations: ReadonlyMap<LocationId, PlacedLocation>;
   paths: readonly RoadPath[];
+  chunks: readonly RoadChunkRef[];
   chunksNear(x: number, z: number, radius: number): RoadChunkRef[];
   locationsNear(x: number, z: number, radius: number): PlacedLocation[];
   /** Distance to the nearest road centreline; Infinity beyond ~32 m. */
@@ -497,6 +498,7 @@ export function createRoadNetwork(
   return {
     locations,
     paths,
+    chunks,
     chunksNear(x, z, radius) {
       return chunks.filter((c) => {
         const r = radius + c.r;

@@ -35,6 +35,15 @@ export type TreePlacement = {
   radius: number; // trunk radius in world units (for future colliders)
 };
 
+export type TreeCellOptions = {
+  ix: number;
+  iz: number;
+  cellSize: number;
+  density: number;
+  seed: number;
+  accept: (x: number, z: number, trunkRadius: number) => boolean;
+};
+
 export type TreePlacementOptions = {
   centerX: number;
   centerZ: number;
@@ -70,6 +79,39 @@ function pickSpecies(roll: number): TreeSpeciesId {
   return TREE_SPECIES_IDS[TREE_SPECIES_IDS.length - 1];
 }
 
+export function placeTreeInCell({
+  ix,
+  iz,
+  cellSize,
+  density,
+  seed,
+  accept,
+}: TreeCellOptions): TreePlacement | null {
+  // Coarse 4x4-cell factor clumps trees into groves with open plains between
+  const grove = 0.25 + 1.5 * hash(ix >> 2, iz >> 2, seed, 1);
+  if (hash(ix, iz, seed, 2) > density * grove) return null;
+
+  const x = (ix + (hash(ix, iz, seed, 3) - 0.5) * 0.7) * cellSize;
+  const z = (iz + (hash(ix, iz, seed, 4) - 0.5) * 0.7) * cellSize;
+  const species = pickSpecies(hash(ix, iz, seed, 5));
+  const def = TREE_SPECIES[species];
+  const scale =
+    def.minScale + hash(ix, iz, seed, 6) * (def.maxScale - def.minScale);
+  const radius = def.trunkRadius * scale;
+
+  if (!accept(x, z, radius)) return null;
+
+  return {
+    x,
+    z,
+    yaw: hash(ix, iz, seed, 7) * Math.PI * 2,
+    scale,
+    species,
+    tint: hash(ix, iz, seed, 8),
+    radius,
+  };
+}
+
 export function placeTrees(options: TreePlacementOptions): TreePlacement[] {
   const { centerX, centerZ, cellSize, cellRadius, density, seed, accept } =
     options;
@@ -79,29 +121,15 @@ export function placeTrees(options: TreePlacementOptions): TreePlacement[] {
 
   for (let iz = baseZ - cellRadius; iz <= baseZ + cellRadius; iz += 1) {
     for (let ix = baseX - cellRadius; ix <= baseX + cellRadius; ix += 1) {
-      // Coarse 4x4-cell factor clumps trees into groves with open plains between
-      const grove = 0.25 + 1.5 * hash(ix >> 2, iz >> 2, seed, 1);
-      if (hash(ix, iz, seed, 2) > density * grove) continue;
-
-      const x = (ix + (hash(ix, iz, seed, 3) - 0.5) * 0.7) * cellSize;
-      const z = (iz + (hash(ix, iz, seed, 4) - 0.5) * 0.7) * cellSize;
-      const species = pickSpecies(hash(ix, iz, seed, 5));
-      const def = TREE_SPECIES[species];
-      const scale =
-        def.minScale + hash(ix, iz, seed, 6) * (def.maxScale - def.minScale);
-      const radius = def.trunkRadius * scale;
-
-      if (!accept(x, z, radius)) continue;
-
-      placements.push({
-        x,
-        z,
-        yaw: hash(ix, iz, seed, 7) * Math.PI * 2,
-        scale,
-        species,
-        tint: hash(ix, iz, seed, 8),
-        radius,
+      const placement = placeTreeInCell({
+        ix,
+        iz,
+        cellSize,
+        density,
+        seed,
+        accept,
       });
+      if (placement) placements.push(placement);
     }
   }
   return placements;

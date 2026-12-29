@@ -69,10 +69,6 @@ export function PlainsEnvironment() {
     const scale = SHADOW_LIGHT_DISTANCE / len;
     return [lx * scale, ly * scale, lz * scale];
   }, [preset.lightPosition]);
-  const visibleRadius = Math.max(
-    400,
-    arena.chunks.size * (arena.chunks.renderRadius + 0.5),
-  );
 
   const solidObstacles = useMemo(
     () => arena.obstacles.filter((obstacle) => !obstacle.foliage),
@@ -185,9 +181,6 @@ export function PlainsEnvironment() {
       <PerfScope id="RoadNetworkManager">
         <group name="env:roads">
           <RoadNetworkManager
-            focus={focusPoint}
-            visibleRadius={visibleRadius}
-            bound={arena.bound}
             network={arena.roads}
             terrain={arena.terrain}
           />
@@ -198,16 +191,10 @@ export function PlainsEnvironment() {
         <Environment.ArenaObstacles
           obstacles={solidObstacles}
           terrain={arena.terrain}
-          focus={focusPoint}
-          visibleRadius={visibleRadius}
         />
       </group>
       <group name="env:structures">
-        <Environment.ArenaStructures
-          structures={arena.structures}
-          focus={focusPoint}
-          visibleRadius={visibleRadius}
-        />
+        <Environment.ArenaStructures structures={arena.structures} />
       </group>
 
       <PerfScope id="GrassPatches">

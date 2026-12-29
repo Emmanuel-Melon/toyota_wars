@@ -15,7 +15,7 @@ import type {
 import { getObstacleXZRadius } from "../obstacle-utils";
 import type { CircleXZ } from "../obstacle-utils";
 import {
-  placeTrees,
+  placeTreeInCell,
   TREE_DEFAULTS,
   TREE_FIELD_CLEARANCE,
 } from "./tree-placement";
@@ -25,6 +25,7 @@ import { createTreeTextures } from "./tree-textures";
 import { TreeGeometry } from "../../geometry/tree/tree.types";
 
 const EMPTY: readonly never[] = [];
+const MAX_TREE_CELL_CACHE = 4096;
 
 // Tints multiply the textures, so keep them light. Tune CANOPY_TINTS to your lighting/season.
 const TRUNK_TINTS = [
@@ -35,6 +36,9 @@ const CANOPY_TINTS = [
   new THREE.Color("#7f8f48"),
   new THREE.Color("#b3aa66"),
 ] as const;
+
+const TREE_NORMAL = new THREE.Vector3();
+const TREE_DUMMY = new THREE.Object3D();
 
 export type TreeFieldHandle = {
   scatter: (centerX: number, centerZ: number) => void;
@@ -61,6 +65,24 @@ type SpeciesMeshes = {
   canopy: THREE.InstancedMesh | null;
 };
 
+type CachedTreeCell = {
+  species: TreeSpeciesId;
+  matrix: THREE.Matrix4;
+  trunkColor: THREE.Color;
+  canopyColor: THREE.Color;
+};
+
+type TreeCacheContext = {
+  terrain: TerrainSampler;
+  blockerKey: string;
+  roads: Pick<RoadClearance, "distanceToRoad"> | undefined;
+  roadClearance: number;
+  bound: number | undefined;
+  cellSize: number;
+  density: number;
+  seed: number;
+};
+
 export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
   function TreeField(
     {
@@ -80,6 +102,8 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
     ref,
   ) {
     const centerRef = useRef({ x: initialCenterX, z: initialCenterZ });
+    const cellCacheRef = useRef<Map<string, CachedTreeCell | null>>(new Map());
+    const cacheContextRef = useRef<TreeCacheContext | null>(null);
 
     const meshes = useRef(
       Object.fromEntries(
@@ -146,11 +170,33 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
     const scatterAround = (centerX: number, centerZ: number) => {
       centerRef.current = { x: centerX, z: centerZ };
 
+      const prev = cacheContextRef.current;
+      if (
+        !prev ||
+        prev.terrain !== terrain ||
+        prev.blockerKey !== blockerKey ||
+        prev.roads !== roads ||
+        prev.roadClearance !== roadClearance ||
+        prev.bound !== bound ||
+        prev.cellSize !== cellSize ||
+        prev.density !== density ||
+        prev.seed !== seed
+      ) {
+        cellCacheRef.current.clear();
+        cacheContextRef.current = {
+          terrain,
+          blockerKey,
+          roads,
+          roadClearance,
+          bound,
+          cellSize,
+          density,
+          seed,
+        };
+      }
+
+      const cellCache = cellCacheRef.current;
       const eps = TREE_FIELD_CLEARANCE.normalEpsilon;
-      const normal = new THREE.Vector3();
-      const dummy = new THREE.Object3D();
-      const trunkColor = new THREE.Color();
-      const canopyColor = new THREE.Color();
 
       const accept = (x: number, z: number, trunkRadius: number) => {
         if (bound !== undefined) {
@@ -165,51 +211,74 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
           const dz = z - b.z;
           if (dx * dx + dz * dz < pad * pad) return false;
         }
-        normal
-          .set(
-            terrain.getHeight(x - eps, z) - terrain.getHeight(x + eps, z),
-            2 * eps,
-            terrain.getHeight(x, z - eps) - terrain.getHeight(x, z + eps),
-          )
-          .normalize();
-        return normal.y >= TREE_FIELD_CLEARANCE.minGroundNormalY;
+        TREE_NORMAL.set(
+          terrain.getHeight(x - eps, z) - terrain.getHeight(x + eps, z),
+          2 * eps,
+          terrain.getHeight(x, z - eps) - terrain.getHeight(x, z + eps),
+        ).normalize();
+        return TREE_NORMAL.y >= TREE_FIELD_CLEARANCE.minGroundNormalY;
       };
-
-      const placements = placeTrees({
-        centerX,
-        centerZ,
-        cellSize,
-        cellRadius,
-        density,
-        seed,
-        accept,
-      });
 
       const counts = Object.fromEntries(
         TREE_SPECIES_IDS.map((id) => [id, 0]),
       ) as Record<TreeSpeciesId, number>;
 
-      for (const p of placements) {
-        const slot = meshes.current[p.species];
-        const index = counts[p.species];
-        if (!slot.trunk || !slot.canopy || index >= capacity) continue;
-        counts[p.species] += 1;
+      const baseX = Math.round(centerX / cellSize);
+      const baseZ = Math.round(centerZ / cellSize);
 
-        dummy.position.set(p.x, terrain.getHeight(p.x, p.z) - 0.08, p.z);
-        dummy.rotation.set(0, p.yaw, 0);
-        dummy.scale.setScalar(p.scale);
-        dummy.updateMatrix();
+      for (let iz = baseZ - cellRadius; iz <= baseZ + cellRadius; iz += 1) {
+        for (let ix = baseX - cellRadius; ix <= baseX + cellRadius; ix += 1) {
+          const key = `${ix}:${iz}`;
+          let entry = cellCache.get(key);
+          if (entry === undefined) {
+            const p = placeTreeInCell({
+              ix,
+              iz,
+              cellSize,
+              density,
+              seed,
+              accept,
+            });
+            if (p) {
+              TREE_DUMMY.position.set(
+                p.x,
+                terrain.getHeight(p.x, p.z) - 0.08,
+                p.z,
+              );
+              TREE_DUMMY.rotation.set(0, p.yaw, 0);
+              TREE_DUMMY.scale.setScalar(p.scale);
+              TREE_DUMMY.updateMatrix();
+              entry = {
+                species: p.species,
+                matrix: TREE_DUMMY.matrix.clone(),
+                trunkColor: TRUNK_TINTS[0]
+                  .clone()
+                  .lerp(TRUNK_TINTS[1], p.tint),
+                canopyColor: CANOPY_TINTS[0]
+                  .clone()
+                  .lerp(CANOPY_TINTS[1], p.tint),
+              };
+            } else {
+              entry = null;
+            }
+            if (cellCache.size >= MAX_TREE_CELL_CACHE) {
+              const oldest = cellCache.keys().next().value;
+              if (oldest !== undefined) cellCache.delete(oldest);
+            }
+            cellCache.set(key, entry);
+          }
 
-        slot.trunk.setMatrixAt(index, dummy.matrix);
-        slot.canopy.setMatrixAt(index, dummy.matrix);
-        slot.trunk.setColorAt(
-          index,
-          trunkColor.copy(TRUNK_TINTS[0]).lerp(TRUNK_TINTS[1], p.tint),
-        );
-        slot.canopy.setColorAt(
-          index,
-          canopyColor.copy(CANOPY_TINTS[0]).lerp(CANOPY_TINTS[1], p.tint),
-        );
+          if (!entry) continue;
+          const slot = meshes.current[entry.species];
+          const index = counts[entry.species];
+          if (!slot.trunk || !slot.canopy || index >= capacity) continue;
+          counts[entry.species] += 1;
+
+          slot.trunk.setMatrixAt(index, entry.matrix);
+          slot.canopy.setMatrixAt(index, entry.matrix);
+          slot.trunk.setColorAt(index, entry.trunkColor);
+          slot.canopy.setColorAt(index, entry.canopyColor);
+        }
       }
 
       const fieldRadius = cellRadius * cellSize * Math.SQRT2 + 20;
@@ -221,10 +290,15 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
           mesh.count = counts[id];
           mesh.instanceMatrix.needsUpdate = true;
           if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-          mesh.boundingSphere = new THREE.Sphere(
-            new THREE.Vector3(centerX, centerY, centerZ),
-            fieldRadius,
-          );
+          if (!mesh.boundingSphere) {
+            mesh.boundingSphere = new THREE.Sphere(
+              new THREE.Vector3(centerX, centerY, centerZ),
+              fieldRadius,
+            );
+          } else {
+            mesh.boundingSphere.center.set(centerX, centerY, centerZ);
+            mesh.boundingSphere.radius = fieldRadius;
+          }
           mesh.frustumCulled = mesh.count > 0;
         }
       }
@@ -250,6 +324,7 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
 
     useEffect(() => {
       return () => {
+        cellCacheRef.current.clear();
         TREE_SPECIES_IDS.forEach((id) => {
           assets[id].trunk.dispose();
           assets[id].canopy.dispose();

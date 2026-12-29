@@ -1,18 +1,21 @@
 // packages/models/src/environment/components/arena-obstacles.tsx
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo } from "react";
 import {
+  BufferAttribute,
+  BufferGeometry,
   Color,
   DodecahedronGeometry,
-  InstancedMesh,
+  Matrix3,
   MeshStandardMaterial,
   Object3D,
-  Sphere,
   Vector3,
 } from "three";
+import { worldToChunk } from "../chunks";
 import type { RockObstacleVisual, TerrainSampler } from "../types";
 
 const ROCK_PALETTE = ["#77694e", "#6d624c", "#7f7258", "#655c4a"] as const;
 const ROCK_VARIANTS = 8;
+const OBSTACLE_CELL_SIZE = 240;
 
 function hashString(value: string): number {
   let hash = 0;
@@ -38,15 +41,20 @@ function createDeformedRockGeometry(seed: number): DodecahedronGeometry {
 }
 
 type RockEntry = {
-  id: string;
-  seed: number;
   variant: number;
   x: number;
   y: number;
   z: number;
-  scale: readonly [number, number, number];
+  scaleX: number;
+  scaleY: number;
+  scaleZ: number;
   rotationY: number;
   color: string;
+};
+
+type RockCellMesh = {
+  key: string;
+  geometry: BufferGeometry;
 };
 
 type ArenaObstaclesProps = {
@@ -56,140 +64,167 @@ type ArenaObstaclesProps = {
   visibleRadius?: number;
 };
 
-export function ArenaObstacles({
-  obstacles,
-  terrain,
-  focus,
-  visibleRadius,
-}: ArenaObstaclesProps) {
-  const rockEntries = useMemo<RockEntry[]>(
-    () =>
-      obstacles
-        .filter((obstacle) => obstacle.shape !== "box")
-        .map((obstacle) => {
-          const seed = hashString(obstacle.id);
-          const baseRadius = Math.max(0.2, obstacle.radius);
-          const scaleX = baseRadius * (0.9 + ((seed % 17) / 17) * 0.35);
-          const scaleY = baseRadius * (0.65 + (((seed >> 4) % 13) / 13) * 0.35);
-          const scaleZ = baseRadius * (0.85 + (((seed >> 8) % 19) / 19) * 0.35);
-          const groundY = terrain.getHeight(
-            obstacle.position.x,
-            obstacle.position.z,
-          );
+function bakeRockCellGeometry(
+  rocks: readonly RockEntry[],
+  variants: readonly DodecahedronGeometry[],
+): BufferGeometry {
+  let totalVertices = 0;
+  for (const rock of rocks) {
+    totalVertices += variants[rock.variant].attributes.position.count;
+  }
 
-          return {
-            id: obstacle.id,
-            seed,
-            variant: seed % ROCK_VARIANTS,
-            x: obstacle.position.x,
-            y: groundY + scaleY * 0.32,
-            z: obstacle.position.z,
-            scale: [scaleX, scaleY, scaleZ] as const,
-            rotationY: obstacle.rotation ?? ((seed % 360) * Math.PI) / 180,
-            color: ROCK_PALETTE[seed % ROCK_PALETTE.length],
-          };
-        }),
-    [obstacles, terrain],
-  );
+  const positions = new Float32Array(totalVertices * 3);
+  const normals = new Float32Array(totalVertices * 3);
+  const colors = new Float32Array(totalVertices * 3);
 
-  const variantCounts = useMemo(() => {
-    const counts = new Array<number>(ROCK_VARIANTS).fill(0);
-    for (const rock of rockEntries) counts[rock.variant] += 1;
-    return counts;
-  }, [rockEntries]);
+  const dummy = new Object3D();
+  const normalMatrix = new Matrix3();
+  const posVec = new Vector3();
+  const normVec = new Vector3();
+  const color = new Color();
 
-  const visibleRocks = useMemo(() => {
-    if (!focus || visibleRadius === undefined) return rockEntries;
-    const radiusSq = (visibleRadius + 8) ** 2;
-    return rockEntries.filter((rock) => {
-      const dx = rock.x - focus.x;
-      const dz = rock.z - focus.z;
-      return dx * dx + dz * dz <= radiusSq;
-    });
-  }, [rockEntries, focus?.x, focus?.z, visibleRadius]);
+  let cursor = 0;
+  for (const rock of rocks) {
+    const source = variants[rock.variant];
+    const srcPos = source.attributes.position;
+    const srcNorm = source.attributes.normal;
 
-  const geometries = useMemo(
-    () =>
-      Array.from({ length: ROCK_VARIANTS }, (_, variant) =>
-        createDeformedRockGeometry(variant * 7919 + 13),
-      ),
-    [],
-  );
+    dummy.position.set(rock.x, rock.y, rock.z);
+    dummy.rotation.set(0.06, rock.rotationY, -0.05);
+    dummy.scale.set(rock.scaleX, rock.scaleY, rock.scaleZ);
+    dummy.updateMatrix();
+    normalMatrix.getNormalMatrix(dummy.matrix);
+    color.set(rock.color);
 
+    const r = color.r;
+    const g = color.g;
+    const b = color.b;
+
+    for (let i = 0; i < srcPos.count; i += 1) {
+      posVec
+        .set(srcPos.getX(i), srcPos.getY(i), srcPos.getZ(i))
+        .applyMatrix4(dummy.matrix);
+      normVec
+        .set(srcNorm.getX(i), srcNorm.getY(i), srcNorm.getZ(i))
+        .applyMatrix3(normalMatrix)
+        .normalize();
+
+      const p3 = cursor * 3;
+      positions[p3] = posVec.x;
+      positions[p3 + 1] = posVec.y;
+      positions[p3 + 2] = posVec.z;
+
+      normals[p3] = normVec.x;
+      normals[p3 + 1] = normVec.y;
+      normals[p3 + 2] = normVec.z;
+
+      colors[p3] = r;
+      colors[p3 + 1] = g;
+      colors[p3 + 2] = b;
+
+      cursor += 1;
+    }
+  }
+
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(positions, 3));
+  geometry.setAttribute("normal", new BufferAttribute(normals, 3));
+  geometry.setAttribute("color", new BufferAttribute(colors, 3));
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+export function ArenaObstacles({ obstacles, terrain }: ArenaObstaclesProps) {
   const material = useMemo(
     () =>
       new MeshStandardMaterial({
         color: "#ffffff",
+        vertexColors: true,
         roughness: 0.9,
         metalness: 0.04,
       }),
     [],
   );
 
-  const meshes = useRef<Array<InstancedMesh | null>>([]);
-  const dummy = useMemo(() => new Object3D(), []);
-  const color = useMemo(() => new Color(), []);
+  // Partition rocks into 240 m spatial cells once per arena load so both the
+  // main camera and the 80 m shadow frustum cull out-of-range rocks cleanly.
+  const cellMeshes = useMemo<RockCellMesh[]>(() => {
+    const byCell = new Map<string, RockEntry[]>();
 
-  useLayoutEffect(() => {
-    for (let variant = 0; variant < ROCK_VARIANTS; variant += 1) {
-      const mesh = meshes.current[variant];
-      if (!mesh) continue;
-      let index = 0;
-      for (const rock of visibleRocks) {
-        if (rock.variant !== variant) continue;
-        dummy.position.set(rock.x, rock.y, rock.z);
-        dummy.rotation.set(0.06, rock.rotationY, -0.05);
-        dummy.scale.set(rock.scale[0], rock.scale[1], rock.scale[2]);
-        dummy.updateMatrix();
-        mesh.setMatrixAt(index, dummy.matrix);
-        mesh.setColorAt(index, color.set(rock.color));
-        index += 1;
+    for (const obstacle of obstacles) {
+      if (obstacle.shape === "box") continue;
+      const seed = hashString(obstacle.id);
+      const baseRadius = Math.max(0.2, obstacle.radius);
+      const scaleX = baseRadius * (0.9 + ((seed % 17) / 17) * 0.35);
+      const scaleY = baseRadius * (0.65 + (((seed >> 4) % 13) / 13) * 0.35);
+      const scaleZ = baseRadius * (0.85 + (((seed >> 8) % 19) / 19) * 0.35);
+      const groundY = terrain.getHeight(
+        obstacle.position.x,
+        obstacle.position.z,
+      );
+
+      const cell = worldToChunk(
+        obstacle.position.x,
+        obstacle.position.z,
+        OBSTACLE_CELL_SIZE,
+      );
+      const cellKey = `${cell.x}:${cell.z}`;
+      let list = byCell.get(cellKey);
+      if (!list) {
+        list = [];
+        byCell.set(cellKey, list);
       }
-      mesh.count = index;
-      if (index > 0) {
-        mesh.instanceMatrix.needsUpdate = true;
-        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-        if (focus && visibleRadius !== undefined) {
-          const radius = visibleRadius + 16;
-          if (!mesh.boundingSphere) {
-            mesh.boundingSphere = new Sphere(
-              new Vector3(focus.x, 0, focus.z),
-              radius,
-            );
-          } else {
-            mesh.boundingSphere.center.set(focus.x, 0, focus.z);
-            mesh.boundingSphere.radius = radius;
-          }
-          mesh.frustumCulled = true;
-        } else {
-          mesh.frustumCulled = false;
-        }
-      } else {
-        mesh.frustumCulled = true;
-      }
+      list.push({
+        variant: seed % ROCK_VARIANTS,
+        x: obstacle.position.x,
+        y: groundY + scaleY * 0.32,
+        z: obstacle.position.z,
+        scaleX,
+        scaleY,
+        scaleZ,
+        rotationY: obstacle.rotation ?? ((seed % 360) * Math.PI) / 180,
+        color: ROCK_PALETTE[seed % ROCK_PALETTE.length],
+      });
     }
-  }, [color, dummy, focus?.x, focus?.z, visibleRadius, visibleRocks]);
+
+    if (byCell.size === 0) return [];
+
+    const variants = Array.from({ length: ROCK_VARIANTS }, (_, variant) =>
+      createDeformedRockGeometry(variant * 7919 + 13),
+    );
+
+    const cells: RockCellMesh[] = [];
+    for (const [key, rocks] of byCell) {
+      cells.push({
+        key,
+        geometry: bakeRockCellGeometry(rocks, variants),
+      });
+    }
+
+    for (const variant of variants) variant.dispose();
+    return cells;
+  }, [obstacles, terrain]);
 
   useEffect(
     () => () => {
-      geometries.forEach((geometry) => geometry.dispose());
-      material.dispose();
+      for (const cell of cellMeshes) cell.geometry.dispose();
     },
-    [geometries, material],
+    [cellMeshes],
   );
+
+  useEffect(() => () => material.dispose(), [material]);
 
   return (
     <group name="arena-obstacles">
-      {geometries.map((geometry, variant) => (
-        <instancedMesh
-          key={variant}
-          ref={(mesh) => {
-            meshes.current[variant] = mesh;
-          }}
-          args={[geometry, material, Math.max(1, variantCounts[variant])]}
+      {cellMeshes.map((cell) => (
+        <mesh
+          key={cell.key}
+          geometry={cell.geometry}
+          material={material}
           castShadow
           receiveShadow
-          frustumCulled={false}
+          frustumCulled
         />
       ))}
     </group>

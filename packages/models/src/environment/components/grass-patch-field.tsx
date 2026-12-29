@@ -10,9 +10,20 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { ObstacleVisual, RoadClearance, TerrainSampler } from "../types";
 import { getObstacleXZRadius } from "./obstacle-utils";
+import type { CircleXZ } from "./obstacle-utils";
 
 const ROAD_EDGE_MARGIN = 2;
 const BOUND_MARGIN = 2;
+const OBSTACLE_PAD = 1.2;
+const MAX_GRASS_TILE_CACHE = 512;
+
+const GRASS_PALETTE = [
+  new THREE.Color("#8b8d52"), // dry olive
+  new THREE.Color("#a89b68"), // pale straw
+  new THREE.Color("#737c4d"), // dusty sage
+  new THREE.Color("#968856"), // sun-cured grass
+] as const;
+
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 const GRASS_DUMMY = new THREE.Object3D();
 const GROUND_NORMAL = new THREE.Vector3();
@@ -35,6 +46,32 @@ type GrassPatchFieldProps = {
   count?: number;
   seed?: number;
 };
+
+type CachedGrassTuft = {
+  matrix: THREE.Matrix4;
+  color: THREE.Color;
+};
+
+type GrassCacheContext = {
+  terrain: TerrainSampler;
+  obstacleKey: string;
+  roads: Pick<RoadClearance, "distanceToRoad"> | undefined;
+  roadClearance: number;
+  bound: number | undefined;
+  areaSize: number;
+  count: number;
+  seed: number;
+};
+
+function tileSeed(tx: number, tz: number, seed: number): number {
+  let h =
+    (Math.imul(tx, 374761393) ^
+      Math.imul(tz, 668265263) ^
+      Math.imul(seed, 2246822519)) >>>
+    0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0 || 17;
+}
 
 function createCurvedBladeGeometry(
   baseWidth: number,
@@ -157,6 +194,8 @@ function createDesertTuftGeometry(): THREE.BufferGeometry {
   return merged;
 }
 
+const EMPTY_TUFTS: readonly CachedGrassTuft[] = [];
+
 export const GrassPatchField = forwardRef<
   GrassPatchFieldHandle,
   GrassPatchFieldProps
@@ -177,6 +216,10 @@ export const GrassPatchField = forwardRef<
 ) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const centerRef = useRef({ x: initialCenterX, z: initialCenterZ });
+  const tileCacheRef = useRef<Map<string, readonly CachedGrassTuft[]>>(
+    new Map(),
+  );
+  const cacheContextRef = useRef<GrassCacheContext | null>(null);
 
   const geometry = useMemo(() => createDesertTuftGeometry(), []);
   const material = useMemo(
@@ -189,44 +232,11 @@ export const GrassPatchField = forwardRef<
     [],
   );
 
-  const instanceSeeds = useMemo(() => {
-    let state = seed >>> 0 || 17;
-    const rand = () => {
-      state = (state * 1664525 + 1013904223) >>> 0;
-      return state / 0xffffffff;
-    };
-
-    const palette = [
-      new THREE.Color("#8b8d52"), // dry olive
-      new THREE.Color("#a89b68"), // pale straw
-      new THREE.Color("#737c4d"), // dusty sage
-      new THREE.Color("#968856"), // sun-cured grass
-    ];
-
-    return Array.from({ length: count }, () => {
-      const baseColor = palette[Math.floor(rand() * palette.length)].clone();
-      const shadeShift = (rand() - 0.5) * 0.12;
-      baseColor.offsetHSL(0, (rand() - 0.5) * 0.05, shadeShift);
-
-      return {
-        nx: rand() - 0.5,
-        nz: rand() - 0.5,
-        yaw: rand() * Math.PI * 2,
-        scaleXZ: 0.55 + rand() * 1.15,
-        scaleY: 0.5 + rand() * 1.15,
-        color: baseColor,
-      };
-    });
-  }, [count, seed]);
-
   const parsedObstacles = useMemo(
     () =>
       obstacles
         .map(getObstacleXZRadius)
-        .filter(
-          (obstacle): obstacle is NonNullable<typeof obstacle> =>
-            obstacle !== null,
-        ),
+        .filter((obstacle): obstacle is CircleXZ => obstacle !== null),
     [obstacles],
   );
   const obstacleKey = useMemo(
@@ -239,68 +249,169 @@ export const GrassPatchField = forwardRef<
     [parsedObstacles],
   );
 
-  const snapStep = Math.max(20, areaSize * 0.25);
+  const tileSize = Math.max(20, areaSize * 0.25);
+  const gridSpan = Math.max(1, Math.round(areaSize / tileSize));
+  const tuftsPerTile = Math.max(1, Math.ceil(count / (gridSpan * gridSpan)));
   const roadClearance = roadWidth / 2 + ROAD_EDGE_MARGIN;
+
+  const buildTile = (tx: number, tz: number): readonly CachedGrassTuft[] => {
+    const minX = tx * tileSize;
+    const minZ = tz * tileSize;
+    const maxX = minX + tileSize;
+    const maxZ = minZ + tileSize;
+
+    if (bound !== undefined) {
+      const limit = bound - BOUND_MARGIN;
+      if (maxX < -limit || minX > limit || maxZ < -limit || minZ > limit) {
+        return EMPTY_TUFTS;
+      }
+    }
+
+    const tileObstacles: CircleXZ[] = [];
+    for (let j = 0; j < parsedObstacles.length; j += 1) {
+      const obstacle = parsedObstacles[j];
+      const pad = obstacle.radius + OBSTACLE_PAD;
+      if (
+        obstacle.x + pad < minX ||
+        obstacle.x - pad > maxX ||
+        obstacle.z + pad < minZ ||
+        obstacle.z - pad > maxZ
+      ) {
+        continue;
+      }
+      tileObstacles.push(obstacle);
+    }
+
+    let state = tileSeed(tx, tz, seed);
+    const rand = () => {
+      state = (state * 1664525 + 1013904223) >>> 0;
+      return state / 0xffffffff;
+    };
+
+    const eps = 1.0;
+    const tufts: CachedGrassTuft[] = [];
+
+    for (let i = 0; i < tuftsPerTile; i += 1) {
+      const wx = minX + rand() * tileSize;
+      const wz = minZ + rand() * tileSize;
+      const yaw = rand() * Math.PI * 2;
+      const scaleXZ = 0.55 + rand() * 1.15;
+      const scaleY = 0.5 + rand() * 1.15;
+      const paletteIndex = Math.floor(rand() * GRASS_PALETTE.length);
+      const shadeShift = (rand() - 0.5) * 0.12;
+      const satShift = (rand() - 0.5) * 0.05;
+
+      if (
+        bound !== undefined &&
+        (Math.abs(wx) > bound - BOUND_MARGIN ||
+          Math.abs(wz) > bound - BOUND_MARGIN)
+      ) {
+        continue;
+      }
+
+      let insideObstacle = false;
+      for (let j = 0; j < tileObstacles.length; j += 1) {
+        const obstacle = tileObstacles[j];
+        const dx = wx - obstacle.x;
+        const dz = wz - obstacle.z;
+        const pad = obstacle.radius + OBSTACLE_PAD;
+        if (dx * dx + dz * dz < pad * pad) {
+          insideObstacle = true;
+          break;
+        }
+      }
+      if (insideObstacle) continue;
+
+      if (roads !== undefined && roads.distanceToRoad(wx, wz) < roadClearance) {
+        continue;
+      }
+
+      const wy = terrain.getHeight(wx, wz);
+      const hL = terrain.getHeight(wx - eps, wz);
+      const hR = terrain.getHeight(wx + eps, wz);
+      const hD = terrain.getHeight(wx, wz - eps);
+      const hU = terrain.getHeight(wx, wz + eps);
+      GROUND_NORMAL.set(hL - hR, 2 * eps, hD - hU).normalize();
+      if (GROUND_NORMAL.y < 0.72) continue;
+
+      GRASS_DUMMY.position.set(wx, wy - 0.02, wz);
+      TILT_QUAT.setFromUnitVectors(UP_AXIS, GROUND_NORMAL);
+      YAW_QUAT.setFromAxisAngle(UP_AXIS, yaw);
+      GRASS_DUMMY.quaternion.copy(TILT_QUAT).multiply(YAW_QUAT);
+      GRASS_DUMMY.scale.set(scaleXZ, scaleY, scaleXZ);
+      GRASS_DUMMY.updateMatrix();
+
+      const color = GRASS_PALETTE[paletteIndex].clone();
+      color.offsetHSL(0, satShift, shadeShift);
+
+      tufts.push({
+        matrix: GRASS_DUMMY.matrix.clone(),
+        color,
+      });
+    }
+
+    return tufts.length > 0 ? tufts : EMPTY_TUFTS;
+  };
 
   const scatterAround = (originX: number, originZ: number) => {
     const mesh = meshRef.current;
     if (!mesh) return;
     centerRef.current = { x: originX, z: originZ };
 
-    const eps = 1.0;
+    const prev = cacheContextRef.current;
+    if (
+      !prev ||
+      prev.terrain !== terrain ||
+      prev.obstacleKey !== obstacleKey ||
+      prev.roads !== roads ||
+      prev.roadClearance !== roadClearance ||
+      prev.bound !== bound ||
+      prev.areaSize !== areaSize ||
+      prev.count !== count ||
+      prev.seed !== seed
+    ) {
+      tileCacheRef.current.clear();
+      cacheContextRef.current = {
+        terrain,
+        obstacleKey,
+        roads,
+        roadClearance,
+        bound,
+        areaSize,
+        count,
+        seed,
+      };
+    }
+
+    const tileCache = tileCacheRef.current;
+    const halfSpan = (gridSpan * tileSize) * 0.5;
+    const startTx = Math.round((originX - halfSpan) / tileSize);
+    const startTz = Math.round((originZ - halfSpan) / tileSize);
+
     let activeCount = 0;
 
-    for (let i = 0; i < instanceSeeds.length; i++) {
-      const item = instanceSeeds[i];
-      const wx = originX + item.nx * areaSize;
-      const wz = originZ + item.nz * areaSize;
+    for (let dz = 0; dz < gridSpan && activeCount < count; dz += 1) {
+      const tz = startTz + dz;
+      for (let dx = 0; dx < gridSpan && activeCount < count; dx += 1) {
+        const tx = startTx + dx;
+        const key = `${tx}:${tz}`;
+        let tufts = tileCache.get(key);
+        if (tufts === undefined) {
+          tufts = buildTile(tx, tz);
+          if (tileCache.size >= MAX_GRASS_TILE_CACHE) {
+            const oldest = tileCache.keys().next().value;
+            if (oldest !== undefined) tileCache.delete(oldest);
+          }
+          tileCache.set(key, tufts);
+        }
 
-      let insideObstacle = false;
-      for (let j = 0; j < parsedObstacles.length; j += 1) {
-        const obstacle = parsedObstacles[j];
-        const dx = wx - obstacle.x;
-        const dz = wz - obstacle.z;
-        const pad = obstacle.radius + 1.2;
-        if (dx * dx + dz * dz < pad * pad) {
-          insideObstacle = true;
-          break;
+        for (let i = 0; i < tufts.length && activeCount < count; i += 1) {
+          const tuft = tufts[i];
+          mesh.setMatrixAt(activeCount, tuft.matrix);
+          mesh.setColorAt(activeCount, tuft.color);
+          activeCount += 1;
         }
       }
-
-      const outsideBound =
-        bound !== undefined &&
-        (Math.abs(wx) > bound - BOUND_MARGIN ||
-          Math.abs(wz) > bound - BOUND_MARGIN);
-      const nearRoad =
-        roads !== undefined && roads.distanceToRoad(wx, wz) < roadClearance;
-
-      if (insideObstacle || outsideBound || nearRoad) {
-        continue;
-      }
-
-      const wy = terrain.getHeight(wx, wz);
-
-      const hL = terrain.getHeight(wx - eps, wz);
-      const hR = terrain.getHeight(wx + eps, wz);
-      const hD = terrain.getHeight(wx, wz - eps);
-      const hU = terrain.getHeight(wx, wz + eps);
-      GROUND_NORMAL.set(hL - hR, 2 * eps, hD - hU).normalize();
-
-      if (GROUND_NORMAL.y < 0.72) {
-        continue;
-      }
-
-      GRASS_DUMMY.position.set(wx, wy - 0.02, wz);
-
-      TILT_QUAT.setFromUnitVectors(UP_AXIS, GROUND_NORMAL);
-      YAW_QUAT.setFromAxisAngle(UP_AXIS, item.yaw);
-      GRASS_DUMMY.quaternion.copy(TILT_QUAT).multiply(YAW_QUAT);
-
-      GRASS_DUMMY.scale.set(item.scaleXZ, item.scaleY, item.scaleXZ);
-      GRASS_DUMMY.updateMatrix();
-      mesh.setMatrixAt(activeCount, GRASS_DUMMY.matrix);
-      mesh.setColorAt(activeCount, item.color);
-      activeCount += 1;
     }
 
     mesh.count = activeCount;
@@ -309,7 +420,7 @@ export const GrassPatchField = forwardRef<
       mesh.instanceColor.needsUpdate = true;
     }
     const centerY = terrain.getHeight(originX, originZ) + 2;
-    const fieldRadius = areaSize * Math.SQRT1_2 + 2;
+    const fieldRadius = gridSpan * tileSize * Math.SQRT1_2 + 2;
     if (!mesh.boundingSphere) {
       mesh.boundingSphere = new THREE.Sphere(
         new THREE.Vector3(originX, centerY, originZ),
@@ -336,12 +447,13 @@ export const GrassPatchField = forwardRef<
     roadClearance,
     bound,
     areaSize,
-    snapStep,
-    instanceSeeds,
+    count,
+    seed,
   ]);
 
   useEffect(() => {
     return () => {
+      tileCacheRef.current.clear();
       geometry.dispose();
       material.dispose();
     };

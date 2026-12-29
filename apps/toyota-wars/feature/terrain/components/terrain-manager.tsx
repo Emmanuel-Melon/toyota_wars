@@ -1,12 +1,12 @@
 // apps/toyota-wars/feature/terrain/components/terrain-manager.tsx
 "use client";
 
-import { memo, useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Environment } from "@toyota/models";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
+import { useGameFrame } from "@/render-loop";
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { RoadNetwork } from "@/lib/map/map.network";
+import type { RoadNetwork, RoadPath } from "@/lib/map/map.network";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
 
 type WorldPoint = { readonly x: number; readonly z: number };
@@ -25,49 +25,121 @@ type ViewChunk = {
   key: string;
   chunkX: number;
   chunkZ: number;
+  ring: number;
   segments: number;
 };
 
-type TerrainMesh = {
-  key: string;
-  geometry: THREE.BufferGeometry;
-  material: THREE.MeshStandardMaterial;
+type ChunkSlot = {
+  mesh: THREE.Mesh;
+  chunkX: number;
+  chunkZ: number;
+  currentSegments: number;
+  targetSegments: number;
+  ring: number;
 };
 
-const TRACK_TEXTURE_SIZE = 256;
+const TRACK_TEXTURE_SIZE = 2048;
+const ROAD_SHOULDER_WIDTH = 20; // matches SHOULDER = 10 m on each side
+const PAD_SHOULDER_FEATHER = 12;
+const TERRAIN_LRU_MAX_ENTRIES = 400;
+const TERRAIN_BUILD_BUDGET_MS = 2.5;
+const PLACEHOLDER_GEOMETRY = new THREE.BufferGeometry();
+
+function strokeRoadPath(
+  ctx: CanvasRenderingContext2D,
+  path: RoadPath,
+  bound: number,
+  pxPerMeter: number,
+): void {
+  ctx.beginPath();
+  for (let i = 0; i < path.count; i++) {
+    const px = (path.x[i] + bound) * pxPerMeter;
+    const py = (path.z[i] + bound) * pxPerMeter;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+}
 
 function createTrackMap(network: RoadNetwork, bound: number): THREE.Texture {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = TRACK_TEXTURE_SIZE;
   const ctx = canvas.getContext("2d");
   if (!ctx) {
-    const texture = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
-    texture.needsUpdate = true;
-    return texture;
+    const fallback = new THREE.DataTexture(
+      new Uint8Array([0]),
+      1,
+      1,
+      THREE.RedFormat,
+    );
+    fallback.needsUpdate = true;
+    return fallback;
   }
+
+  const worldSpan = Math.max(1, bound * 2);
+  const pxPerMeter = TRACK_TEXTURE_SIZE / worldSpan;
 
   ctx.fillStyle = "#000000";
   ctx.fillRect(0, 0, TRACK_TEXTURE_SIZE, TRACK_TEXTURE_SIZE);
-  ctx.strokeStyle = "#ffffff";
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
-  const span = Math.max(1, bound * 2);
-  const scale = TRACK_TEXTURE_SIZE / span;
+  // Pass 1: Soft graded shoulder bleed (matches SHOULDER = 10 m) & location pads
+  const blurPx = Math.max(2, Math.round(6 * pxPerMeter));
+  ctx.filter = `blur(${blurPx}px)`;
+  ctx.strokeStyle = "rgba(255,255,255,0.55)";
   for (const path of network.paths) {
-    ctx.lineWidth = Math.max(1, path.width * scale);
-    ctx.beginPath();
-    for (let i = 0; i < path.count; i++) {
-      const px = ((path.x[i] + bound) / span) * TRACK_TEXTURE_SIZE;
-      const py = ((path.z[i] + bound) / span) * TRACK_TEXTURE_SIZE;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.stroke();
+    ctx.lineWidth = Math.max(1, (path.width + ROAD_SHOULDER_WIDTH) * pxPerMeter);
+    strokeRoadPath(ctx, path, bound, pxPerMeter);
   }
 
-  const texture = new THREE.CanvasTexture(canvas);
+  ctx.fillStyle = "rgba(255,255,255,0.45)";
+  for (const loc of network.locations.values()) {
+    const px = (loc.x + bound) * pxPerMeter;
+    const py = (loc.z + bound) * pxPerMeter;
+    const radius = Math.max(
+      1,
+      (loc.padRadius + PAD_SHOULDER_FEATHER) * pxPerMeter,
+    );
+    ctx.beginPath();
+    ctx.arc(px, py, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Pass 2: Core roadbed darkening
+  ctx.filter = "none";
+  ctx.strokeStyle = "#ffffff";
+  for (const path of network.paths) {
+    ctx.lineWidth = Math.max(1, path.width * pxPerMeter);
+    strokeRoadPath(ctx, path, bound, pxPerMeter);
+  }
+
+  // Pack R channel only -> ~4 MB VRAM instead of 16 MB RGBA CanvasTexture
+  const rgba = ctx.getImageData(
+    0,
+    0,
+    TRACK_TEXTURE_SIZE,
+    TRACK_TEXTURE_SIZE,
+  ).data;
+  const red = new Uint8Array(TRACK_TEXTURE_SIZE * TRACK_TEXTURE_SIZE);
+  for (let i = 0, j = 0; i < red.length; i++, j += 4) {
+    red[i] = rgba[j];
+  }
+
+  const texture = new THREE.DataTexture(
+    red,
+    TRACK_TEXTURE_SIZE,
+    TRACK_TEXTURE_SIZE,
+    THREE.RedFormat,
+  );
   texture.flipY = false;
+  texture.unpackAlignment = 1;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.anisotropy = 4;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
   texture.needsUpdate = true;
   return texture;
 }
@@ -77,11 +149,7 @@ function createTrackMap(network: RoadNetwork, bound: number): THREE.Texture {
  *
  * The focus snaps to chunk-size multiples, so the player can sit anywhere in
  * rings 0-1; both stay at full resolution. Beyond that, each step halves the
- * grid so neighbouring LODs keep sharing edge vertices (64/32/16/8/4).
- *
- * Previously the full-res ring scaled with `renderRadius * 0.18`: on a large
- * map (renderRadius 20) that put 9x9 chunks at 64 segments (~660k triangles)
- * before shadows. This table caps the full-res area at 3x3 chunks.
+ * grid (64/32/16/8/4), with downward skirts hiding T-junction seams.
  */
 const TERRAIN_LOD_RINGS: ReadonlyArray<{ maxRing: number; divisor: number }> =
   [
@@ -101,8 +169,34 @@ function segmentsForRing(ring: number, nearSegments: number): number {
   return Math.max(TERRAIN_MIN_SEGMENTS, Math.round(near / divisor));
 }
 
-function worldChunkKey(chunk: ViewChunk): string {
-  return `${chunk.key}@${chunk.segments}`;
+function collectActiveGeometryKeys(
+  chunks: ReadonlyMap<string, ChunkSlot>,
+  chunkSize: number,
+): Set<string> {
+  const activeKeys = new Set<string>();
+  for (const slot of chunks.values()) {
+    if (slot.currentSegments > 0) {
+      activeKeys.add(
+        Environment.getTerrainChunkGeometryKey({
+          chunkX: slot.chunkX,
+          chunkZ: slot.chunkZ,
+          size: chunkSize,
+          segments: slot.currentSegments,
+        }),
+      );
+    }
+    if (slot.targetSegments !== slot.currentSegments) {
+      activeKeys.add(
+        Environment.getTerrainChunkGeometryKey({
+          chunkX: slot.chunkX,
+          chunkZ: slot.chunkZ,
+          size: chunkSize,
+          segments: slot.targetSegments,
+        }),
+      );
+    }
+  }
+  return activeKeys;
 }
 
 export const TerrainManager = memo(function TerrainManager({
@@ -128,6 +222,7 @@ export const TerrainManager = memo(function TerrainManager({
         key,
         chunkX: x,
         chunkZ: z,
+        ring,
         segments: segmentsForRing(ring, segments),
       });
     }
@@ -149,45 +244,6 @@ export const TerrainManager = memo(function TerrainManager({
     if (added > 0) perfMetrics.recordEvent("map.terrainChunkAdd", added);
     if (removed > 0) perfMetrics.recordEvent("map.terrainChunkRemove", removed);
   }, [view]);
-
-  const worldChunkCache = useRef<Map<string, THREE.BufferGeometry>>(new Map());
-  const cachedContext = useRef<{
-    terrain: TerrainSampler;
-    chunkSize: number;
-  } | null>(null);
-
-  if (
-    !cachedContext.current ||
-    cachedContext.current.terrain !== terrain ||
-    cachedContext.current.chunkSize !== chunkSize
-  ) {
-    for (const geometry of worldChunkCache.current.values()) {
-      geometry.dispose();
-    }
-    worldChunkCache.current.clear();
-    cachedContext.current = { terrain, chunkSize };
-  }
-
-  useEffect(() => {
-    const activeWorldKeys = new Set(view.map(worldChunkKey));
-    for (const [key, geometry] of worldChunkCache.current) {
-      if (activeWorldKeys.has(key)) continue;
-      geometry.dispose();
-      worldChunkCache.current.delete(key);
-    }
-
-    const activeKeys = new Set(
-      view.map((chunk) =>
-        Environment.getTerrainChunkGeometryKey({
-          chunkX: chunk.chunkX,
-          chunkZ: chunk.chunkZ,
-          size: chunkSize,
-          segments: chunk.segments,
-        }),
-      ),
-    );
-    Environment.pruneTerrainChunkGeometry(terrain, activeKeys);
-  }, [chunkSize, terrain, view]);
 
   const trackMap = useMemo(
     () => createTrackMap(network, bound),
@@ -245,87 +301,201 @@ export const TerrainManager = memo(function TerrainManager({
     return mat;
   }, [chunkSize, trackMap, worldMin, worldSpan]);
 
-  const terrainMeshes = useMemo<TerrainMesh[]>(() => {
-    if (view.length === 0) return [];
-    const bySegments = new Map<number, ViewChunk[]>();
-    for (const chunk of view) {
-      let bucket = bySegments.get(chunk.segments);
-      if (!bucket) {
-        bucket = [];
-        bySegments.set(chunk.segments, bucket);
+  const groupRef = useRef<THREE.Group>(null);
+  const chunksRef = useRef<Map<string, ChunkSlot>>(new Map());
+  const pendingRef = useRef<string[]>([]);
+  const pendingSetRef = useRef<Set<string>>(new Set());
+  const contextRef = useRef<{
+    terrain: TerrainSampler;
+    chunkSize: number;
+  } | null>(null);
+  const materialRef = useRef(material);
+  materialRef.current = material;
+
+  useLayoutEffect(() => {
+    const group = groupRef.current;
+    if (!group) return;
+
+    const isNewContext =
+      !contextRef.current ||
+      contextRef.current.terrain !== terrain ||
+      contextRef.current.chunkSize !== chunkSize;
+
+    if (isNewContext) {
+      for (const slot of chunksRef.current.values()) {
+        if (slot.mesh.parent === group) group.remove(slot.mesh);
       }
-      bucket.push(chunk);
+      chunksRef.current.clear();
+      pendingRef.current.length = 0;
+      pendingSetRef.current.clear();
+      contextRef.current = { terrain, chunkSize };
     }
 
-    const meshes: TerrainMesh[] = [];
-    for (const [segments, chunks] of bySegments) {
-      const geometries = chunks.map((chunk) => {
-        const cacheKey = worldChunkKey(chunk);
-        let geometry = worldChunkCache.current.get(cacheKey);
-        if (!geometry) {
-          const source = Environment.getTerrainChunkGeometry({
+    const activeByKey = new Map<string, ViewChunk>();
+    for (const chunk of view) {
+      activeByKey.set(chunk.key, chunk);
+    }
+
+    for (const [key, slot] of chunksRef.current) {
+      if (activeByKey.has(key)) continue;
+      if (slot.mesh.parent === group) group.remove(slot.mesh);
+      chunksRef.current.delete(key);
+      pendingSetRef.current.delete(key);
+    }
+
+    for (const chunk of view) {
+      const existing = chunksRef.current.get(chunk.key);
+      const isCached = Environment.hasTerrainChunkGeometry({
+        chunkX: chunk.chunkX,
+        chunkZ: chunk.chunkZ,
+        terrain,
+        size: chunkSize,
+        segments: chunk.segments,
+      });
+
+      if (!existing) {
+        const mesh = new THREE.Mesh(PLACEHOLDER_GEOMETRY, material);
+        mesh.position.set(chunk.chunkX * chunkSize, 0, chunk.chunkZ * chunkSize);
+        mesh.receiveShadow = true;
+        mesh.castShadow = false;
+        mesh.frustumCulled = true;
+        mesh.matrixAutoUpdate = false;
+        mesh.updateMatrix();
+
+        if (isNewContext || isCached) {
+          mesh.geometry = Environment.getTerrainChunkGeometry({
             chunkX: chunk.chunkX,
             chunkZ: chunk.chunkZ,
             terrain,
             size: chunkSize,
             segments: chunk.segments,
           });
-          geometry = source.clone();
-          geometry.rotateX(-Math.PI / 2);
-          geometry.translate(
-            chunk.chunkX * chunkSize,
-            0,
-            chunk.chunkZ * chunkSize,
-          );
-          worldChunkCache.current.set(cacheKey, geometry);
+          group.add(mesh);
+          chunksRef.current.set(chunk.key, {
+            mesh,
+            chunkX: chunk.chunkX,
+            chunkZ: chunk.chunkZ,
+            currentSegments: chunk.segments,
+            targetSegments: chunk.segments,
+            ring: chunk.ring,
+          });
+        } else {
+          chunksRef.current.set(chunk.key, {
+            mesh,
+            chunkX: chunk.chunkX,
+            chunkZ: chunk.chunkZ,
+            currentSegments: 0,
+            targetSegments: chunk.segments,
+            ring: chunk.ring,
+          });
+          pendingSetRef.current.add(chunk.key);
+          pendingRef.current.push(chunk.key);
         }
-        return geometry;
-      });
-      const merged =
-        geometries.length === 1
-          ? geometries[0].clone()
-          : mergeGeometries(geometries, false);
-      if (!merged) continue;
-      if (geometries.length > 1) {
-        merged.computeBoundingBox();
-        merged.computeBoundingSphere();
+        continue;
       }
-      meshes.push({
-        key: `${segments}:${chunks.map((chunk) => chunk.key).join(",")}`,
-        geometry: merged,
-        material,
-      });
+
+      existing.ring = chunk.ring;
+      existing.targetSegments = chunk.segments;
+      if (existing.mesh.material !== material) {
+        existing.mesh.material = material;
+      }
+
+      if (existing.currentSegments !== chunk.segments) {
+        if (isCached) {
+          existing.mesh.geometry = Environment.getTerrainChunkGeometry({
+            chunkX: chunk.chunkX,
+            chunkZ: chunk.chunkZ,
+            terrain,
+            size: chunkSize,
+            segments: chunk.segments,
+          });
+          existing.currentSegments = chunk.segments;
+          if (existing.mesh.parent !== group) group.add(existing.mesh);
+          pendingSetRef.current.delete(chunk.key);
+        } else if (!pendingSetRef.current.has(chunk.key)) {
+          pendingSetRef.current.add(chunk.key);
+          pendingRef.current.push(chunk.key);
+        }
+      }
     }
 
-    return meshes;
+    if (pendingRef.current.length > 1) {
+      pendingRef.current.sort(
+        (a, b) =>
+          (chunksRef.current.get(a)?.ring ?? Infinity) -
+          (chunksRef.current.get(b)?.ring ?? Infinity),
+      );
+    }
+
+    Environment.pruneTerrainChunkGeometry(
+      terrain,
+      collectActiveGeometryKeys(chunksRef.current, chunkSize),
+      TERRAIN_LRU_MAX_ENTRIES,
+    );
   }, [chunkSize, material, terrain, view]);
+
+  useGameFrame(() => {
+    const pending = pendingRef.current;
+    if (pending.length === 0) return;
+
+    const ctx = contextRef.current;
+    const group = groupRef.current;
+    if (!ctx || !group) return;
+
+    const startMs = performance.now();
+    let built = 0;
+
+    while (pending.length > 0) {
+      const key = pending.shift()!;
+      pendingSetRef.current.delete(key);
+
+      const slot = chunksRef.current.get(key);
+      if (!slot || slot.currentSegments === slot.targetSegments) continue;
+
+      slot.mesh.geometry = Environment.getTerrainChunkGeometry({
+        chunkX: slot.chunkX,
+        chunkZ: slot.chunkZ,
+        terrain: ctx.terrain,
+        size: ctx.chunkSize,
+        segments: slot.targetSegments,
+      });
+      slot.mesh.material = materialRef.current;
+      slot.currentSegments = slot.targetSegments;
+      if (slot.mesh.parent !== group) group.add(slot.mesh);
+      built += 1;
+
+      if (performance.now() - startMs >= TERRAIN_BUILD_BUDGET_MS) {
+        break;
+      }
+    }
+
+    if (pending.length === 0 && built > 0) {
+      Environment.pruneTerrainChunkGeometry(
+        ctx.terrain,
+        collectActiveGeometryKeys(chunksRef.current, ctx.chunkSize),
+        TERRAIN_LRU_MAX_ENTRIES,
+      );
+    }
+  }, "presentation");
 
   useEffect(() => () => trackMap.dispose(), [trackMap]);
   useEffect(() => () => material.dispose(), [material]);
-  useEffect(() => () => {
-    for (const mesh of terrainMeshes) mesh.geometry.dispose();
-  }, [terrainMeshes]);
-  useEffect(
+  useLayoutEffect(
     () => () => {
-      for (const geometry of worldChunkCache.current.values()) {
-        geometry.dispose();
+      const group = groupRef.current;
+      if (group) {
+        for (const slot of chunksRef.current.values()) {
+          if (slot.mesh.parent === group) group.remove(slot.mesh);
+        }
       }
-      worldChunkCache.current.clear();
+      chunksRef.current.clear();
+      pendingRef.current.length = 0;
+      pendingSetRef.current.clear();
+      contextRef.current = null;
       Environment.clearTerrainChunkGeometry(terrain);
     },
     [terrain],
   );
 
-  return (
-    <group>
-      {terrainMeshes.map((mesh) => (
-        <mesh
-          key={mesh.key}
-          geometry={mesh.geometry}
-          material={mesh.material}
-          receiveShadow
-        />
-      ))}
-    </group>
-  );
+  return <group ref={groupRef} />;
 });

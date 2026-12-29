@@ -1,11 +1,14 @@
 // packages/models/src/environment/components/location-site.tsx
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
+  Box3,
   BoxGeometry,
   CylinderGeometry,
   InstancedMesh,
   MeshStandardMaterial,
   Object3D,
+  Sphere,
+  Vector3,
 } from "three";
 import type { LocationSiteVisual } from "../types";
 
@@ -120,12 +123,16 @@ export function LocationSites({
   const bracketRef = useRef<InstancedMesh | null>(null);
 
   useLayoutEffect(() => {
+    const bounds = new Box3();
+    const point = new Vector3();
     let boardIndex = 0;
     for (let i = 0; i < crossroads.length; i += 1) {
       const location = crossroads[i];
       const [offsetX, offsetZ] = location.siteOffset ?? [0, 0];
       const x = location.x + offsetX;
       const z = location.z + offsetZ;
+      bounds.expandByPoint(point.set(x, location.y, z));
+      bounds.expandByPoint(point.set(x, location.y + 3.5, z));
       setInstance(baseRef.current, i, x, location.y + 0.07, z);
       setInstance(postRef.current, i, x, location.y + 1.6, z);
       setInstance(capRef.current, i, x, location.y + 3.23, z);
@@ -158,6 +165,10 @@ export function LocationSites({
         boardIndex += 1;
       }
     }
+    const boundingSphere =
+      crossroads.length > 0
+        ? bounds.expandByScalar(2).getBoundingSphere(new Sphere())
+        : null;
     [baseRef, postRef, capRef, plankRef, bracketRef].forEach((ref) => {
       const mesh = ref.current;
       if (!mesh) return;
@@ -165,6 +176,16 @@ export function LocationSites({
         ref === plankRef || ref === bracketRef ? boardIndex : crossroads.length;
       if (mesh.count > 0) {
         mesh.instanceMatrix.needsUpdate = true;
+        if (boundingSphere) {
+          if (!mesh.boundingSphere) {
+            mesh.boundingSphere = boundingSphere.clone();
+          } else {
+            mesh.boundingSphere.copy(boundingSphere);
+          }
+          mesh.frustumCulled = true;
+        }
+      } else {
+        mesh.frustumCulled = true;
       }
     });
   }, [crossroads]);
@@ -187,7 +208,6 @@ export function LocationSites({
         args={[geometries.baseCollar, materials.baseCollar, siteCount]}
         castShadow
         receiveShadow
-        frustumCulled={false}
       />
       <instancedMesh
         key={`post:${siteCount}`}
@@ -195,21 +215,18 @@ export function LocationSites({
         args={[geometries.post, materials.post, siteCount]}
         castShadow
         receiveShadow
-        frustumCulled={false}
       />
       <instancedMesh
         key={`cap:${siteCount}`}
         ref={capRef}
         args={[geometries.cap, materials.cap, siteCount]}
         castShadow
-        frustumCulled={false}
       />
       <instancedMesh
         key={`bracket:${boardCount}`}
         ref={bracketRef}
         args={[geometries.bracket, materials.bracket, boardCount]}
         castShadow
-        frustumCulled={false}
       />
       <instancedMesh
         key={`plank:${boardCount}`}
@@ -217,7 +234,6 @@ export function LocationSites({
         args={[geometries.plank, materials.plank, boardCount]}
         castShadow
         receiveShadow
-        frustumCulled={false}
       />
     </group>
   );

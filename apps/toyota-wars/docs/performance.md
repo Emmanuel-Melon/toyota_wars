@@ -4,14 +4,17 @@ Use `?perf=1` to unlock the debug overlay. The overlay reports frame time, JS ph
 
 ## Current pass
 
-- Arena rocks use eight shared deformed geometries and instanced meshes instead of one mesh per rock.
+- Arena rocks use eight shared deformed geometries baked into 240 m spatial cell meshes with vertex colors once per arena load so both main and shadow frustums cull out-of-range cells.
 - The directional light follows a shadow-texel-snapped player focus with a 1024x1024 map and an 80-unit radius frustum.
 - AI vehicle rotation, squad rally point, position tracking, and mission position maps reuse scratch values instead of allocating during frame loops.
 - `MissionRunner.update()` still reduces every tick, but throttles snapshot construction to 10 Hz.
 - Tree canopies no longer cast shadows; tree fields get a coarse bounding sphere and frustum culling after scatter.
 - Health bars and mission/fire designation markers share unit geometries and use mesh scale instead of per-instance geometry args.
 - Wheel and impact dust update only active buffer ranges instead of dirtying full 800-slot attributes.
-- Road chunk geometries are rebuilt per snapped view in the manager and disposed on change; crossroads signposts use instanced parts.
+- Road chunks are built once per arena load in 240 m frustum-culled spatial cells; crossroads signposts compute tight bounding spheres for frustum culling.
+- Terrain chunks pre-sample a `(segments + 3) × (segments + 3)` padded height grid (1× `getHeight()` per grid point instead of 5×), append `2.5 m` downward edge skirts with boundary normals to hide LOD T-junction cracks, render as individual frustum-culled meshes without `mergeGeometries`, use a 400-entry active-protected LRU geometry cache, and time-slice LOD builds (`2.5 ms`/frame) sorted by ring distance.
+- `TerrainManager` renders `uTrack` road darkening into a `2048 × 2048` single-channel `THREE.RedFormat` `DataTexture` with blurred shoulder bleed, location pads, mipmaps, and `4×` anisotropy.
+- `TreeField` caches per-cell (`ix:iz`) placements/transforms and `GrassPatchField` uses world-anchored `45 m` cached tiles with tile-local obstacle filtering so snaps only compute newly entered perimeter strips.
 - Render-loop phase callbacks use cached per-phase snapshot arrays; projectile stepping reuses a stable context and hoisted proximity offset.
 - `render.tsx` keeps `shadows="percentage"`; do not switch to boolean or `"soft"`.
 - `MissionRunner.update()` and `evaluateNow()` defer `buildSnapshot()` until urgent state/effect changes or the 10 Hz snapshot interval, `MissionPositionBridge` no longer double-evaluates, and `load()`/`reset()` clear global mission positions.

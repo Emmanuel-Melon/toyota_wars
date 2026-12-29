@@ -6,24 +6,28 @@ import { Environment } from "@toyota/models";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { RoadNetwork } from "@/lib/map/map.network";
+import type { RoadChunkRef, RoadNetwork } from "@/lib/map/map.network";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
 import type { LocationId } from "@/lib/map/map.world";
 
+const ROAD_CELL_SIZE = 240;
+
 interface Props {
-  focus: { readonly x: number; readonly z: number };
-  bound: number;
   network: RoadNetwork;
   terrain: TerrainSampler;
+  bound?: number;
+  focus?: { readonly x: number; readonly z: number };
   visibleRadius?: number;
 }
 
+type RoadCellMesh = {
+  key: string;
+  geometry: THREE.BufferGeometry;
+};
+
 export const RoadNetworkManager = memo(function RoadNetworkManager({
-  focus,
-  bound,
   network,
   terrain,
-  visibleRadius,
 }: Props) {
   const material = useMemo(() => {
     const t = Environment.getProceduralRoadTextures();
@@ -44,94 +48,66 @@ export const RoadNetworkManager = memo(function RoadNetworkManager({
   }, []);
   useEffect(() => () => material.dispose(), [material]);
 
-  const chunkCache = useRef<Map<string, THREE.BufferGeometry>>(new Map());
-  const cachedContext = useRef<{
-    network: RoadNetwork;
-    terrain: TerrainSampler;
-  } | null>(null);
-
-  if (
-    !cachedContext.current ||
-    cachedContext.current.network !== network ||
-    cachedContext.current.terrain !== terrain
-  ) {
-    for (const geometry of chunkCache.current.values()) {
-      geometry.dispose();
-    }
-    chunkCache.current.clear();
-    cachedContext.current = { network, terrain };
-  }
-
-  const view = useMemo(() => {
-    const radius = visibleRadius ?? Math.hypot(bound, bound);
-    return {
-      chunks: network.chunksNear(focus.x, focus.z, radius),
-      sites: network.locationsNear(focus.x, focus.z, radius),
-    };
-  }, [bound, focus.x, focus.z, network, visibleRadius]);
-
-  const chunkSignature = useMemo(
-    () => view.chunks.map((chunk) => chunk.key).join(","),
-    [view.chunks],
+  const sites = useMemo(
+    () => [...network.locations.values()],
+    [network],
   );
-  const chunksBySignature = useRef(view.chunks);
-  chunksBySignature.current = view.chunks;
 
-  useEffect(() => {
-    const activeKeys = new Set(
-      chunksBySignature.current.map((chunk) => chunk.key),
-    );
-    for (const [key, geometry] of chunkCache.current) {
-      if (activeKeys.has(key)) continue;
-      geometry.dispose();
-      chunkCache.current.delete(key);
-    }
-  }, [chunkSignature]);
+  // Build all road cells once per arena load, partitioned into 240 m spatial cells
+  // with tight bounding spheres so out-of-view segments are frustum-culled.
+  const roadCells = useMemo<RoadCellMesh[]>(() => {
+    if (network.chunks.length === 0) return [];
 
-  const roadGeometry = useMemo(() => {
-    const chunks = chunksBySignature.current;
-    if (chunks.length === 0) return null;
-    const geometries = chunks.map((chunk) => {
-      let geometry = chunkCache.current.get(chunk.key);
-      if (!geometry) {
-        geometry = Environment.buildRoadChunkGeometry(chunk, terrain);
-        chunkCache.current.set(chunk.key, geometry);
+    const byCell = new Map<string, RoadChunkRef[]>();
+    for (const chunk of network.chunks) {
+      const cell = Environment.worldToChunk(
+        chunk.cx,
+        chunk.cz,
+        ROAD_CELL_SIZE,
+      );
+      const cellKey = `${cell.x}:${cell.z}`;
+      let list = byCell.get(cellKey);
+      if (!list) {
+        list = [];
+        byCell.set(cellKey, list);
       }
-      return geometry;
-    });
-    const merged =
-      geometries.length === 1
-        ? geometries[0].clone()
-        : mergeGeometries(geometries, false);
-    if (merged && geometries.length > 1) {
+      list.push(chunk);
+    }
+
+    const cells: RoadCellMesh[] = [];
+    for (const [cellKey, chunks] of byCell) {
+      if (chunks.length === 1) {
+        const geometry = Environment.buildRoadChunkGeometry(chunks[0], terrain);
+        cells.push({ key: cellKey, geometry });
+        continue;
+      }
+
+      const geometries = chunks.map((chunk) =>
+        Environment.buildRoadChunkGeometry(chunk, terrain),
+      );
+      const merged = mergeGeometries(geometries, false);
+      for (const geometry of geometries) geometry.dispose();
+      if (!merged) continue;
       merged.computeBoundingBox();
       merged.computeBoundingSphere();
+      cells.push({ key: cellKey, geometry: merged });
     }
-    return merged;
-  }, [chunkSignature, terrain]);
+
+    return cells;
+  }, [network, terrain]);
 
   useEffect(
     () => () => {
-      roadGeometry?.dispose();
+      for (const cell of roadCells) cell.geometry.dispose();
     },
-    [roadGeometry],
-  );
-
-  useEffect(
-    () => () => {
-      for (const geometry of chunkCache.current.values()) {
-        geometry.dispose();
-      }
-      chunkCache.current.clear();
-    },
-    [],
+    [roadCells],
   );
 
   const previousChunkKeys = useRef<Set<string>>(new Set());
   const previousSiteIds = useRef<Set<LocationId>>(new Set());
   useEffect(() => {
-    const nextChunkKeys = new Set(view.chunks.map((chunk) => chunk.key));
-    const nextSiteIds = new Set(view.sites.map((site) => site.id));
+    const nextChunkKeys = new Set(network.chunks.map((chunk) => chunk.key));
+    const nextSiteIds = new Set(sites.map((site) => site.id));
     let chunksAdded = 0;
     let chunksRemoved = 0;
     let sitesAdded = 0;
@@ -157,20 +133,22 @@ export const RoadNetworkManager = memo(function RoadNetworkManager({
     if (sitesAdded > 0) perfMetrics.recordEvent("map.roadSiteAdd", sitesAdded);
     if (sitesRemoved > 0)
       perfMetrics.recordEvent("map.roadSiteRemove", sitesRemoved);
-  }, [view]);
+  }, [network, sites]);
 
   return (
     <group>
-      {roadGeometry ? (
+      {roadCells.map((cell) => (
         <mesh
-          geometry={roadGeometry}
+          key={cell.key}
+          geometry={cell.geometry}
           material={material}
           renderOrder={1}
           receiveShadow
           castShadow={false}
+          frustumCulled
         />
-      ) : null}
-      <Environment.LocationSites locations={view.sites} />
+      ))}
+      <Environment.LocationSites locations={sites} />
     </group>
   );
 });
