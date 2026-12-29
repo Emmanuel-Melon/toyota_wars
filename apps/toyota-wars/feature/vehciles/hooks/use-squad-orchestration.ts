@@ -393,6 +393,19 @@ export function useSquadOrchestration({
 
     if (team === "enemy" && !shared?.holdFormation) {
       tactics.apply(squadOrdersRef.current);
+      // Align squad tactical role with each unit's assigned attack token.
+      for (const [id, order] of squadOrdersRef.current) {
+        const tokenRole = engagementDirector.getRole(id);
+        if (tokenRole === "primary") {
+          order.assignedRole = "assault";
+        } else if (tokenRole === "flank") {
+          order.assignedRole = "flank";
+          order.useOrbitTactic = true;
+        } else if (tokenRole === "suppression") {
+          order.assignedRole = "support";
+          order.useOrbitTactic = false;
+        }
+      }
     }
 
     applyFireDesignation({

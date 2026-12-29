@@ -5,6 +5,8 @@ import type { WeaponId } from "../weapons/weapon.types";
 
 export type Team = "ally" | "enemy";
 
+export type FireRole = "primary" | "flank" | "suppression";
+
 export type HealthMap = Record<string, number>;
 
 /** Per-part health, keyed by `partId(unitId, part)`. */
@@ -49,6 +51,7 @@ export type FireRequest = {
   worldMuzzle?: { position: THREE.Vector3; direction: THREE.Vector3 };
   source: "player" | "ai";
   barrel?: number;
+  fireRole?: FireRole;
 };
 
 export type ProjectileSystemHandle = {

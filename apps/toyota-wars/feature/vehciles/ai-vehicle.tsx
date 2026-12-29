@@ -59,13 +59,17 @@ import {
 } from "@/lib/squad/squad.types";
 import {
   computeAiShotSpread,
+  computeSuppressionAimOffset,
   createAiFireCadenceState,
   FIRETEAM_TACTIC,
   getAiBurstProfile,
   recordAiBurstShot,
   stepAiFireCadence,
   velocityTrackingTauForRole,
+  type PlayerEngagementCandidate,
+  type SuppressionAimOffset,
 } from "@toyota/ai";
+import { useFx } from "@/store/fx/fx-selectors";
 import type { VehiclePartHealth } from "./components/vehicle";
 import type { VehicleSpawn } from "@/lib/map/map.types";
 import { VehicleVisuals } from "./components/vehicle-visuals";
@@ -100,6 +104,7 @@ type AIVehicleProps = {
     weapon: WeaponId,
     worldMuzzle?: FireRequest["worldMuzzle"],
     barrel?: number,
+    fireRole?: FireRequest["fireRole"],
   ) => void;
   children?: React.ReactNode;
 };
@@ -295,7 +300,26 @@ export function AIVehicle({
   const aimPoint = useRef(new THREE.Vector3());
   const cameraForward = useRef(new THREE.Vector3());
   const toShooter = useRef(new THREE.Vector3());
+  const telegraphDirection = useRef(new THREE.Vector3());
+  const suppressionTarget = useRef(new THREE.Vector3());
+  const suppressionZeroVelocity = useRef(new THREE.Vector3());
+  const suppressionOffsetScratch = useRef<SuppressionAimOffset>({
+    offsetX: 0,
+    offsetY: 0,
+    offsetZ: 0,
+  });
+  const tokenCandidateScratch = useRef<PlayerEngagementCandidate>({
+    id: unitId,
+    distance: 0,
+    aggro: 0,
+    health: 1,
+    hasLineOfSight: false,
+    isReloading: false,
+    weaponDisabled: false,
+    angleFromPlayer: 0,
+  });
   const fireCadenceRef = useRef(createAiFireCadenceState(unitId));
+  const fx = useFx();
   const lastTargetHeadingRef = useRef<number | null>(null);
   const targetTurnRateRef = useRef(0);
   const motion = useRef<VehicleMotion>({ speed: 0, steer: 0 });
@@ -375,10 +399,17 @@ export function AIVehicle({
   }, [controlled, playerBody, runtime.body]);
 
   useEffect(() => {
+    if (destroyed || dying || controlled) {
+      engagementDirector.returnToken(unitId, "dead", performance.now());
+    }
+  }, [controlled, destroyed, dying, engagementDirector, unitId]);
+
+  useEffect(() => {
     return () => {
       ProceduralAudio.stopVehicleLoop(unitId);
+      engagementDirector.returnToken(unitId, "dead", performance.now());
     };
-  }, [unitId]);
+  }, [engagementDirector, unitId]);
   const initialY = arena.terrain.getVehicleHeight(
     initialPosition[0],
     initialPosition[1],
@@ -831,11 +862,57 @@ export function AIVehicle({
     lineOfSightClearRef.current = !targetBlocked;
 
     const currentTargetId = trackedTargetIdRef.current;
+    const nowMs = performance.now();
+    const {
+      controlledUnitId,
+      health: combatHealth,
+      getPlayerAggro,
+    } = combatApi.getState();
+    const targetingPlayer =
+      team === "enemy" && currentTargetId === controlledUnitId;
+    const hasLosToTarget = canObserveTargetRef.current && !targetBlocked;
+    const isReloading = fireCadenceRef.current.phase === "pausing";
+
+    let engagementRole = null as ReturnType<
+      typeof engagementDirector.getRole
+    >;
+    if (targetingPlayer) {
+      engagementDirector.reportUnitStatus(
+        unitId,
+        {
+          reloading: isReloading,
+          weaponDisabled: runtime.damageEffects.weaponDisabled,
+          hasLineOfSight: hasLosToTarget,
+        },
+        nowMs,
+      );
+
+      const candidate = tokenCandidateScratch.current;
+      const dx = runtime.body.position.x - playerBody.position.x;
+      const dz = runtime.body.position.z - playerBody.position.z;
+      candidate.id = unitId;
+      candidate.distance = Math.hypot(dx, dz);
+      candidate.aggro = getPlayerAggro(unitId);
+      candidate.health = Math.min(
+        1,
+        Math.max(0, (health ?? maxHealth) / Math.max(1, maxHealth)),
+      );
+      candidate.hasLineOfSight = hasLosToTarget;
+      candidate.isReloading = isReloading;
+      candidate.weaponDisabled = runtime.damageEffects.weaponDisabled;
+      candidate.angleFromPlayer = Math.atan2(dx, dz);
+
+      const tokenGrant = engagementDirector.requestToken(candidate, nowMs);
+      engagementRole = tokenGrant?.type ?? null;
+    }
+
+    const hasAttackToken = !targetingPlayer || engagementRole !== null;
     const hasShotWindow =
       !paused &&
+      !dying &&
+      hasAttackToken &&
       weaponOrder.type === "fireAt" &&
-      canObserveTargetRef.current &&
-      !targetBlocked &&
+      hasLosToTarget &&
       !runtime.damageEffects.weaponDisabled &&
       ammo.current >= weapon.ammoCost &&
       !outOfRange &&
@@ -866,7 +943,33 @@ export function AIVehicle({
       hasShotWindow,
       currentTargetId,
       evasiveBreak,
+      engagementRole,
     );
+
+    // Emit short audio/visual telegraph when the Primary token holder begins windup.
+    if (
+      targetingPlayer &&
+      engagementRole === "primary" &&
+      fireCadenceRef.current.telegraphJustStarted
+    ) {
+      const aimPointWorld =
+        ballisticTarget ??
+        (weaponOrder.type === "fireAt" ? weaponOrder.point : null);
+      if (aimPointWorld) {
+        telegraphDirection.current
+          .subVectors(aimPointWorld, muzzleWorld.current)
+          .normalize();
+      } else {
+        telegraphDirection.current.copy(muzzleDirection.current);
+      }
+      fx.emit("telegraph", {
+        unitId,
+        origin: muzzleWorld.current.clone(),
+        direction: telegraphDirection.current.clone(),
+        duration: burstProfile.telegraphSec,
+      });
+    }
+
     runtime.bloom.current.update(
       delta,
       weaponOrder.type === "fireAt" && cadenceAllowsFire,
@@ -892,13 +995,6 @@ export function AIVehicle({
     const barrel = nextBarrelRef.current % muzzleCount;
     nextBarrelRef.current = (barrel + 1) % muzzleCount;
     kickRecoil(recoilRef, weapon.recoil, barrel);
-
-    const { controlledUnitId, health: combatHealth } = combatApi.getState();
-    const targetingPlayer =
-      team === "enemy" && currentTargetId === controlledUnitId;
-    const engagementRole = targetingPlayer
-      ? engagementDirector.getRole(unitId)
-      : null;
 
     const shotDistance = Math.max(
       1,
@@ -936,18 +1032,55 @@ export function AIVehicle({
       retreatSpreadMultiplier: TANK_CONFIG.combat.retreatSpreadMultiplier,
     });
 
-    const solution = ballisticTarget
-      ? solveWeaponAim(
+    const isSuppressionShot =
+      targetingPlayer && engagementRole === "suppression";
+    let solution = null as ReturnType<typeof solveWeaponAim>;
+    if (ballisticTarget) {
+      if (isSuppressionShot) {
+        const offset = computeSuppressionAimOffset(
+          {
+            shooterX: muzzleWorld.current.x,
+            shooterZ: muzzleWorld.current.z,
+            targetX: ballisticTarget.x,
+            targetZ: ballisticTarget.z,
+            targetVelX: targetVelocity.current.x,
+            targetVelZ: targetVelocity.current.z,
+            distance: shotDistance,
+            burstShotIndex: fireCadenceRef.current.burstShotsFired,
+            sideSign: encounterAimRef.current.side,
+          },
+          suppressionOffsetScratch.current,
+        );
+        suppressionTarget.current.set(
+          ballisticTarget.x + offset.offsetX,
+          ballisticTarget.y + offset.offsetY,
+          ballisticTarget.z + offset.offsetZ,
+        );
+        solution = solveWeaponAim(
+          weapon.id,
+          muzzleWorld.current,
+          suppressionTarget.current,
+          suppressionZeroVelocity.current,
+        );
+      } else {
+        solution = solveWeaponAim(
           weapon.id,
           muzzleWorld.current,
           ballisticTarget,
           trackedVelocity.current,
-        )
-      : null;
+        );
+      }
+    }
+
     const baseDirection = solution?.launchDir ?? muzzleDirection.current;
     const encounter = encounterAimRef.current;
+    // Primary bursts are already telegraphed; non-primary openers still apply opening warning misses.
     const applyMiss =
-      team === "enemy" && encounter.active && encounter.remainingMissShots > 0;
+      team === "enemy" &&
+      engagementRole !== "primary" &&
+      !isSuppressionShot &&
+      encounter.active &&
+      encounter.remainingMissShots > 0;
     const shotDirection = applyMiss
       ? applyEncounterMiss(
           encounter,
@@ -968,16 +1101,26 @@ export function AIVehicle({
       weapon.id,
       { position: muzzleWorld.current, direction: shotDirection },
       barrel,
+      targetingPlayer ? (engagementRole ?? undefined) : undefined,
     );
     const pauseScale =
-      targetingPlayer && engagementRole === "suppressor"
-        ? 1.35
-        : targetingPlayer && engagementRole === "secondary"
+      targetingPlayer && engagementRole === "suppression"
+        ? 1.25
+        : targetingPlayer && engagementRole === "flank"
           ? 1.15
           : targetingPlayer && engagementRole === null
             ? 1.5
             : 1.0;
-    recordAiBurstShot(fireCadenceRef.current, burstProfile, pauseScale);
+    const burstEnded = recordAiBurstShot(
+      fireCadenceRef.current,
+      burstProfile,
+      pauseScale,
+    );
+    if (burstEnded && targetingPlayer && engagementRole === "primary") {
+      // Immediately hand back the Primary Attack Token on reload/burst completion.
+      engagementDirector.reportUnitStatus(unitId, { reloading: true }, nowMs);
+      engagementDirector.returnToken(unitId, "reloading", nowMs);
+    }
     if (applyMiss) {
       encounter.remainingMissShots -= 1;
       encounter.shotsFired += 1;

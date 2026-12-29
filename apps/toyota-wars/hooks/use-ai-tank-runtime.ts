@@ -65,6 +65,7 @@ type UseAITankRuntimeParams = {
     weapon: WeaponId,
     worldMuzzle?: FireRequest["worldMuzzle"],
     barrel?: number,
+    fireRole?: FireRequest["fireRole"],
   ) => void;
 };
 

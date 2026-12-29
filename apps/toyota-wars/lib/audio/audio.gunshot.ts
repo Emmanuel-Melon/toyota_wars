@@ -17,18 +17,23 @@ export class ProceduralGunshot {
     return getAudioContext();
   }
 
-  public static play(weapon: WeaponId, position?: AudioPosition): void {
+  public static play(
+    weapon: WeaponId,
+    position?: AudioPosition,
+    volumeScale = 1,
+  ): void {
     const audio = WEAPONS[weapon].audio;
     if (audio.kind === "sample") {
       void this.playSample(
         audio.src,
-        audio.volume,
+        (audio.volume ?? 1) * volumeScale,
         audio.fallback,
         position,
+        volumeScale,
       );
       return;
     }
-    this.playProcedural(audio.kind, position);
+    this.playProcedural(audio.kind, position, volumeScale);
   }
 
   public static preloadAll(): void {
@@ -45,16 +50,17 @@ export class ProceduralGunshot {
   private static playProcedural(
     kind: ProceduralWeaponAudioKind,
     position?: AudioPosition,
+    volumeScale = 1,
   ): void {
     switch (kind) {
       case "heavyMg":
-        this.playHeavyMg(position);
+        this.playHeavyMg(position, volumeScale);
         break;
       case "autocannon":
-        this.playAutocannon(position);
+        this.playAutocannon(position, volumeScale);
         break;
       case "rocket":
-        this.playRocket(position);
+        this.playRocket(position, volumeScale);
         break;
     }
   }
@@ -87,6 +93,7 @@ export class ProceduralGunshot {
     volume = 1,
     fallback?: ProceduralWeaponAudioKind,
     position?: AudioPosition,
+    volumeScale = 1,
   ): Promise<void> {
     try {
       const ctx = this.getContext();
@@ -94,7 +101,7 @@ export class ProceduralGunshot {
 
       const buffer = await this.loadSample(ctx, src);
       if (!buffer) {
-        if (fallback) this.playProcedural(fallback, position);
+        if (fallback) this.playProcedural(fallback, position, volumeScale);
         return;
       }
 
@@ -107,7 +114,7 @@ export class ProceduralGunshot {
       source.start();
     } catch (error) {
       console.warn("Weapon audio playback failed:", error);
-      if (fallback) this.playProcedural(fallback, position);
+      if (fallback) this.playProcedural(fallback, position, volumeScale);
     }
   }
 
@@ -121,7 +128,7 @@ export class ProceduralGunshot {
     return buffer;
   }
 
-  private static playHeavyMg(position?: AudioPosition): void {
+  private static playHeavyMg(position?: AudioPosition, volumeScale = 1): void {
     try {
       const ctx = this.getContext();
       if (!ctx) return;
@@ -138,7 +145,7 @@ export class ProceduralGunshot {
       filter.frequency.exponentialRampToValueAtTime(150, now + 0.12);
 
       const gainNode = ctx.createGain();
-      gainNode.gain.setValueAtTime(1, now);
+      gainNode.gain.setValueAtTime(volumeScale, now);
       gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
       noiseSource.connect(filter);
@@ -152,7 +159,10 @@ export class ProceduralGunshot {
     }
   }
 
-  private static playAutocannon(position?: AudioPosition): void {
+  private static playAutocannon(
+    position?: AudioPosition,
+    volumeScale = 1,
+  ): void {
     try {
       const ctx = this.getContext();
       if (!ctx) return;
@@ -170,7 +180,7 @@ export class ProceduralGunshot {
       filter.Q.setValueAtTime(0.8, now);
 
       const gainNode = ctx.createGain();
-      gainNode.gain.setValueAtTime(1.2, now);
+      gainNode.gain.setValueAtTime(1.2 * volumeScale, now);
       gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
       noiseSource.connect(filter);
@@ -184,7 +194,7 @@ export class ProceduralGunshot {
     }
   }
 
-  private static playRocket(position?: AudioPosition): void {
+  private static playRocket(position?: AudioPosition, volumeScale = 1): void {
     try {
       const ctx = this.getContext();
       if (!ctx) return;
@@ -201,7 +211,7 @@ export class ProceduralGunshot {
       filter.frequency.exponentialRampToValueAtTime(80, now + duration);
 
       const gainNode = ctx.createGain();
-      gainNode.gain.setValueAtTime(1.4, now);
+      gainNode.gain.setValueAtTime(1.4 * volumeScale, now);
       gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
       const thump = ctx.createOscillator();
@@ -210,7 +220,7 @@ export class ProceduralGunshot {
       thump.frequency.exponentialRampToValueAtTime(38, now + 0.35);
 
       const thumpGain = ctx.createGain();
-      thumpGain.gain.setValueAtTime(0.9, now);
+      thumpGain.gain.setValueAtTime(0.9 * volumeScale, now);
       thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
 
       noiseSource.connect(filter);

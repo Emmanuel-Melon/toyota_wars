@@ -23,6 +23,8 @@ import type { EffectProps } from "../effects.types";
 const POOL_SIZE = 48;
 const ALLY_TRACER = "#ffd27a";
 const ENEMY_TRACER = "#ff6b4a";
+const SUPPRESSION_TRACER = "#ff451a";
+const PRIMARY_TRACER = "#ff9c38";
 const STEP = new THREE.Vector3();
 
 type TracerAssignment = {
@@ -67,34 +69,51 @@ export function TracerFx({ projectiles, paused }: EffectProps) {
     const tracer = getWeaponFx(event.weapon).tracer;
     if (!tracer) return;
 
+    const isSuppression = event.fireRole === "suppression";
+    const isPrimary = event.fireRole === "primary";
     const key = `${event.weapon}:${event.barrel}`;
     const count = (shotCounts.current.get(key) ?? 0) + 1;
     shotCounts.current.set(key, count);
-    if (count % tracer.every !== 0) return;
+    const every = isSuppression || isPrimary ? 1 : tracer.every;
+    if (count % every !== 0) return;
 
     const system = systems[cursor.current++ % systems.length];
     const speedFactor = 0.005;
     const speed = 4;
+    const widthScale = isSuppression ? 1.8 : isPrimary ? 1.25 : 1;
+    const lengthScale = isSuppression ? 1.6 : isPrimary ? 1.2 : 1;
+    const burnTime = tracer.burnTime * (isSuppression ? 1.35 : 1);
+    const width = tracer.width * widthScale;
+    const length = tracer.length * lengthScale;
+    const igniteDist = isSuppression
+      ? Math.min(tracer.igniteDist, 2)
+      : isPrimary
+        ? Math.min(tracer.igniteDist, 3)
+        : tracer.igniteDist;
+
     system.stop();
-    system.duration = Math.max(0.12, tracer.burnTime);
+    system.duration = Math.max(0.12, burnTime);
     const sizeGen = system.startSize as IntervalValue;
-    sizeGen.a = tracer.width;
-    sizeGen.b = tracer.width;
+    sizeGen.a = width;
+    sizeGen.b = width;
     system.rendererEmitterSettings.speedFactor = speedFactor;
     system.rendererEmitterSettings.lengthFactor =
-      (tracer.length / Math.max(tracer.width, 0.02)) * speed * speedFactor;
-    setStartColor(
-      system,
-      tracer.color ?? (event.team === "ally" ? ALLY_TRACER : ENEMY_TRACER),
-    );
+      (length / Math.max(width, 0.02)) * speed * speedFactor;
+    const color = isSuppression
+      ? SUPPRESSION_TRACER
+      : isPrimary
+        ? PRIMARY_TRACER
+        : (tracer.color ??
+          (event.team === "ally" ? ALLY_TRACER : ENEMY_TRACER));
+    setStartColor(system, color);
     placeSystem(system, event.origin, event.direction);
     assignments.current.set(system, {
       slot: event.slot,
       previous: event.origin.clone(),
       travel: 0,
       age: 0,
-      igniteDist: tracer.igniteDist,
-      burnTime: tracer.burnTime,
+      igniteDist,
+      burnTime,
       started: false,
     });
   });

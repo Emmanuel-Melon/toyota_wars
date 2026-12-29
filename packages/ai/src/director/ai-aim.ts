@@ -1,80 +1,32 @@
 // packages/ai/src/director/ai-aim.ts
-import type { PlayerEngagementRole } from "./player-engagement";
+import {
+  AI_BURST_PROFILES,
+  DEFAULT_AI_BURST_PROFILE,
+  DEFAULT_AI_SPREAD_CONFIG,
+} from "./director.config";
+import type {
+  AiBurstProfile,
+  AiFireCadenceState,
+  AiSpreadConfig,
+  AiSpreadInput,
+  PlayerEngagementRole,
+  SuppressionAimInput,
+  SuppressionAimOffset,
+} from "./director.types";
 
-export type AiSpreadConfig = {
-  /** Base AI angular spread (radians) at close range for a primary shooter. */
-  baseSpreadRad: number;
-  /** Distance (m) where distance dispersion begins scaling upward. */
-  closeRange: number;
-  /** Distance (m) where distance dispersion reaches its long-range multiplier. */
-  longRange: number;
-  /** Maximum distance multiplier at/beyond longRange. */
-  maxDistanceMultiplier: number;
-  /** Spread added per m/s of the firing vehicle's own speed. */
-  attackerSpeedPenalty: number;
-  /** Spread added per m/s of the target's lateral (evasive) speed. */
-  targetLateralSpeedPenalty: number;
-  /** Initial multiplier when an enemy first acquires a target (walks down to 1). */
-  walkInStartMultiplier: number;
-  /** Seconds of continuous exposure before walk-in reaches 1.0x. */
-  walkInDurationSec: number;
-  /** Extra spread multiplier when the shooter is outside the player's camera view. */
-  offScreenMultiplier: number;
-  /** Health fraction below which the player receives mild mercy dispersion. */
-  lowHealthThreshold: number;
-  /** Spread multiplier when player health is below lowHealthThreshold. */
-  lowHealthMultiplier: number;
-  /** Maximum total spread clamp (radians). */
-  maxSpreadRad: number;
-  roleMultipliers: Record<PlayerEngagementRole, number>;
-  /** Multiplier for AI-vs-AI shots (neither targeting the player). */
-  aiVsAiMultiplier: number;
-};
-
-export const DEFAULT_AI_SPREAD_CONFIG: AiSpreadConfig = {
-  baseSpreadRad: 0.013,
-  closeRange: 55,
-  longRange: 340,
-  maxDistanceMultiplier: 4.2,
-  attackerSpeedPenalty: 0.0022,
-  targetLateralSpeedPenalty: 0.0028,
-  walkInStartMultiplier: 2.6,
-  walkInDurationSec: 2.8,
-  offScreenMultiplier: 1.75,
-  lowHealthThreshold: 0.25,
-  lowHealthMultiplier: 1.35,
-  maxSpreadRad: 0.22,
-  roleMultipliers: {
-    primary: 1.0,
-    secondary: 1.55,
-    suppressor: 2.35,
-  },
-  aiVsAiMultiplier: 1.15,
-};
-
-export type AiSpreadInput = {
-  distance: number;
-  weaponBaseSpread: number;
-  bloomSpread: number;
-  attackerSpeed: number;
-  targetLateralSpeed: number;
-  targetingPlayer: boolean;
-  role: PlayerEngagementRole | null;
-  exposureSeconds: number;
-  isOffScreen: boolean;
-  targetHealthFraction: number;
-  retreating: boolean;
-  retreatSpreadMultiplier: number;
-};
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
 }
 
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
 /**
- * Computes realistic AI angular spread (radians) that widens with distance,
- * target lateral evasion, attacker movement, engagement role, walk-in time,
- * off-screen position, and low-HP grace.
+ * Computes realistic AI angular spread (radians) differentiated by attack token
+ * role, distance, lateral evasion, attacker movement, walk-in time, off-screen
+ * position, and low-HP grace.
  */
 export function computeAiShotSpread(
   input: AiSpreadInput,
@@ -87,7 +39,7 @@ export function computeAiShotSpread(
     1 + (config.maxDistanceMultiplier - 1) * Math.pow(distT, 1.35);
 
   const roleMultiplier = input.targetingPlayer
-    ? config.roleMultipliers[input.role ?? "suppressor"]
+    ? config.roleMultipliers[input.role ?? "suppression"]
     : config.aiVsAiMultiplier;
 
   const walkInT = clamp01(
@@ -128,6 +80,56 @@ export function computeAiShotSpread(
 }
 
 /**
+ * Computes a deliberate world-space aim offset for Suppression token holders:
+ * - When the player is moving, leads ahead of their travel path and sweeps
+ *   tracers across their lane to force evasive driving.
+ * - When stationary/slow, aims deliberately wide to either side so rounds
+ *   whizz past and kick up dust without unfair unavoidable chip damage.
+ */
+export function computeSuppressionAimOffset(
+  input: SuppressionAimInput,
+  out: SuppressionAimOffset = { offsetX: 0, offsetY: 0, offsetZ: 0 },
+): SuppressionAimOffset {
+  const speed = Math.hypot(input.targetVelX, input.targetVelZ);
+  const sign = input.sideSign < 0 ? -1 : 1;
+  const shot = input.burstShotIndex;
+
+  if (speed > 2.5) {
+    // Lead ahead of the player's current travel path + sweep across their lane.
+    const velDirX = input.targetVelX / speed;
+    const velDirZ = input.targetVelZ / speed;
+    const perpX = -velDirZ;
+    const perpZ = velDirX;
+    const leadMeters = clamp(speed * 1.15, 6.5, 16);
+    const laneSweep = Math.sin(shot * 1.15 + sign * 0.8) * 2.8;
+
+    out.offsetX = velDirX * leadMeters + perpX * laneSweep;
+    out.offsetZ = velDirZ * leadMeters + perpZ * laneSweep;
+    out.offsetY = shot % 3 === 0 ? 0.35 : -0.15;
+    return out;
+  }
+
+  // Stationary / slow player: deliberately aim slightly wide left/right.
+  const dx = input.targetX - input.shooterX;
+  const dz = input.targetZ - input.shooterZ;
+  const len = Math.hypot(dx, dz) || 1;
+  const dirX = dx / len;
+  const dirZ = dz / len;
+  const lateralX = -dirZ;
+  const lateralZ = dirX;
+
+  const baseWide = clamp(input.distance * 0.042, 4.0, 8.5);
+  const side = sign * (shot % 6 < 3 ? 1 : -1);
+  const lateral = side * baseWide * (1 + 0.22 * Math.sin(shot * 1.3));
+  const depth = Math.cos(shot * 0.9) * 2.2;
+
+  out.offsetX = lateralX * lateral + dirX * depth;
+  out.offsetZ = lateralZ * lateral + dirZ * depth;
+  out.offsetY = 0.2;
+  return out;
+}
+
+/**
  * Exponential smoothing time constant (seconds) for an AI gunner's estimate
  * of target velocity. Higher values make sudden player turns/braking break
  * enemy lead prediction more effectively.
@@ -139,73 +141,18 @@ export function velocityTrackingTauForRole(
   if (!targetingPlayer) return 0.5;
   switch (role) {
     case "primary":
-      return 0.55;
-    case "secondary":
-      return 0.85;
-    case "suppressor":
+      return 0.45;
+    case "flank":
+      return 0.8;
+    case "suppression":
     case null:
       return 1.15;
   }
 }
 
-export type AiBurstProfile = {
-  reactionMinSec: number;
-  reactionMaxSec: number;
-  burstMinShots: number;
-  burstMaxShots: number;
-  pauseMinSec: number;
-  pauseMaxSec: number;
-  /** Seconds without LOS before acquisition delay & exposure lock reset. */
-  losResetSec: number;
-};
-
-export const AI_BURST_PROFILES: Record<string, AiBurstProfile> = {
-  dshk: {
-    reactionMinSec: 0.65,
-    reactionMaxSec: 1.05,
-    burstMinShots: 5,
-    burstMaxShots: 8,
-    pauseMinSec: 1.5,
-    pauseMaxSec: 2.4,
-    losResetSec: 1.6,
-  },
-  zu23: {
-    reactionMinSec: 0.8,
-    reactionMaxSec: 1.25,
-    burstMinShots: 4,
-    burstMaxShots: 6,
-    pauseMinSec: 2.0,
-    pauseMaxSec: 3.1,
-    losResetSec: 1.6,
-  },
-  type63: {
-    reactionMinSec: 1.1,
-    reactionMaxSec: 1.6,
-    burstMinShots: 1,
-    burstMaxShots: 2,
-    pauseMinSec: 3.5,
-    pauseMaxSec: 5.0,
-    losResetSec: 2.0,
-  },
-};
-
-export const DEFAULT_AI_BURST_PROFILE: AiBurstProfile = AI_BURST_PROFILES.dshk;
-
 export function getAiBurstProfile(weaponId: string): AiBurstProfile {
   return AI_BURST_PROFILES[weaponId] ?? DEFAULT_AI_BURST_PROFILE;
 }
-
-export type AiFireCadencePhase = "idle" | "acquiring" | "bursting" | "pausing";
-
-export type AiFireCadenceState = {
-  phase: AiFireCadencePhase;
-  timer: number;
-  shotsRemaining: number;
-  exposureSeconds: number;
-  lostSightSeconds: number;
-  targetId: string | null;
-  seed: number;
-};
 
 function nextUnitRandom(state: AiFireCadenceState): number {
   state.seed = (state.seed * 1664525 + 1013904223) >>> 0;
@@ -238,16 +185,37 @@ export function createAiFireCadenceState(unitId: string): AiFireCadenceState {
     phase: "idle",
     timer: 0,
     shotsRemaining: 0,
+    burstShotsFired: 0,
     exposureSeconds: 0,
     lostSightSeconds: 0,
     targetId: null,
     seed: hashSeed(unitId),
+    telegraphJustStarted: false,
+    burstJustEnded: false,
   };
 }
 
+function startBurst(
+  state: AiFireCadenceState,
+  profile: AiBurstProfile,
+  role: PlayerEngagementRole | null,
+): void {
+  state.phase = "bursting";
+  state.burstShotsFired = 0;
+  const baseShots = Math.max(
+    1,
+    rangeInt(state, profile.burstMinShots, profile.burstMaxShots),
+  );
+  // Suppression gunners fire longer, louder bursts to pin and pressure the player.
+  state.shotsRemaining =
+    role === "suppression"
+      ? Math.max(baseShots + 2, Math.round(baseShots * 1.5))
+      : baseShots;
+}
+
 /**
- * Advances target acquisition, burst/pause rhythm, and exposure walk-in.
- * Returns true when the AI is currently allowed to pull the trigger.
+ * Advances target acquisition, Primary telegraph windup, burst/pause rhythm,
+ * and exposure walk-in. Returns true when the AI is allowed to fire.
  */
 export function stepAiFireCadence(
   state: AiFireCadenceState,
@@ -256,26 +224,44 @@ export function stepAiFireCadence(
   hasTargetAndLos: boolean,
   targetId: string | null,
   evasiveBreak = false,
+  role: PlayerEngagementRole | null = null,
 ): boolean {
   const dt = Math.max(0, delta);
+  state.telegraphJustStarted = false;
+  state.burstJustEnded = false;
 
   if (targetId !== state.targetId) {
     state.targetId = targetId;
     state.phase = "idle";
     state.timer = 0;
     state.shotsRemaining = 0;
+    state.burstShotsFired = 0;
     state.exposureSeconds = 0;
     state.lostSightSeconds = 0;
   }
 
   if (!hasTargetAndLos) {
     state.lostSightSeconds += dt;
-    // Breaking cover decays walk-in lock quickly and resets acquisition after grace.
-    state.exposureSeconds = Math.max(0, state.exposureSeconds - dt * 1.6);
-    if (state.lostSightSeconds >= profile.losResetSec) {
+    // Breaking cover cancels any pending Primary telegraph immediately and decays walk-in.
+    if (state.phase === "telegraphing") {
       state.phase = "idle";
       state.timer = 0;
+    } else if (state.phase === "pausing") {
+      // Finish reload / burst-cooldown timer even while holding no attack token or behind cover.
+      state.timer -= dt;
+      if (state.timer <= 0) {
+        state.phase = "idle";
+        state.timer = 0;
+      }
+    }
+    state.exposureSeconds = Math.max(0, state.exposureSeconds - dt * 1.6);
+    if (state.lostSightSeconds >= profile.losResetSec) {
+      if (state.phase !== "pausing") {
+        state.phase = "idle";
+        state.timer = 0;
+      }
       state.shotsRemaining = 0;
+      state.burstShotsFired = 0;
       state.exposureSeconds = 0;
     }
     return false;
@@ -303,11 +289,28 @@ export function stepAiFireCadence(
   if (state.phase === "acquiring" || state.phase === "pausing") {
     state.timer -= dt;
     if (state.timer <= 0) {
-      state.phase = "bursting";
-      state.shotsRemaining = Math.max(
-        1,
-        rangeInt(state, profile.burstMinShots, profile.burstMaxShots),
-      );
+      if (role === "primary" && profile.telegraphSec > 0) {
+        state.phase = "telegraphing";
+        state.timer = profile.telegraphSec;
+        state.telegraphJustStarted = true;
+        return false;
+      }
+      startBurst(state, profile, role);
+      return true;
+    }
+    return false;
+  }
+
+  if (state.phase === "telegraphing") {
+    // If the unit lost its Primary token during windup, cancel the telegraph cleanly.
+    if (role !== "primary") {
+      state.phase = "acquiring";
+      state.timer = profile.reactionMinSec * 0.5;
+      return false;
+    }
+    state.timer -= dt;
+    if (state.timer <= 0) {
+      startBurst(state, profile, role);
       return true;
     }
     return false;
@@ -317,20 +320,24 @@ export function stepAiFireCadence(
 }
 
 /**
- * Call once per fired shot; transitions into a cooling/re-aim pause when the
- * current burst completes.
+ * Call once per fired shot; transitions into a cooling/reload pause when the
+ * current burst completes and flags `burstJustEnded`.
  */
 export function recordAiBurstShot(
   state: AiFireCadenceState,
   profile: AiBurstProfile,
   extraPauseScale = 1,
-): void {
-  if (state.phase !== "bursting") return;
+): boolean {
+  if (state.phase !== "bursting") return false;
   state.shotsRemaining -= 1;
+  state.burstShotsFired += 1;
   if (state.shotsRemaining <= 0) {
     state.phase = "pausing";
+    state.burstJustEnded = true;
     state.timer =
       rangeValue(state, profile.pauseMinSec, profile.pauseMaxSec) *
       Math.max(0.5, extraPauseScale);
+    return true;
   }
+  return false;
 }

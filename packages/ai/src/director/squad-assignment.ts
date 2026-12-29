@@ -1,10 +1,10 @@
 // packages/ai/src/director/squad-assignment.ts
 import type {
+  Assignment,
   DirectiveTargetView,
   MissionNeed,
   MissionStateView,
   ObjectiveStateView,
-  SquadDirectiveView,
   SquadStateView,
 } from "./mission-directive.types";
 import {
@@ -14,11 +14,6 @@ import {
   type Vec2Like,
 } from "./director.utils";
 import { preferredSquadId } from "./need-resolver";
-
-export type Assignment = {
-  directive: SquadDirectiveView;
-  rank: number;
-};
 
 export function objectiveRank(objective: ObjectiveStateView): number {
   if (objective.kind !== "goal") return 2;

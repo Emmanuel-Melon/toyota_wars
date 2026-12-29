@@ -1,20 +1,4 @@
-export type PlayerFocusConfig = {
-  fraction: number;
-  minTargets: number;
-  maxTargets: number;
-  minAllyAvailability: number;
-  maxAllyAvailability: number;
-  minEnemyPressure: number;
-  maxEnemyPressure: number;
-};
-
-export type PlayerFocusInput = {
-  enemyVehicles: number;
-  allyVehicles: number;
-  allyStrength: number;
-  enemyStrength: number;
-  config: PlayerFocusConfig;
-};
+import { PlayerFocusInput } from "./director.types";
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));

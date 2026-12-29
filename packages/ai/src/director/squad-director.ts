@@ -1,5 +1,6 @@
 // packages/ai/src/director/squad-director.ts
 import type {
+  Assignment,
   DirectiveFlagsView,
   MissionStateView,
   SquadDirectiveView,
@@ -20,7 +21,6 @@ import {
   objectiveRank,
   orderedObjectives,
   selectSquads,
-  type Assignment,
 } from "./squad-assignment";
 
 export function deriveSquadDirectives(

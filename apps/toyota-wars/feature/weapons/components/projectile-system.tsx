@@ -125,6 +125,7 @@ export function ProjectileSystem({
         weapon: request.weapon,
         team: request.team,
         source: request.source,
+        fireRole: request.fireRole,
         origin: projectile.position.clone(),
         direction: projectile.velocity.clone().normalize(),
       });

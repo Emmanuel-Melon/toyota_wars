@@ -7,6 +7,7 @@ import { TracerFx } from "./components/tracer.fx";
 import { CasingFx } from "./components/casing.fx";
 import { VehicleExplosionFx } from "./components/vehicle-explosion.fx";
 import { VehicleDestroyedFxBridge } from "./components/vehicle-destroyed-bridge";
+import { TelegraphFx } from "./components/telegraph.fx";
 
 export const EFFECTS: readonly EffectEntry[] = [
   { id: "muzzle-flash", Component: MuzzleFlashFx },
@@ -16,4 +17,5 @@ export const EFFECTS: readonly EffectEntry[] = [
   { id: "casing", Component: CasingFx },
   { id: "vehicle-explosion", Component: VehicleExplosionFx },
   { id: "vehicle-destroyed-bridge", Component: VehicleDestroyedFxBridge },
+  { id: "telegraph", Component: TelegraphFx },
 ];

@@ -69,11 +69,12 @@ export function MuzzleFlashFx() {
     const flash = getWeaponFx(event.weapon).muzzleFlash;
     if (!flash) return;
 
+    const scaleBoost = event.fireRole === "suppression" ? 1.35 : 1;
     const system = systems[cursor.current++ % systems.length];
     system.duration = flash.duration;
     const sizeGen = system.startSize as IntervalValue;
-    sizeGen.a = flash.size * 0.5;
-    sizeGen.b = flash.size;
+    sizeGen.a = flash.size * 0.5 * scaleBoost;
+    sizeGen.b = flash.size * scaleBoost;
     setStartColor(system, flash.color);
     placeSystem(system, event.origin, event.direction);
     system.restart();
@@ -83,7 +84,7 @@ export function MuzzleFlashFx() {
     const state = lightStates.current[lightIndex];
     if (light && state) {
       light.position.copy(event.origin);
-      state.peak = 4 + Math.random() * 3;
+      state.peak = (4 + Math.random() * 3) * scaleBoost;
       state.remaining = FLASH_LIGHT_DURATION;
       light.intensity = state.peak;
     }

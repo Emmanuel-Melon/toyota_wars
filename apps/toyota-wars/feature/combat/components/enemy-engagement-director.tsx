@@ -17,9 +17,9 @@ import { useBattle } from "@/store/battle/battle-selectors";
 import { useCombatStoreApi } from "@/store/combat/combat-store-provider";
 
 /**
- * Runs once per frame in `"squadTargets"` (before `"squadCommand"`) to enforce
- * a single battlefield-wide cap of 2–3 enemy vehicles actively focusing the
- * player across all enemy squads, assigning tiered accuracy roles.
+ * Runs once per frame in `"squadTargets"` (before `"squadCommand"`) to reconcile
+ * the global attack-token pool targeting the player (default: 1 Primary,
+ * 1 Flanking/Support, 2 Suppression) across all enemy squads.
  */
 export function EnemyEngagementDirector() {
   const { registry, engagementDirector } = useBattle();
@@ -29,7 +29,9 @@ export function EnemyEngagementDirector() {
   const poolRef = useRef<PlayerEngagementCandidate[]>([]);
 
   useGameFrame(() => {
-    const { controlledUnitId, health, getPlayerAggro } = combatApi.getState();
+    const nowMs = performance.now();
+    const { controlledUnitId, health, dyingUnits, getPlayerAggro } =
+      combatApi.getState();
     const player = registry.get(controlledUnitId);
     if (!player || (health[controlledUnitId] ?? COMBAT_CONFIG.MAX_HEALTH) <= 0) {
       engagementDirector.clear();
@@ -52,7 +54,10 @@ export function EnemyEngagementDirector() {
     for (let i = 0; i < enemies.length; i += 1) {
       const unit = enemies[i];
       const rawHealth = health[unit.id] ?? COMBAT_CONFIG.MAX_HEALTH;
-      if (rawHealth <= 0) continue;
+      if (rawHealth <= 0 || dyingUnits[unit.id] === true) {
+        engagementDirector.returnToken(unit.id, "dead", nowMs);
+        continue;
+      }
 
       const dx = unit.position.x - playerPos.x;
       const dz = unit.position.z - playerPos.z;
@@ -87,6 +92,7 @@ export function EnemyEngagementDirector() {
           aggro: 0,
           health: 1,
           hasLineOfSight: false,
+          angleFromPlayer: 0,
         };
         pool[idx] = entry;
       }
@@ -95,6 +101,7 @@ export function EnemyEngagementDirector() {
       entry.aggro = aggro;
       entry.health = healthFrac;
       entry.hasLineOfSight = hasLineOfSight;
+      entry.angleFromPlayer = Math.atan2(dx, dz);
       candidates.push(entry);
     }
 
@@ -120,7 +127,7 @@ export function EnemyEngagementDirector() {
       config: SQUAD_CONFIG.enemyPlayerFocus,
     });
 
-    engagementDirector.evaluate(candidates, quota, performance.now());
+    engagementDirector.evaluate(candidates, quota, nowMs);
   }, "squadTargets");
 
   return null;

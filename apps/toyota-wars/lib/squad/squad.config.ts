@@ -31,9 +31,9 @@ export const SQUAD_CONFIG = {
     sampleCount: 16,
   },
   enemyPlayerFocus: {
-    fraction: 0.4,
+    fraction: 0.45,
     minTargets: 2,
-    maxTargets: 3,
+    maxTargets: 4,
     minAllyAvailability: 0.5,
     maxAllyAvailability: 1.5,
     minEnemyPressure: 0.5,

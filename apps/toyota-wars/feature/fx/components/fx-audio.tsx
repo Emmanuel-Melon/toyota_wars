@@ -47,7 +47,16 @@ export function FxAudio() {
   }, "camera");
 
   useFxEvent("shot", (e) => {
-    ProceduralGunshot.play(e.weapon, e.origin);
+    const volumeScale =
+      e.fireRole === "suppression"
+        ? 1.38
+        : e.fireRole === "primary"
+          ? 1.15
+          : 1;
+    ProceduralGunshot.play(e.weapon, e.origin, volumeScale);
+  });
+  useFxEvent("telegraph", (e) => {
+    ProceduralAudio.playAttackTelegraph(e.origin);
   });
   useFxEvent("explosion", (e) => ProceduralAudio.playExplosion(e.position));
   useFxEvent("vehicleDestroyed", (e) =>

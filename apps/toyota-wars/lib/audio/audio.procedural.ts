@@ -479,4 +479,75 @@ export class ProceduralAudio {
       console.warn("AudioContext blocked or not supported yet:", error);
     }
   }
+
+  /**
+   * Short metallic bolt-rack + rising lock-on warning tone played before a
+   * Primary Attack Token holder opens a high-accuracy burst on the player.
+   */
+  public static playAttackTelegraph(position?: AudioPosition): void {
+    try {
+      const ctx = this.getContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const spatialOut = createSpatialOutput(ctx, position);
+
+      // 1. Spatialized metallic bolt-rack / turret-lock clack
+      const clackDuration = 0.09;
+      const clackBuf = ctx.createBuffer(
+        1,
+        Math.floor(ctx.sampleRate * clackDuration),
+        ctx.sampleRate,
+      );
+      const clackData = clackBuf.getChannelData(0);
+      for (let i = 0; i < clackData.length; i++) {
+        clackData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (clackData.length * 0.28));
+      }
+      const clackSrc = ctx.createBufferSource();
+      clackSrc.buffer = clackBuf;
+
+      const clackFilter = ctx.createBiquadFilter();
+      clackFilter.type = "bandpass";
+      clackFilter.frequency.setValueAtTime(2200, now);
+      clackFilter.Q.setValueAtTime(3.2, now);
+
+      const clackGain = ctx.createGain();
+      clackGain.gain.setValueAtTime(0.55, now);
+      clackGain.gain.exponentialRampToValueAtTime(0.001, now + clackDuration);
+
+      clackSrc.connect(clackFilter);
+      clackFilter.connect(clackGain);
+      clackGain.connect(spatialOut);
+      clackSrc.start(now);
+      clackSrc.stop(now + clackDuration);
+
+      // 2. Subtle rising tension sting (both spatial + light direct cue so
+      // long-range primary attackers remain clearly telegraphed)
+      const stingDuration = 0.36;
+      const osc = ctx.createOscillator();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(520, now + 0.04);
+      osc.frequency.exponentialRampToValueAtTime(980, now + stingDuration);
+
+      const stingFilter = ctx.createBiquadFilter();
+      stingFilter.type = "bandpass";
+      stingFilter.frequency.setValueAtTime(900, now + 0.04);
+      stingFilter.Q.setValueAtTime(2.0, now + 0.04);
+
+      const directGain = ctx.createGain();
+      directGain.gain.setValueAtTime(0.001, now);
+      directGain.gain.linearRampToValueAtTime(0.11, now + 0.08);
+      directGain.gain.exponentialRampToValueAtTime(0.001, now + stingDuration);
+
+      osc.connect(stingFilter);
+      stingFilter.connect(directGain);
+      directGain.connect(ctx.destination);
+      directGain.connect(spatialOut);
+
+      osc.start(now + 0.03);
+      osc.stop(now + stingDuration + 0.02);
+    } catch (error) {
+      console.warn("AudioContext blocked or not supported yet:", error);
+    }
+  }
 }

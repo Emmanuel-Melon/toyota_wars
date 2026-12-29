@@ -38,6 +38,7 @@ export function createFireRequest(
   worldMuzzle?: FireRequest["worldMuzzle"],
   source: FireRequest["source"] = "ai",
   barrel?: number,
+  fireRole?: FireRequest["fireRole"],
 ): FireRequest {
   return {
     startPos: startPos.clone(),
@@ -50,5 +51,6 @@ export function createFireRequest(
     worldMuzzle,
     source,
     barrel,
+    fireRole,
   };
 }

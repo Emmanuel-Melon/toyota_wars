@@ -226,6 +226,7 @@ export function SquadVehicles({
                 weapon,
                 worldMuzzle,
                 barrel,
+                fireRole,
               ) => {
                 if (shared?.fireMode === "scripted") return;
                 if (
@@ -245,6 +246,7 @@ export function SquadVehicles({
                     worldMuzzle,
                     undefined,
                     barrel,
+                    fireRole,
                   ),
                 );
                 if (team === "enemy") recordEnemyFire(id);

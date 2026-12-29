@@ -12,8 +12,16 @@ export type ShotEvent = {
   weapon: FireRequest["weapon"];
   team: Team;
   source: FireRequest["source"];
+  fireRole?: FireRequest["fireRole"];
   origin: THREE.Vector3; // owned copies, safe to keep
   direction: THREE.Vector3; // unit vector
+};
+
+export type TelegraphEvent = {
+  unitId: string;
+  origin: THREE.Vector3;
+  direction: THREE.Vector3;
+  duration: number;
 };
 
 export type ImpactEvent = {
@@ -33,6 +41,7 @@ export type VehicleDestroyedEvent = {
 
 export type FxEventMap = {
   shot: ShotEvent;
+  telegraph: TelegraphEvent;
   impact: ImpactEvent;
   explosion: ProjectileExplosionEvent;
   vehicleDestroyed: VehicleDestroyedEvent;
@@ -47,6 +56,7 @@ type Handler<K extends keyof FxEventMap> = (event: FxEventMap[K]) => void;
 export class FxBus {
   private handlers: { [K in keyof FxEventMap]: Set<Handler<K>> } = {
     shot: new Set(),
+    telegraph: new Set(),
     impact: new Set(),
     explosion: new Set(),
     vehicleDestroyed: new Set(),

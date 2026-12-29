@@ -162,3 +162,8 @@ export interface SquadDirectiveView {
   readonly target: DirectiveTargetView;
   readonly flags: DirectiveFlagsView;
 }
+
+export type Assignment = {
+  directive: SquadDirectiveView;
+  rank: number;
+};
