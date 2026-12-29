@@ -240,7 +240,7 @@ export function PerfOverlay() {
       <div className="mt-2 border-t border-white/10 pt-2">
         <div className="mb-1 flex items-baseline justify-between">
           <span className="font-bold tracking-[0.14em] text-white/70">
-            EVENTS / SEC
+            EVENTS / 250MS
           </span>
           <span className="tabular-nums text-amber-200">
             {report.spikes} spikes · {report.longTasks.count} long

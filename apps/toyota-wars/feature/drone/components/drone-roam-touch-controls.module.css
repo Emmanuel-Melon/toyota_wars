@@ -15,10 +15,8 @@
   place-items: center;
   border: 2px solid rgb(var(--ui-primary-rgb) / 0.55);
   border-radius: 50%;
-  background: rgb(var(--ui-panel-rgb) / 0.45);
+  background: rgb(var(--ui-panel-rgb) / 0.62);
   box-shadow: 0 0 26px rgb(var(--ui-primary-rgb) / 0.25);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
   touch-action: none;
   pointer-events: auto;
 }

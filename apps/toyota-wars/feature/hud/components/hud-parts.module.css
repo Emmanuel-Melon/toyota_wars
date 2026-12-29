@@ -1,7 +1,5 @@
 .panel {
   text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
-  backdrop-filter: blur(8px) saturate(0.9);
-  -webkit-backdrop-filter: blur(8px) saturate(0.9);
 }
 
 .collapsiblePanel[data-collapsed="true"] {

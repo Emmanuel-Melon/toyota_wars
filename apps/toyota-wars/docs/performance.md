@@ -14,7 +14,8 @@ Use `?perf=1` to unlock the debug overlay. The overlay reports frame time, JS ph
 - Road chunks are built once per arena load in 240 m frustum-culled spatial cells; crossroads signposts compute tight bounding spheres for frustum culling.
 - Terrain chunks pre-sample a `(segments + 3) × (segments + 3)` padded height grid (1× `getHeight()` per grid point instead of 5×), append `2.5 m` downward edge skirts with boundary normals to hide LOD T-junction cracks, render as individual frustum-culled meshes without `mergeGeometries`, use a 400-entry active-protected LRU geometry cache, and time-slice LOD builds (`2.5 ms`/frame) sorted by ring distance.
 - `TerrainManager` renders `uTrack` road darkening into a `2048 × 2048` single-channel `THREE.RedFormat` `DataTexture` with blurred shoulder bleed, location pads, mipmaps, and `4×` anisotropy.
-- `TreeField` caches per-cell (`ix:iz`) placements/transforms and `GrassPatchField` uses world-anchored `45 m` cached tiles with tile-local obstacle filtering so snaps only compute newly entered perimeter strips.
+- `TreeField` caches per-cell (`ix:iz`) placements/transforms, restricts trunk shadow casting to the near shadow ring (`SHADOW_CELL_RADIUS = 5`, ±143 m), trims trunk/limb tube tessellation, and renders single-sided-index leaf cards with `THREE.DoubleSide` (−50% canopy triangles); `GrassPatchField` uses world-anchored `45 m` cached tiles with tile-local obstacle filtering so snaps only compute newly entered perimeter strips.
+- Removed live `backdrop-filter` blurs over the WebGL canvas on in-game HUD overlays (`hud-parts.module.css`, tactical drawer, drone HUD, touch controls) and replaced the inline SVG `<feTurbulence>` `--hud-noise` filter in `globals.css` with a pure-CSS micro-grain gradient.
 - Render-loop phase callbacks use cached per-phase snapshot arrays; projectile stepping reuses a stable context and hoisted proximity offset.
 - `render.tsx` keeps `shadows="percentage"`; do not switch to boolean or `"soft"`.
 - `MissionRunner.update()` and `evaluateNow()` defer `buildSnapshot()` until urgent state/effect changes or the 10 Hz snapshot interval, `MissionPositionBridge` no longer double-evaluates, and `load()`/`reset()` clear global mission positions.
@@ -31,7 +32,8 @@ Use `?perf=1` to unlock the debug overlay. The overlay reports frame time, JS ph
 ## Measured
 
 - User-reported after Batch A: ~7 FPS to 38+ FPS in a heavy-combat scenario (`?perf=1`).
-- Convoy scenario capture before vehicle/minimap/Rapier pass (`1920x884`, DPR 1.0): 42 FPS (`24ms` avg / `50ms` p95 RAF gap, `1.6ms` phase JS, `2.2ms` main-pass render CPU, `6.6ms` GPU, `52ms` main-thread long tasks), `440` gl calls (`393 + 47s`; vehicles = `360` main calls), `722k` tris (`606k + 116ks`; `units:player` = `51 + 28s` calls, `38k + 36ks` tris). Re-capture after this pass to compare.
+- Convoy scenario capture before vehicle/minimap/Rapier pass (`1920x884`, DPR 1.0): 42 FPS (`24ms` avg / `50ms` p95 RAF gap, `1.6ms` phase JS, `2.2ms` main-pass render CPU, `6.6ms` GPU, `52ms` main-thread long tasks), `440` gl calls (`393 + 47s`; vehicles = `360` main calls), `722k` tris (`606k + 116ks`; `units:player` = `51 + 28s` calls, `38k + 36ks` tris).
+- Post-terrain/culling capture (`1920x884`, DPR 1.0): 43–44 FPS (`23ms` avg / `50ms` p95 RAF gap, `1.5ms` phase JS, `4.2ms` render CPU, `5.3ms` GPU, recurring `52ms` main-thread long tasks outside `useGameFrame`/`gl.render`), `142` gl calls (`118 + 24s`, −68%), `276k` tris (`223k + 53ks`, −62%; `tree-field` = `69k + 44ks` before tree pass). Re-capture after HUD filter & tree shadow/geometry pass.
 
 ## Draw calls
 

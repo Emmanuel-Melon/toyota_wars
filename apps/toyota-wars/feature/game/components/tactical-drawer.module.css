@@ -14,7 +14,7 @@
   min-height: 44px;
   padding: 0 12px;
   color: var(--ui-text);
-  background: rgb(var(--ui-panel-rgb) / 0.82);
+  background: rgb(var(--ui-panel-rgb) / 0.9);
   border: 1px solid rgb(var(--ui-secondary-rgb) / 0.45);
   border-radius: 4px;
   font-family: var(--font-plex-mono), monospace;
@@ -23,8 +23,6 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   box-shadow: 0 6px 20px rgb(var(--ui-panel-rgb) / 0.6);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   pointer-events: auto;
   cursor: pointer;
 }
@@ -58,8 +56,6 @@
   box-shadow:
     -18px 20px 60px rgb(0 0 0 / 0.55),
     inset 0 1px 0 rgb(var(--ui-text-rgb) / 0.06);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   pointer-events: auto;
   touch-action: pan-y;
 }

@@ -198,20 +198,7 @@ class TreeGeometryBuilder {
           colors.push(shade, shade, shade);
           uvs.push(u, v);
         }
-        indices.push(
-          base,
-          base + 1,
-          base + 2,
-          base,
-          base + 2,
-          base + 3,
-          base,
-          base + 2,
-          base + 1,
-          base,
-          base + 3,
-          base + 2,
-        );
+        indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
       }
     }
 

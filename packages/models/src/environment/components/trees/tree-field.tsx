@@ -26,6 +26,13 @@ import { TreeGeometry } from "../../geometry/tree/tree.types";
 
 const EMPTY: readonly never[] = [];
 const MAX_TREE_CELL_CACHE = 4096;
+/**
+ * Maximum Chebyshev cell radius around the snapped tree center that casts
+ * trunk shadows. With default cellSize = 26 and snapStep = 104, radius 5
+ * covers ±143 m, always enclosing the ±80 m directional shadow frustum
+ * while cutting out ~73% of distant trunk shadow instances.
+ */
+const SHADOW_CELL_RADIUS = 5;
 
 // Tints multiply the textures, so keep them light. Tune CANOPY_TINTS to your lighting/season.
 const TRUNK_TINTS = [
@@ -61,7 +68,8 @@ type TreeFieldProps = {
 };
 
 type SpeciesMeshes = {
-  trunk: THREE.InstancedMesh | null;
+  trunkNear: THREE.InstancedMesh | null;
+  trunkFar: THREE.InstancedMesh | null;
   canopy: THREE.InstancedMesh | null;
 };
 
@@ -82,6 +90,32 @@ type TreeCacheContext = {
   density: number;
   seed: number;
 };
+
+function updateInstancedMeshBounds(
+  mesh: THREE.InstancedMesh | null,
+  count: number,
+  centerX: number,
+  centerY: number,
+  centerZ: number,
+  radius: number,
+): void {
+  if (!mesh) return;
+  mesh.count = count;
+  if (count > 0) {
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+  if (!mesh.boundingSphere) {
+    mesh.boundingSphere = new THREE.Sphere(
+      new THREE.Vector3(centerX, centerY, centerZ),
+      radius,
+    );
+  } else {
+    mesh.boundingSphere.center.set(centerX, centerY, centerZ);
+    mesh.boundingSphere.radius = radius;
+  }
+  mesh.frustumCulled = count > 0;
+}
 
 export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
   function TreeField(
@@ -107,11 +141,17 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
 
     const meshes = useRef(
       Object.fromEntries(
-        TREE_SPECIES_IDS.map((id) => [id, { trunk: null, canopy: null }]),
+        TREE_SPECIES_IDS.map((id) => [
+          id,
+          { trunkNear: null, trunkFar: null, canopy: null },
+        ]),
       ) as Record<TreeSpeciesId, SpeciesMeshes>,
     );
 
     const capacity = (2 * cellRadius + 1) ** 2; // at most one tree per cell
+    const nearRadius = Math.min(cellRadius, SHADOW_CELL_RADIUS);
+    const nearCapacity = (2 * nearRadius + 1) ** 2;
+    const farCapacity = Math.max(1, capacity - nearCapacity);
 
     const assets = useMemo(
       () =>
@@ -142,6 +182,7 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
           vertexColors: true, // baked underside/interior darkening
           roughness: 0.85,
           metalness: 0,
+          side: THREE.DoubleSide,
         }),
       [textures],
     );
@@ -219,7 +260,13 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
         return TREE_NORMAL.y >= TREE_FIELD_CLEARANCE.minGroundNormalY;
       };
 
-      const counts = Object.fromEntries(
+      const nearCounts = Object.fromEntries(
+        TREE_SPECIES_IDS.map((id) => [id, 0]),
+      ) as Record<TreeSpeciesId, number>;
+      const farCounts = Object.fromEntries(
+        TREE_SPECIES_IDS.map((id) => [id, 0]),
+      ) as Record<TreeSpeciesId, number>;
+      const canopyCounts = Object.fromEntries(
         TREE_SPECIES_IDS.map((id) => [id, 0]),
       ) as Record<TreeSpeciesId, number>;
 
@@ -227,6 +274,7 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
       const baseZ = Math.round(centerZ / cellSize);
 
       for (let iz = baseZ - cellRadius; iz <= baseZ + cellRadius; iz += 1) {
+        const dz = Math.abs(iz - baseZ);
         for (let ix = baseX - cellRadius; ix <= baseX + cellRadius; ix += 1) {
           const key = `${ix}:${iz}`;
           let entry = cellCache.get(key);
@@ -270,37 +318,61 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
 
           if (!entry) continue;
           const slot = meshes.current[entry.species];
-          const index = counts[entry.species];
-          if (!slot.trunk || !slot.canopy || index >= capacity) continue;
-          counts[entry.species] += 1;
+          const canopyIndex = canopyCounts[entry.species];
+          if (slot.canopy && canopyIndex < capacity) {
+            canopyCounts[entry.species] += 1;
+            slot.canopy.setMatrixAt(canopyIndex, entry.matrix);
+            slot.canopy.setColorAt(canopyIndex, entry.canopyColor);
+          }
 
-          slot.trunk.setMatrixAt(index, entry.matrix);
-          slot.canopy.setMatrixAt(index, entry.matrix);
-          slot.trunk.setColorAt(index, entry.trunkColor);
-          slot.canopy.setColorAt(index, entry.canopyColor);
+          const ring = Math.max(Math.abs(ix - baseX), dz);
+          if (ring <= nearRadius) {
+            const idx = nearCounts[entry.species];
+            if (slot.trunkNear && idx < nearCapacity) {
+              nearCounts[entry.species] += 1;
+              slot.trunkNear.setMatrixAt(idx, entry.matrix);
+              slot.trunkNear.setColorAt(idx, entry.trunkColor);
+            }
+          } else {
+            const idx = farCounts[entry.species];
+            if (slot.trunkFar && idx < farCapacity) {
+              farCounts[entry.species] += 1;
+              slot.trunkFar.setMatrixAt(idx, entry.matrix);
+              slot.trunkFar.setColorAt(idx, entry.trunkColor);
+            }
+          }
         }
       }
 
-      const fieldRadius = cellRadius * cellSize * Math.SQRT2 + 20;
+      const nearFieldRadius = (nearRadius + 0.5) * cellSize * Math.SQRT2 + 12;
+      const fieldRadius = (cellRadius + 0.5) * cellSize * Math.SQRT2 + 12;
       const centerY = terrain.getHeight(centerX, centerZ) + 10;
       for (const id of TREE_SPECIES_IDS) {
-        const { trunk, canopy } = meshes.current[id];
-        for (const mesh of [trunk, canopy]) {
-          if (!mesh) continue;
-          mesh.count = counts[id];
-          mesh.instanceMatrix.needsUpdate = true;
-          if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-          if (!mesh.boundingSphere) {
-            mesh.boundingSphere = new THREE.Sphere(
-              new THREE.Vector3(centerX, centerY, centerZ),
-              fieldRadius,
-            );
-          } else {
-            mesh.boundingSphere.center.set(centerX, centerY, centerZ);
-            mesh.boundingSphere.radius = fieldRadius;
-          }
-          mesh.frustumCulled = mesh.count > 0;
-        }
+        const { trunkNear, trunkFar, canopy } = meshes.current[id];
+        updateInstancedMeshBounds(
+          trunkNear,
+          nearCounts[id],
+          centerX,
+          centerY,
+          centerZ,
+          nearFieldRadius,
+        );
+        updateInstancedMeshBounds(
+          trunkFar,
+          farCounts[id],
+          centerX,
+          centerY,
+          centerZ,
+          fieldRadius,
+        );
+        updateInstancedMeshBounds(
+          canopy,
+          canopyCounts[id],
+          centerX,
+          centerY,
+          centerZ,
+          fieldRadius,
+        );
       }
     };
 
@@ -346,12 +418,20 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
         {TREE_SPECIES_IDS.map((id) => (
           <group key={id}>
             <instancedMesh
-              ref={bind(id, "trunk")}
-              args={[assets[id].trunk, trunkMaterial, capacity]}
+              ref={bind(id, "trunkNear")}
+              args={[assets[id].trunk, trunkMaterial, nearCapacity]}
               frustumCulled={false}
               castShadow
               receiveShadow
             />
+            {cellRadius > nearRadius && (
+              <instancedMesh
+                ref={bind(id, "trunkFar")}
+                args={[assets[id].trunk, trunkMaterial, farCapacity]}
+                frustumCulled={false}
+                receiveShadow
+              />
+            )}
             <instancedMesh
               ref={bind(id, "canopy")}
               args={[assets[id].canopy, canopyMaterial, capacity]}

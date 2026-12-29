@@ -22,10 +22,8 @@
   place-items: center;
   border: 2px solid rgb(var(--ui-secondary-rgb) / 0.5);
   border-radius: 50%;
-  background: rgb(var(--ui-panel-rgb) / 0.35);
+  background: rgb(var(--ui-panel-rgb) / 0.55);
   box-shadow: 0 0 32px rgb(var(--ui-panel-rgb) / 0.5);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
   touch-action: none;
   pointer-events: auto;
 }
