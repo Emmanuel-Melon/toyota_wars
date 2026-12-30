@@ -13,6 +13,7 @@ import {
   DESIGNATION_KEYS,
   DIRECTIVE_KEYS,
   FORMATION_KEYS,
+  HOLD_POSITION_KEY,
   RETURN_VEHICLE_KEY,
   SWITCH_VEHICLE_KEY,
   resolveEscape,
@@ -27,6 +28,7 @@ type Params = {
   canReturnVehicle: boolean;
   onModeChange: Dispatch<SetStateAction<GameMode>>;
   onAttack: () => void;
+  onHoldPosition: () => void;
   onDirective: (directive: SquadDirective) => void;
   onFormation: (formation: FormationType) => void;
   onDesignateFire: (group: FireDesignationGroup) => void;
@@ -49,6 +51,7 @@ export function useGameShortcuts({
   canReturnVehicle,
   onModeChange,
   onAttack,
+  onHoldPosition,
   onDirective,
   onFormation,
   onDesignateFire,
@@ -68,6 +71,11 @@ export function useGameShortcuts({
 
       if (key === ATTACK_KEY) {
         if (canCommand) onAttack();
+        return;
+      }
+
+      if (key === HOLD_POSITION_KEY) {
+        if (canCommand) onHoldPosition();
         return;
       }
 
@@ -113,6 +121,7 @@ export function useGameShortcuts({
     canReturnVehicle,
     onModeChange,
     onAttack,
+    onHoldPosition,
     onDirective,
     onFormation,
     onDesignateFire,

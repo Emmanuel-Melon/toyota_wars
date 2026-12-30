@@ -1,11 +1,12 @@
 "use client";
 
-import { Crosshair, Footprints, Radar, Undo2, X } from "lucide-react";
+import { Crosshair, Footprints, Radar, Shield, Undo2, X } from "lucide-react";
 import { usePlayerActions } from "@/store/player/player-selectors";
 import { useSquadOrders } from "@/store/combat/combat-selectors";
 import {
   ATTACK_KEY,
   CLEAR_DESIGNATION_KEY,
+  HOLD_POSITION_KEY,
   getDesignationKey,
   getDirectiveKey,
 } from "@/feature/game/shortcut-bindings";
@@ -20,7 +21,9 @@ import { CommandButton } from "./command-button";
 export function TacticalControls() {
   const {
     allyDirective,
+    allyHoldPosition,
     onAllyDirectiveChange,
+    issueAllyHoldPosition,
     attackOrder,
     issueAllyAttack,
     fireDesignation,
@@ -47,7 +50,7 @@ export function TacticalControls() {
         <span className="font-mono text-[12px] font-semibold tracking-[0.12em] opacity-85">
           ALLY ORDERS
         </span>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <CommandButton
             icon={<Crosshair size={14} />}
             label={attackLabel}
@@ -63,8 +66,19 @@ export function TacticalControls() {
             icon={<Footprints size={14} />}
             label="FOLLOW"
             shortcut={getDirectiveKey(SQUAD_DIRECTIVE.HOLD)}
-            active={allyDirective === SQUAD_DIRECTIVE.HOLD}
+            active={
+              allyDirective === SQUAD_DIRECTIVE.HOLD &&
+              !allyHoldPosition &&
+              !attackOrder
+            }
             onClick={run(() => onAllyDirectiveChange(SQUAD_DIRECTIVE.HOLD))}
+          />
+          <CommandButton
+            icon={<Shield size={14} />}
+            label="HOLD"
+            shortcut={HOLD_POSITION_KEY}
+            active={allyHoldPosition && !attackOrder}
+            onClick={run(() => issueAllyHoldPosition())}
           />
           <CommandButton
             icon={<Undo2 size={14} />}

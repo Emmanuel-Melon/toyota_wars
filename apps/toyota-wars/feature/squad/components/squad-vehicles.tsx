@@ -184,7 +184,7 @@ export function SquadVehicles({
             ? getFormationOffset(
                 formationSlots[i],
                 shared.formationType,
-                shared.formationSpacing ?? 8,
+                shared.formationSpacing ?? 14,
               )
             : spawn.formationOffset;
           const vehicleSpawn = { ...spawn, formationOffset };
@@ -202,6 +202,7 @@ export function SquadVehicles({
             <AIVehicle
               key={id}
               unitId={id}
+              slotIndex={formationSlots[i]}
               spawn={vehicleSpawn}
               isSquadLeader={leaderId !== null && id === leaderId}
               leader={leader}

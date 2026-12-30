@@ -223,7 +223,7 @@ export class BattleRoster {
       initialOrder: spawn.initialOrder ?? "attack",
       personality: spawn.personality ?? { aggression: 0.5, caution: 0.5 },
       formationType: spawn.formationType ?? "wedge",
-      formationSpacing: spawn.formationSpacing ?? 8,
+      formationSpacing: spawn.formationSpacing ?? 14,
       holdFormation: spawn.holdFormation ?? false,
       holdPosition: spawn.holdPosition ?? false,
       fireMode: spawn.fireMode ?? "normal",

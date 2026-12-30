@@ -21,9 +21,12 @@ import {
   type WeaponId,
 } from "@toyota/combat";
 import { MOVEMENT_CONFIG } from "@/lib/movement/movement.config";
+import { shortestAngleDiff, wrapAngle } from "@/lib/movement/movement.math";
 import {
   IDLE_DRIVE,
   MovementOrders,
+  type AvoidanceVehicle,
+  type DriveCommand,
   type Obstacle,
   type TankLeader,
   type TankThreat,
@@ -83,6 +86,7 @@ import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 
 type AIVehicleProps = {
   unitId: string;
+  slotIndex?: number;
   spawn: VehicleSpawn;
   targetPosition?: THREE.Vector3 | null;
   leader?: TankLeader | null;
@@ -206,6 +210,7 @@ const NO_SQUAD_ORDER: SquadOrderContext = {
 
 export function AIVehicle({
   unitId,
+  slotIndex = 0,
   spawn,
   targetPosition = null,
   leader = null,
@@ -356,6 +361,36 @@ export function AIVehicle({
     type: MovementOrders.Flee,
     threats: [],
     speed: MOVEMENT_CONFIG.throttle.flee,
+  });
+  const attackRingOrderRef = useRef<
+    Extract<
+      ReturnType<typeof mapAgentDecisionInto>["movement"],
+      { type: typeof MovementOrders.MoveTo }
+    >
+  >({
+    type: MovementOrders.MoveTo,
+    point: new THREE.Vector3(),
+    speed: 0.55,
+    stopDistance: 6,
+    slowRadius: 16,
+  });
+  const holdAnchorRef = useRef(new THREE.Vector3());
+  const wasHoldingRef = useRef(false);
+  const holdInitializedRef = useRef(false);
+  const avoidanceVehiclesPoolRef = useRef<AvoidanceVehicle[]>([]);
+  const avoidanceVehiclesRef = useRef<AvoidanceVehicle[]>([]);
+  const steerFrameRef = useRef(0);
+  const steerAccumDtRef = useRef(0);
+  const lastOrderTypeRef = useRef<string | null>(null);
+  const cachedCommandRef = useRef<DriveCommand>({
+    throttle: 0,
+    desiredHeading: null,
+    steer: 0,
+  });
+  const smoothedCommandRef = useRef<DriveCommand>({
+    throttle: 0,
+    desiredHeading: null,
+    steer: 0,
   });
   const ammo = useRef<number>(Number.POSITIVE_INFINITY);
   const { registry, wrecks, engagementDirector } = useBattle();
@@ -641,11 +676,14 @@ export function AIVehicle({
         leader.position,
         delta,
         leader.heading,
+        leader.speed,
       );
-      runtime.leaderState.current.position.copy(leader.position);
+      runtime.leaderState.current.position.copy(
+        runtime.leaderTracker.current.anchorPosition,
+      );
       runtime.leaderState.current.heading =
         runtime.leaderTracker.current.heading;
-      runtime.leaderState.current.speed = leader.speed;
+      runtime.leaderState.current.speed = runtime.leaderTracker.current.speed;
     }
     runtime.world.current.obstacles = obstacles;
     runtime.weaponExecutor.tick(delta);
@@ -737,12 +775,74 @@ export function AIVehicle({
       !scriptedMovement &&
       !runtime.retreatActive.current;
     if (holdingStation) {
-      const homeDistance = runtime.body.position.distanceTo(runtime.home);
-      if (homeDistance > AGENT_CONFIG.patrolArriveRadius) {
-        moveHomeOrderRef.current.point = runtime.home;
+      if (!wasHoldingRef.current) {
+        if (!holdInitializedRef.current && squadOrder.isExplicitOrder !== true) {
+          holdAnchorRef.current.copy(runtime.home);
+        } else {
+          holdAnchorRef.current.copy(runtime.body.position);
+        }
+        wasHoldingRef.current = true;
+      }
+      const holdDistance = runtime.body.position.distanceTo(
+        holdAnchorRef.current,
+      );
+      if (holdDistance > 4) {
+        moveHomeOrderRef.current.point = holdAnchorRef.current;
+        moveHomeOrderRef.current.stopDistance = 4;
+        moveHomeOrderRef.current.slowRadius = 12;
         runtime.decision.current.movement = moveHomeOrderRef.current;
       } else {
         runtime.decision.current.movement = idleOrderRef.current;
+      }
+    } else {
+      wasHoldingRef.current = false;
+      holdInitializedRef.current = true;
+    }
+
+    // Ally tactical Attack command: hold a 50–75m firing-range ring around the
+    // assigned enemy, spaced into unique angular sectors per ally slotIndex so
+    // vehicles never bunch into one lane or ram targets.
+    const allyAttackRingActive =
+      team === "ally" &&
+      !dying &&
+      !holdingStation &&
+      !scriptedMovement &&
+      !runtime.retreatActive.current &&
+      squadOrder.directive !== SQUAD_DIRECTIVE.GENERAL_RETREAT &&
+      hasCombatTarget &&
+      externalTarget !== null &&
+      (squadOrder.attackOrder != null ||
+        squadOrder.directive === SQUAD_DIRECTIVE.ADVANCE);
+    if (allyAttackRingActive && externalTarget) {
+      if (targetDistance >= 50 && targetDistance <= 75 && lineOfSightClear) {
+        runtime.decision.current.movement = idleOrderRef.current;
+      } else {
+        const refPos = leader ? leader.position : runtime.body.position;
+        const baseAngle = Math.atan2(
+          refPos.x - externalTarget.x,
+          refPos.z - externalTarget.z,
+        );
+        const sectorOffset =
+          slotIndex === 0
+            ? 0
+            : (slotIndex % 2 === 1 ? -1 : 1) *
+              Math.ceil(slotIndex / 2) *
+              0.58;
+        const sectorAngle = baseAngle + sectorOffset;
+        const ringRadius = 62;
+        const maxCoord = Math.max(20, arena.bound - 16);
+        const rx = THREE.MathUtils.clamp(
+          externalTarget.x + Math.sin(sectorAngle) * ringRadius,
+          -maxCoord,
+          maxCoord,
+        );
+        const rz = THREE.MathUtils.clamp(
+          externalTarget.z + Math.cos(sectorAngle) * ringRadius,
+          -maxCoord,
+          maxCoord,
+        );
+        attackRingOrderRef.current.point.set(rx, externalTarget.y, rz);
+        runtime.decision.current.movement = attackRingOrderRef.current;
       }
     }
 
@@ -752,8 +852,12 @@ export function AIVehicle({
       ballisticTargetRef.current = null;
       hasLastKnownPositionRef.current = false;
       canObserveTargetRef.current = false;
-      if (!scriptedMovement) {
+      const allowFormationFollow =
+        team === "ally" && leader !== null && !holdingStation;
+      if (!scriptedMovement && !allowFormationFollow) {
         runtime.decision.current.movement = idleOrderRef.current;
+        runtime.decision.current.weapon = holdWeaponRef.current;
+      } else if (!scriptedMovement) {
         runtime.decision.current.weapon = holdWeaponRef.current;
       }
     }
@@ -781,15 +885,128 @@ export function AIVehicle({
       runtime.decision.current.weapon = holdWeaponRef.current;
     }
 
-    let command = runtime.resolver.resolve(
-      runtime.decision.current.movement,
-      runtime.body,
-      runtime.world.current,
-      delta,
-    );
-    if (!combatActive && Math.abs(command.throttle) <= 0.01) {
-      command = IDLE_DRIVE;
+    // Staggered 15–20 Hz Context Steering tick (every 3rd frame, offset by
+    // slotIndex) with zero-GC 2D vehicle/wreck avoidance and smooth per-frame
+    // command interpolation.
+    steerFrameRef.current += 1;
+    steerAccumDtRef.current += delta;
+    const movementOrder = runtime.decision.current.movement;
+    const orderChanged = movementOrder.type !== lastOrderTypeRef.current;
+    const shouldEvaluateSteering =
+      orderChanged ||
+      steerFrameRef.current === 1 ||
+      (steerFrameRef.current + slotIndex) % 3 === 0;
+
+    if (shouldEvaluateSteering) {
+      const pool = avoidanceVehiclesPoolRef.current;
+      const out = avoidanceVehiclesRef.current;
+      let count = 0;
+
+      const allUnits = registry.all();
+      for (let i = 0; i < allUnits.length; i += 1) {
+        const other = allUnits[i];
+        if (other.id === unitId) continue;
+        let entry = pool[count];
+        if (!entry) {
+          entry = {
+            x: 0,
+            z: 0,
+            vx: 0,
+            vz: 0,
+            radius: 2.4,
+            isHostile: false,
+          };
+          pool[count] = entry;
+        }
+        entry.x = other.position.x;
+        entry.z = other.position.z;
+        entry.vx = Math.sin(other.body.heading) * other.body.speed;
+        entry.vz = Math.cos(other.body.heading) * other.body.speed;
+        entry.radius = Math.max(2.2, other.radius);
+        entry.isHostile = other.team !== team;
+        count += 1;
+      }
+
+      const allWrecks = wrecks.getSnapshot();
+      for (let i = 0; i < allWrecks.length; i += 1) {
+        const wreck = allWrecks[i];
+        let entry = pool[count];
+        if (!entry) {
+          entry = {
+            x: 0,
+            z: 0,
+            vx: 0,
+            vz: 0,
+            radius: 2.6,
+            isHostile: false,
+          };
+          pool[count] = entry;
+        }
+        entry.x = wreck.position.x;
+        entry.z = wreck.position.z;
+        entry.vx = 0;
+        entry.vz = 0;
+        entry.radius = 2.6;
+        entry.isHostile = false;
+        count += 1;
+      }
+
+      out.length = count;
+      for (let i = 0; i < count; i += 1) {
+        out[i] = pool[i];
+      }
+      runtime.world.current.vehicles = out;
+
+      let resolved = runtime.resolver.resolve(
+        movementOrder,
+        runtime.body,
+        runtime.world.current,
+        steerAccumDtRef.current,
+      );
+      steerAccumDtRef.current = 0;
+      lastOrderTypeRef.current = movementOrder.type;
+
+      if (!combatActive && Math.abs(resolved.throttle) <= 0.01) {
+        resolved = IDLE_DRIVE;
+      }
+      cachedCommandRef.current.throttle = resolved.throttle;
+      cachedCommandRef.current.desiredHeading = resolved.desiredHeading;
+      cachedCommandRef.current.steer = resolved.steer;
     }
+
+    const cached = cachedCommandRef.current;
+    const smoothed = smoothedCommandRef.current;
+    if (
+      cached.throttle === 0 &&
+      cached.desiredHeading === null &&
+      cached.steer === 0
+    ) {
+      smoothed.throttle = 0;
+      smoothed.desiredHeading = null;
+      smoothed.steer = 0;
+    } else {
+      smoothed.throttle = THREE.MathUtils.damp(
+        smoothed.throttle,
+        cached.throttle,
+        12,
+        delta,
+      );
+      smoothed.steer = THREE.MathUtils.damp(
+        smoothed.steer,
+        cached.steer,
+        12,
+        delta,
+      );
+      if (cached.desiredHeading !== null) {
+        const baseHeading = smoothed.desiredHeading ?? runtime.body.heading;
+        const diff = shortestAngleDiff(baseHeading, cached.desiredHeading);
+        const alpha = 1 - Math.exp(-14 * delta);
+        smoothed.desiredHeading = wrapAngle(baseHeading + diff * alpha);
+      } else {
+        smoothed.desiredHeading = null;
+      }
+    }
+    const command = smoothed;
 
     // Subtle off-screen rubber-banding: +22% speed/accel when >180m & outside
     // player FOV, smoothly lerping back to 1.0x inside 130m or once visible.

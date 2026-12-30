@@ -10,6 +10,7 @@ import type {
 import type { GameMode } from "./game.types";
 
 export const ATTACK_KEY = "z";
+export const HOLD_POSITION_KEY = "h";
 
 export const DIRECTIVE_KEYS: Record<string, SquadDirective> = {
   x: SQUAD_DIRECTIVE.HOLD,

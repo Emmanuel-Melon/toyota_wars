@@ -28,6 +28,7 @@ export function AllyVehicles({ obstacles }: AllyVehiclesProps) {
   const {
     allyDirective,
     allyOrdersIssued,
+    allyHoldPosition,
     allyFormation,
     fireDesignation,
     attackOrder,
@@ -39,21 +40,24 @@ export function AllyVehicles({ obstacles }: AllyVehiclesProps) {
   const squadObstacles = obstacles ?? data.obstacles;
 
   const buildShared = useCallback(
-    (squad: RosterSquad): SquadShared => ({
-      leader: squad.holdPosition || destroyed ? null : leader,
-      obstacles: squadObstacles,
-      bound: data.bound,
-      formationType: allyFormation,
-      holdFormation: squad.holdFormation,
-      holdPosition: squad.holdPosition,
-      directive: allyOrdersIssued
-        ? allyDirective
-        : directiveForInitialOrder(squad.initialOrder),
-      isExplicitOrder: allyOrdersIssued,
-      fireDesignation,
-      attackOrder,
-      moveOrder: allyMoveOrder ?? null,
-    }),
+    (squad: RosterSquad): SquadShared => {
+      const holdPosition = squad.holdPosition || allyHoldPosition;
+      return {
+        leader: holdPosition || destroyed ? null : leader,
+        obstacles: squadObstacles,
+        bound: data.bound,
+        formationType: allyFormation,
+        holdFormation: squad.holdFormation,
+        holdPosition,
+        directive: allyOrdersIssued
+          ? allyDirective
+          : directiveForInitialOrder(squad.initialOrder),
+        isExplicitOrder: allyOrdersIssued,
+        fireDesignation,
+        attackOrder,
+        moveOrder: allyMoveOrder ?? null,
+      };
+    },
     [
       leader,
       destroyed,
@@ -62,6 +66,7 @@ export function AllyVehicles({ obstacles }: AllyVehiclesProps) {
       allyFormation,
       allyDirective,
       allyOrdersIssued,
+      allyHoldPosition,
       fireDesignation,
       attackOrder,
       allyMoveOrder,

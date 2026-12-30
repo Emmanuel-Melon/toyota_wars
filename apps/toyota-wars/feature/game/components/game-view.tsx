@@ -58,6 +58,7 @@ export function GameView({
     onAllyFormationChange,
     clearFireDesignation,
     fireDesignation,
+    issueAllyHoldPosition,
     issueAllyAttack,
   } = useSquadOrders();
   const { units } = useCombatRoster();
@@ -84,6 +85,11 @@ export function GameView({
     issueAllyAttack,
     reportCommand,
   ]);
+
+  const handleHoldPosition = useCallback(() => {
+    issueAllyHoldPosition();
+    reportCommand();
+  }, [issueAllyHoldPosition, reportCommand]);
 
   const handleDirective = useCallback(
     (directive: Parameters<typeof onAllyDirectiveChange>[0]) => {
@@ -153,6 +159,7 @@ export function GameView({
     canReturnVehicle,
     onModeChange: game.setMode,
     onAttack: handleAttack,
+    onHoldPosition: handleHoldPosition,
     onDirective: handleDirective,
     onFormation: handleFormation,
     onDesignateFire: handleDesignateFire,

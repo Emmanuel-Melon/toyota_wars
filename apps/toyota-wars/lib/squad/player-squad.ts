@@ -44,11 +44,11 @@ export const PLAYER_SUPPORT_UNIT_IDS = SUPPORT_MEMBERS.map((_, index) =>
 
 export const PLAYER_CONTROLLABLE_UNIT_COUNT = 1 + SUPPORT_MEMBERS.length;
 
-// Offset in the player's local frame: +x right, -z behind.
+// Offset in the player's local frame: +x right, -z behind (matches Wedge formation).
 const SUPPORT_LOCAL_OFFSETS: readonly (readonly [number, number])[] = [
-  [-9, -10],
-  [0, -10],
-  [9, -10],
+  [-18, -14],
+  [18, -14],
+  [0, -28],
 ];
 
 export function playerSupportUnitId(index: number): string {
@@ -148,8 +148,8 @@ export function createPlayerSupportSquad(
     id: PLAYER_SUPPORT_SQUAD_ID,
     team: "ally",
     initialOrder: "follow",
-    formationType: "line",
-    formationSpacing: 10,
+    formationType: "wedge",
+    formationSpacing: 14,
     holdFormation: false,
     holdPosition: false,
     fireMode: "normal",

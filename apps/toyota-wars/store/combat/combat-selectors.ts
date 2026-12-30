@@ -58,11 +58,13 @@ export function useSquadOrders() {
     useShallow((s) => ({
       allyDirective: s.allyDirective,
       allyOrdersIssued: s.allyOrdersIssued,
+      allyHoldPosition: s.allyHoldPosition,
       attackOrder: s.attackOrder,
       allyMoveOrder: s.allyMoveOrder,
       allyFormation: s.allyFormation,
       fireDesignation: s.fireDesignation,
       onAllyDirectiveChange: s.onAllyDirectiveChange,
+      issueAllyHoldPosition: s.issueAllyHoldPosition,
       issueAllyAttack: s.issueAllyAttack,
       clearAllyAttackOrder: s.clearAllyAttackOrder,
       issueAllyMove: s.issueAllyMove,

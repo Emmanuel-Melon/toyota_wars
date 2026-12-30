@@ -88,6 +88,21 @@ export type TankLeader = {
   speed?: number;
 };
 
+/** 2D avoidance circle representing another vehicle or wreck (zero raycasts). */
+export interface AvoidanceVehicle {
+  x: number;
+  z: number;
+  vx: number;
+  vz: number;
+  radius: number;
+  isHostile: boolean;
+}
+
+/** Persistent per-vehicle parking hysteresis state for follow/hold stability. */
+export interface FollowParkingState {
+  parked: boolean;
+}
+
 export type MovementOrder =
   | { type: typeof MovementOrders.Idle }
   | {
@@ -172,6 +187,8 @@ export interface ResolvedMovementConfig {
 export interface WorldMovement {
   bound: number;
   obstacles: readonly Obstacle[];
+  /** Nearby vehicles & wrecks for predictive 2D Context Steering avoidance. */
+  vehicles?: readonly AvoidanceVehicle[];
   avoidance?: AvoidanceConfig;
   flee?: FleeConfig;
 }
@@ -186,13 +203,16 @@ export interface MovementContext {
   config: ResolvedMovementConfig;
   dt: number;
   steering: SteeringSolver;
+  parking: FollowParkingState;
+  /** Multiplier applied to hostile vehicle danger during flee/regroup. */
+  hostileDangerBoost: number;
   /** Reusable vector for handlers that need a temporary target. */
   scratch: THREE.Vector3;
 }
 
 export interface SteeringSolver {
   /**
-   * Steer toward `point`, blending in obstacle avoidance.
+   * Steer toward `point`, blending in obstacle & predictive vehicle avoidance.
    * Returns IDLE_DRIVE once within `stopDistance`.
    */
   steerToward(
@@ -200,6 +220,7 @@ export interface SteeringSolver {
     ctx: MovementContext,
     throttle: number,
     stopDistance: number,
+    allowTightPark?: boolean,
   ): DriveCommand;
 }
 

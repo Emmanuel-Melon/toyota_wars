@@ -1,6 +1,6 @@
 // lib/movement/movement.resolver.ts
 import * as THREE from "three";
-import { AvoidanceSteeringSolver } from "./movement.steering";
+import { ContextSteeringSolver } from "./context-steering";
 import {
   MOVEMENT_CONFIG,
   createResolvedConfig,
@@ -48,7 +48,9 @@ export class DefaultOrderResolver implements OrderResolver {
     world: { bound: 0, obstacles: [] },
     config: createResolvedConfig(),
     dt: 0,
-    steering: new AvoidanceSteeringSolver(),
+    steering: new ContextSteeringSolver(),
+    parking: { parked: false },
+    hostileDangerBoost: 1,
     scratch: new THREE.Vector3(),
   };
 
@@ -62,6 +64,10 @@ export class DefaultOrderResolver implements OrderResolver {
     ctx.state = state;
     ctx.world = world;
     ctx.dt = dt;
+    ctx.hostileDangerBoost = 1;
+    if (order.type !== MovementOrders.Follow) {
+      ctx.parking.parked = false;
+    }
     resolveMovementConfig(world, ctx.config);
 
     // TypeScript can't correlate `order.type` with its handler across the

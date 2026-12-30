@@ -112,6 +112,7 @@ export interface CombatStoreState {
   playerCompanionId: string | null;
   allyDirective: SquadDirective;
   allyOrdersIssued: boolean;
+  allyHoldPosition: boolean;
   attackOrder: AllyAttackOrder | null;
   allyMoveOrder: AllyMoveOrder | null;
   reconMarks: readonly ReconMark[];
@@ -135,6 +136,7 @@ export interface CombatStoreState {
   setPlayerCompanionId: (id: string | null) => void;
   setContactLocked: (locked: boolean) => void;
   onAllyDirectiveChange: (directive: SquadDirective) => void;
+  issueAllyHoldPosition: () => void;
   issueAllyAttack: (
     targetId?: string,
     point?: { x: number; z: number },
@@ -286,6 +288,7 @@ export function createCombatStore() {
 
       allyDirective: SQUAD_DIRECTIVE.HOLD,
       allyOrdersIssued: false,
+      allyHoldPosition: false,
       attackOrder: null,
       allyMoveOrder: null,
       reconMarks: [],
@@ -332,6 +335,7 @@ export function createCombatStore() {
           allyMoveOrder: null,
           allyDirective: SQUAD_DIRECTIVE.HOLD,
           allyOrdersIssued: true,
+          allyHoldPosition: false,
           controlledUnitId: id,
         });
         perfMetrics.recordEvent("vehicle.switch");
@@ -359,12 +363,25 @@ export function createCombatStore() {
         set((state) => ({
           allyDirective: directive,
           allyOrdersIssued: true,
+          allyHoldPosition: false,
           attackOrder: shouldClearAdvanceOrders ? null : state.attackOrder,
           allyMoveOrder: shouldClearAdvanceOrders ? null : state.allyMoveOrder,
           fireDesignation: shouldClearAdvanceOrders
             ? null
             : state.fireDesignation,
         }));
+      },
+
+      issueAllyHoldPosition: () => {
+        clearDesignationTimer();
+        set({
+          allyDirective: SQUAD_DIRECTIVE.HOLD,
+          allyOrdersIssued: true,
+          allyHoldPosition: true,
+          attackOrder: null,
+          allyMoveOrder: null,
+          fireDesignation: null,
+        });
       },
 
       issueAllyAttack: (
@@ -375,6 +392,7 @@ export function createCombatStore() {
         set({
           allyDirective: SQUAD_DIRECTIVE.ADVANCE,
           allyOrdersIssued: true,
+          allyHoldPosition: false,
           allyMoveOrder: null,
           fireDesignation: null,
           attackOrder: {
@@ -392,6 +410,7 @@ export function createCombatStore() {
         set({
           allyDirective: SQUAD_DIRECTIVE.ADVANCE,
           allyOrdersIssued: true,
+          allyHoldPosition: false,
           attackOrder: null,
           fireDesignation: null,
           allyMoveOrder: {
@@ -560,6 +579,7 @@ export function createCombatStore() {
           },
           allyDirective: SQUAD_DIRECTIVE.HOLD,
           allyOrdersIssued: false,
+          allyHoldPosition: false,
           attackOrder: null,
           allyMoveOrder: null,
           reconMarks: [],
