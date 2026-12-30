@@ -1,14 +1,12 @@
 // apps/toyota-wars/feature/vehciles/hooks/use-ai-tank-control.ts
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import {
-  COMBAT_CONFIG,
-  WRECK_LOOT,
-  type Team,
-  type WreckRegistry,
-} from "@toyota/combat";
+import { type Team, type WreckRegistry } from "@toyota/combat";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
 import type { useAITankRuntime } from "@/hooks/use-ai-tank-runtime";
+import { useDropDirector } from "@/store/battle/battle-selectors";
+import { useCombatStoreApi } from "@/store/combat/combat-store-provider";
+import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 
 type AITankRuntime = ReturnType<typeof useAITankRuntime>;
 
@@ -31,6 +29,9 @@ export function useAITankControl({
   terrain,
   wrecks,
 }: UseAITankControlParams) {
+  const dropDirector = useDropDirector();
+  const combatApi = useCombatStoreApi();
+  const playerApi = usePlayerStoreApi();
   const bodyGroupRef = useRef<THREE.Group>(null);
   const registryPosition = useRef(
     new THREE.Vector3(initialPosition[0], 0, initialPosition[1]),
@@ -63,15 +64,12 @@ export function useAITankControl({
     },
   });
 
-  // Handle Wreck Registration on Destruction
+  // Route enemy destruction through the dynamic DropDirector instead of guaranteed drops.
   useEffect(() => {
     if (!destroyed || team !== "enemy") return;
 
     const position = runtime.body.position;
-    const type =
-      Math.random() < COMBAT_CONFIG.WRECK_LOOT_AMMO_CHANCE
-        ? WRECK_LOOT.AMMO
-        : WRECK_LOOT.HEALTH;
+    const groundY = terrain.getHeight(position.x, position.z);
 
     wrecks.register({
       id: unitId,
@@ -81,15 +79,43 @@ export function useAITankControl({
         terrain.getVehicleHeight(position.x, position.z),
         position.z,
       ),
-      loot: {
-        type,
-        amount:
-          type === WRECK_LOOT.AMMO
-            ? COMBAT_CONFIG.WRECK_AMMO_REFILL
-            : COMBAT_CONFIG.WRECK_HEALTH_REFILL,
-      },
+      loot: null,
     });
-  }, [destroyed, team, unitId, wrecks, runtime.body, terrain]);
+
+    const playerState = playerApi.getState();
+    const combatState = combatApi.getState();
+    const playerHp =
+      combatState.health[combatState.controlledUnitId] ??
+      playerState.playerMaxHealth;
+    const hpRatio = Math.max(
+      0,
+      Math.min(1, playerHp / Math.max(1, playerState.playerMaxHealth)),
+    );
+    const totalAmmo =
+      playerState.playerAmmo.current + playerState.reserveAmmo.current;
+    const ammoRatio = Math.max(0, Math.min(1, totalAmmo / 400));
+    const unitMeta = combatState.units.find((u) => u.id === unitId);
+    const isLightTarget = unitMeta?.template === "light";
+
+    dropDirector.onEnemyKill(
+      position.x,
+      groundY,
+      position.z,
+      { hpRatio, ammoRatio, isLightTarget },
+      playerState.playerMaxHealth,
+      performance.now() / 1000,
+    );
+  }, [
+    combatApi,
+    destroyed,
+    dropDirector,
+    playerApi,
+    runtime.body,
+    team,
+    terrain,
+    unitId,
+    wrecks,
+  ]);
 
   return {
     bodyGroupRef,

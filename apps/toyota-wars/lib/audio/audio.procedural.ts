@@ -598,4 +598,37 @@ export class ProceduralAudio {
       console.warn("AudioContext blocked or not supported yet:", error);
     }
   }
+
+  /**
+   * Short metallic latch / wrench click played on salvage pickup collection.
+   */
+  public static playSalvagePickup(type: "ammo" | "repair"): void {
+    try {
+      const ctx = this.getContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const freqs = type === "ammo" ? [520, 780] : [640, 960];
+
+      freqs.forEach((freq, idx) => {
+        const start = now + idx * 0.055;
+        const osc = ctx.createOscillator();
+        osc.type = type === "ammo" ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(freq, start);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.18, start + 0.06);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(0.11, start + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.09);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.1);
+      });
+    } catch (error) {
+      console.warn("AudioContext blocked or not supported yet:", error);
+    }
+  }
 }

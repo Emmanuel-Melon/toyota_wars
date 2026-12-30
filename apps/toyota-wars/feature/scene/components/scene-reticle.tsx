@@ -12,6 +12,7 @@ import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { useAimControls } from "@/hooks/use-aim-controls";
 import { cn } from "@/lib/utils";
 import { EnemyMarkerLayer } from "../../combat/components/enemy-marker";
+import { SalvageMarkerLayer } from "../../combat/components/wreck-markers";
 import styles from "./scene-reticle.module.css";
 
 let reticleElement: HTMLDivElement | null = null;
@@ -61,6 +62,7 @@ export function SceneReticle({
         </div>
       </div>
       <EnemyMarkerLayer />
+      <SalvageMarkerLayer />
     </>
   );
 }

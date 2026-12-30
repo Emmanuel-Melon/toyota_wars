@@ -6,6 +6,7 @@ import { useShallow } from "zustand/react/shallow";
 import type { Unit, UnitRegistry } from "@/lib/squad/squad.registry";
 import type { ProjectileSystemHandle, WreckRegistry } from "@toyota/combat";
 import type { PlayerEngagementDirector } from "@toyota/ai";
+import type { DropDirector } from "@/lib/salvage/drop-director";
 import { useBattleStore } from "./battle-store-provider";
 
 export function useBattle(): {
@@ -13,6 +14,7 @@ export function useBattle(): {
   wrecks: WreckRegistry;
   projectiles: RefObject<ProjectileSystemHandle | null>;
   engagementDirector: PlayerEngagementDirector;
+  dropDirector: DropDirector;
 } {
   return useBattleStore(
     useShallow((s) => ({
@@ -20,6 +22,7 @@ export function useBattle(): {
       wrecks: s.wrecks,
       projectiles: s.projectiles,
       engagementDirector: s.engagementDirector,
+      dropDirector: s.dropDirector,
     })),
   );
 }
@@ -36,4 +39,8 @@ export function useProjectileSystem(): RefObject<ProjectileSystemHandle | null> 
 
 export function useWrecks(): WreckRegistry {
   return useBattleStore((s) => s.wrecks);
+}
+
+export function useDropDirector(): DropDirector {
+  return useBattleStore((s) => s.dropDirector);
 }
