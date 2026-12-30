@@ -8,7 +8,7 @@ import type { GameState } from "../game.types";
 import { MissionResultMenu } from "../../missions/components/mission-overlay";
 
 export function MissionResultScreen({ game }: { game: GameState }) {
-  const { returnToSkirmish } = useMissionSession();
+  const { returnToMenu } = useMissionSession();
   const { mission, result } = useMission();
   const nextMission =
     result?.outcome === "success" && mission
@@ -20,7 +20,7 @@ export function MissionResultScreen({ game }: { game: GameState }) {
       onRetry={() => game.restartRound(mission?.id ?? null)}
       onNext={nextMission ? () => game.restartRound(nextMission.id) : undefined}
       onExit={() => {
-        returnToSkirmish();
+        returnToMenu();
         game.clearPendingMission();
         game.setHasActiveRound(false);
         game.setMode("menu");

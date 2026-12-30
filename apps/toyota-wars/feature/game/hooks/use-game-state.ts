@@ -7,7 +7,20 @@ import {
   useRef,
   useState,
 } from "react";
-import { tutorialMissionId } from "@/lib/missions/missions.registry";
+import {
+  advanceCampaignSave,
+  campaignRepository,
+  createCampaignSave,
+  type CampaignSave,
+} from "@/lib/campaign/campaign-progress";
+import {
+  firstCampaignMissionId,
+  getMission,
+  getMissionPlayerLoadout,
+  resolveDevMissionParam,
+  resolveDevVehicleParam,
+  tutorialMissionId,
+} from "@/lib/missions/missions.registry";
 import { DEFAULT_PLAYER_LOADOUT } from "@/lib/vehicles/vehicle.config";
 import type { VehicleLoadout } from "@/lib/vehicles/vehicle.types";
 import { TUTORIAL_STEP_COUNT } from "../tutorial/tutorial-steps";
@@ -27,12 +40,14 @@ export function useGameState(): GameState {
   );
   const [pendingMissionId, setPendingMissionId] = useState<string | null>(null);
   const [hasActiveRound, setHasActiveRound] = useState(false);
+  const [savedCampaign, setSavedCampaign] = useState<CampaignSave | null>(null);
   const [tutorialActive, setTutorialActive] = useState(false);
   const [tutorialStep, setTutorialStep] = useState(0);
   const [readyRound, setReadyRound] = useState<number | null>(null);
   const loadStartedAtRef = useRef(Date.now());
   const readyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentRoundRef = useRef(round);
+  const didBootstrapUrlRef = useRef(false);
 
   useIsoLayoutEffect(() => {
     currentRoundRef.current = round;
@@ -60,59 +75,94 @@ export function useGameState(): GameState {
     }, remaining);
   }, [round]);
 
-  const resetRunState = useCallback(() => {
-    setPendingMissionId(null);
-    setHasActiveRound(false);
-    setTutorialActive(false);
-    setTutorialStep(0);
-  }, []);
+  const launchMission = useCallback(
+    (
+      missionId: string,
+      options?: { tutorial?: boolean; loadout?: VehicleLoadout },
+    ) => {
+      const tutorial = options?.tutorial ?? missionId === tutorialMissionId();
+      setPlayerLoadout(options?.loadout ?? getMissionPlayerLoadout(missionId));
+      setPendingMissionId(missionId);
+      setHasActiveRound(false);
+      setTutorialActive(tutorial);
+      setTutorialStep(0);
+      setRound((current) => current + 1);
+      setMode("playing");
+    },
+    [],
+  );
 
-  const openNewGame = useCallback(() => {
-    resetRunState();
-    setMode("new-game");
-  }, [resetRunState]);
+  // Hydrate persisted campaign state and honor dev URL overrides (?mission=...&vehicle=...)
+  useEffect(() => {
+    setSavedCampaign(campaignRepository.load());
 
-  const openMissionSelect = useCallback(() => {
-    resetRunState();
-    setMode("mission-select");
-  }, [resetRunState]);
+    if (didBootstrapUrlRef.current || typeof window === "undefined") return;
+    didBootstrapUrlRef.current = true;
 
-  const selectMission = useCallback((missionId: string) => {
-    setPendingMissionId(missionId);
-    setTutorialActive(false);
-    setTutorialStep(0);
-    setMode("vehicle-select");
+    const params = new URLSearchParams(window.location.search);
+    const rawMission = params.get("mission");
+    if (!rawMission) return;
+
+    const mission = resolveDevMissionParam(rawMission);
+    if (!mission) {
+      console.warn(`[dev] Unknown ?mission=${rawMission}`);
+      return;
+    }
+
+    const loadout = resolveDevVehicleParam(params.get("vehicle"));
+    launchMission(mission.id, { loadout });
+  }, [launchMission]);
+
+  const startNewCampaign = useCallback(() => {
+    const firstId = firstCampaignMissionId();
+    campaignRepository.clear();
+    campaignRepository.save(createCampaignSave(firstId));
+    setSavedCampaign(campaignRepository.load());
+    launchMission(firstId, { tutorial: false });
+  }, [launchMission]);
+
+  const continueCampaign = useCallback(() => {
+    const save = campaignRepository.load() ?? savedCampaign;
+    if (save && getMission(save.currentMissionId)) {
+      launchMission(save.currentMissionId, { tutorial: false });
+      return;
+    }
+    startNewCampaign();
+  }, [launchMission, savedCampaign, startNewCampaign]);
+
+  const recordMissionComplete = useCallback(
+    (completedMissionId: string, nextMissionId: string | null) => {
+      const current = campaignRepository.load() ?? savedCampaign;
+      const updated = advanceCampaignSave(
+        current,
+        completedMissionId,
+        nextMissionId,
+      );
+      campaignRepository.save(updated);
+      setSavedCampaign(campaignRepository.load());
+    },
+    [savedCampaign],
+  );
+
+  const openSurvival = useCallback(() => {
+    setMode("survival");
   }, []);
 
   const clearPendingMission = useCallback(() => setPendingMissionId(null), []);
 
-  const confirmLoadout = useCallback((loadout: VehicleLoadout) => {
-    setPlayerLoadout(loadout);
-    setRound((current) => current + 1);
-    setHasActiveRound(false);
-    setTutorialActive(false);
-    setTutorialStep(0);
-    setMode("playing");
-  }, []);
-
-  const restartRound = useCallback((missionId: string | null) => {
-    setPendingMissionId(missionId);
-    setHasActiveRound(false);
-    setTutorialActive(false);
-    setTutorialStep(0);
-    setRound((current) => current + 1);
-    setMode("playing");
-  }, []);
+  const restartRound = useCallback(
+    (missionId: string | null) => {
+      launchMission(missionId ?? firstCampaignMissionId());
+    },
+    [launchMission],
+  );
 
   const startTutorial = useCallback(() => {
-    setPlayerLoadout(DEFAULT_PLAYER_LOADOUT);
-    setPendingMissionId(tutorialMissionId());
-    setHasActiveRound(false);
-    setRound((current) => current + 1);
-    setTutorialStep(0);
-    setTutorialActive(true);
-    setMode("playing");
-  }, []);
+    launchMission(tutorialMissionId(), {
+      tutorial: true,
+      loadout: DEFAULT_PLAYER_LOADOUT,
+    });
+  }, [launchMission]);
 
   const advanceTutorial = useCallback(
     () =>
@@ -136,17 +186,18 @@ export function useGameState(): GameState {
     playerLoadout,
     pendingMissionId,
     hasActiveRound,
+    savedCampaign,
     tutorialActive,
     tutorialStep,
     graphicsReady,
     shellRef,
     setMode,
     setHasActiveRound,
-    openNewGame,
-    openMissionSelect,
-    selectMission,
+    startNewCampaign,
+    continueCampaign,
+    recordMissionComplete,
+    openSurvival,
     clearPendingMission,
-    confirmLoadout,
     restartRound,
     startTutorial,
     advanceTutorial,

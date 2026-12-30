@@ -58,10 +58,12 @@ export function resolveEscape(
   current: GameMode,
   hasActiveRound: boolean,
 ): GameMode {
-  if (current === "playing" || current === "settings") return "menu";
-  if (current === "new-game") return "menu";
-  if (current === "survival") return "new-game";
-  if (current === "mission-select") return "menu";
-  if (current === "vehicle-select") return "mission-select";
+  if (
+    current === "playing" ||
+    current === "settings" ||
+    current === "survival"
+  ) {
+    return "menu";
+  }
   return hasActiveRound ? "playing" : "menu";
 }

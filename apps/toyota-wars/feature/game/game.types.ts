@@ -1,15 +1,9 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { Team } from "@toyota/combat";
+import type { CampaignSave } from "@/lib/campaign/campaign-progress";
 import type { VehicleLoadout } from "@/lib/vehicles/vehicle.types";
 
-export type GameMode =
-  | "menu"
-  | "new-game"
-  | "survival"
-  | "vehicle-select"
-  | "mission-select"
-  | "playing"
-  | "settings";
+export type GameMode = "menu" | "survival" | "playing" | "settings";
 
 /** UI state + transitions. Returned by `useGameState`. */
 export type GameState = {
@@ -18,6 +12,7 @@ export type GameState = {
   playerLoadout: VehicleLoadout;
   pendingMissionId: string | null;
   hasActiveRound: boolean;
+  savedCampaign: CampaignSave | null;
   tutorialActive: boolean;
   tutorialStep: number;
   graphicsReady: boolean;
@@ -26,11 +21,14 @@ export type GameState = {
   setMode: Dispatch<SetStateAction<GameMode>>;
   setHasActiveRound: Dispatch<SetStateAction<boolean>>;
 
-  openNewGame: () => void;
-  openMissionSelect: () => void;
-  selectMission: (missionId: string) => void;
+  startNewCampaign: () => void;
+  continueCampaign: () => void;
+  recordMissionComplete: (
+    completedMissionId: string,
+    nextMissionId: string | null,
+  ) => void;
+  openSurvival: () => void;
   clearPendingMission: () => void;
-  confirmLoadout: (loadout: VehicleLoadout) => void;
   restartRound: (missionId: string | null) => void;
   startTutorial: () => void;
   advanceTutorial: () => void;
@@ -44,8 +42,5 @@ export type GameScreen =
   | { kind: "mission-result" }
   | { kind: "game-over"; winner: Team }
   | { kind: "playing" }
-  | { kind: "new-game" }
   | { kind: "survival" }
-  | { kind: "mission-select" }
-  | { kind: "vehicle-select" }
   | { kind: "main-menu"; subMode: "menu" | "settings" };

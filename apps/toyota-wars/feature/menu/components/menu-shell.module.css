@@ -2,16 +2,13 @@
   cursor: auto;
   color: var(--ui-text);
   background:
-    linear-gradient(rgb(var(--ui-text-rgb) / 0.05) 1px, transparent 1px) 0 0 /
-      60px 60px,
-    linear-gradient(90deg, rgb(var(--ui-text-rgb) / 0.05) 1px, transparent 1px)
-      0 0 / 60px 60px,
     radial-gradient(
       ellipse at center,
-      rgb(var(--ui-panel-rgb) / 0.45),
-      rgb(var(--ui-panel-rgb) / 0.88)
+      rgb(var(--ui-panel-rgb) / 0.35),
+      rgb(var(--ui-panel-rgb) / 0.8)
     ),
-    url("/img/bg.png") center / cover no-repeat;
+    url("/img/bg.webp") center / cover no-repeat,
+    var(--ui-panel);
   backdrop-filter: blur(7px) saturate(0.9);
   -webkit-backdrop-filter: blur(7px) saturate(0.9);
 }
@@ -75,6 +72,94 @@
 .cornerPanel {
   border: 1px solid rgb(var(--ui-secondary-rgb) / 0.4);
   background: rgb(var(--ui-panel-rgb) / 0.9);
+}
+
+/* Open, container-less main menu overlay */
+.heroOverlay {
+  cursor: auto;
+  color: var(--hud-bone);
+  background:
+    linear-gradient(
+      90deg,
+      rgb(18 15 11 / 0.78) 0%,
+      rgb(18 15 11 / 0.46) 36%,
+      rgb(18 15 11 / 0.08) 68%,
+      rgb(18 15 11 / 0.22) 100%
+    ),
+    url("/img/bg.webp") center / cover no-repeat,
+    var(--ui-panel);
+}
+
+.heroOverlayPaused {
+  background: linear-gradient(
+    90deg,
+    rgb(18 15 11 / 0.82) 0%,
+    rgb(18 15 11 / 0.5) 38%,
+    rgb(18 15 11 / 0.12) 72%,
+    rgb(18 15 11 / 0.25) 100%
+  );
+}
+
+.heroTitle {
+  color: #efe3cb;
+  text-shadow:
+    0 3px 18px rgb(0 0 0 / 0.72),
+    0 1px 2px rgb(0 0 0 / 0.9);
+}
+
+.heroNavItem {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 12px 4px 0;
+  border: 0;
+  background: transparent;
+  color: rgb(233 220 192 / 0.72);
+  font-family: var(--font-sans);
+  font-size: clamp(24px, 2.7vw, 34px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: none;
+  text-shadow:
+    0 2px 14px rgb(0 0 0 / 0.82),
+    0 1px 2px rgb(0 0 0 / 0.92);
+  cursor: pointer;
+  transition:
+    color 130ms ease-out,
+    transform 130ms ease-out;
+}
+
+.heroNavItem:hover,
+.heroNavItem:focus-visible,
+.heroNavItem[data-active="true"] {
+  color: #faf2e2;
+  transform: translateX(4px);
+  outline: none;
+}
+
+.heroChevron {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  color: #ea8c34;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition:
+    opacity 130ms ease-out,
+    transform 130ms ease-out;
+  filter: drop-shadow(0 1px 6px rgb(0 0 0 / 0.7));
+}
+
+.heroNavItem:hover .heroChevron,
+.heroNavItem:focus-visible .heroChevron,
+.heroNavItem[data-active="true"] .heroChevron {
+  opacity: 1;
+  transform: translateX(0);
 }
 
 .menuButton {

@@ -24,13 +24,22 @@ export function MissionAdvanceBridge({ game }: { game: GameState }) {
   const flow = useMissionFlow();
   const sawEndSceneFor = useRef<string | null>(null);
   const advancedFor = useRef<string | null>(null);
+  const recordedFor = useRef<string | null>(null);
 
   useEffect(() => {
     const missionId = mission?.id ?? null;
     if (status !== "success" || !mission || !missionId) {
       sawEndSceneFor.current = null;
       advancedFor.current = null;
+      recordedFor.current = null;
       return;
+    }
+
+    const next = getNextMission(allOrderedMissions(), mission);
+
+    if (!game.tutorialActive && recordedFor.current !== missionId) {
+      recordedFor.current = missionId;
+      game.recordMissionComplete(missionId, next?.id ?? null);
     }
 
     if ((getMissionOutro(missionId)?.steps.length ?? 0) === 0) return;
@@ -48,7 +57,6 @@ export function MissionAdvanceBridge({ game }: { game: GameState }) {
       return;
     }
 
-    const next = getNextMission(allOrderedMissions(), mission);
     if (!next) return;
 
     advancedFor.current = missionId;

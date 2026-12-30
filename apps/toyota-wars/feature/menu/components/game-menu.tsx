@@ -1,15 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { VehiclePreview } from "@/feature/menu/components/weapon-preview";
 import {
   MenuActions,
   MenuButton,
   MenuHeading,
-  MenuHint,
   MenuKey,
-  MenuPanel,
   MenuShell,
   MenuStatusBar,
   StatBar,
@@ -23,7 +21,11 @@ import {
 } from "@/lib/vehicles/vehicle.config";
 import type { VehicleLoadout } from "@/lib/vehicles/vehicle.types";
 import { cn } from "@/lib/utils";
-import { playMenuConfirm, playMenuNavigate, preloadMenuSfx } from "@/lib/audio/menu-sfx";
+import {
+  playMenuConfirm,
+  playMenuNavigate,
+  preloadMenuSfx,
+} from "@/lib/audio/menu-sfx";
 
 import shellStyles from "./menu-shell.module.css";
 
@@ -84,18 +86,24 @@ function getWeaponStats(weapon: WeaponConfig): VehicleStat[] {
 export function GameMenu({
   mode,
   canResume,
+  canContinue = false,
   fadeIn = false,
   onPlay,
+  onContinue,
   onNewGame,
+  onSurvival,
   onHowToPlay,
   onOpenSettings,
   onBack,
 }: {
   mode: GameMenuMode;
   canResume: boolean;
+  canContinue?: boolean;
   fadeIn?: boolean;
   onPlay: () => void;
+  onContinue?: () => void;
   onNewGame: () => void;
+  onSurvival: () => void;
   onHowToPlay: () => void;
   onOpenSettings: () => void;
   onBack: () => void;
@@ -104,62 +112,136 @@ export function GameMenu({
     preloadMenuSfx();
   }, []);
 
+  const menuItems = useMemo(
+    () => [
+      ...(canResume
+        ? [{ id: "resume", label: "Resume", action: onPlay }]
+        : canContinue && onContinue
+          ? [{ id: "continue", label: "Continue", action: onContinue }]
+          : []),
+      { id: "new-game", label: "New Game", action: onNewGame },
+      { id: "survival", label: "Survival", action: onSurvival },
+      { id: "how-to-play", label: "How To Play", action: onHowToPlay },
+      { id: "settings", label: "Settings", action: onOpenSettings },
+    ],
+    [
+      canContinue,
+      canResume,
+      onContinue,
+      onHowToPlay,
+      onNewGame,
+      onOpenSettings,
+      onPlay,
+      onSurvival,
+    ],
+  );
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [canContinue, canResume, mode]);
+
+  useEffect(() => {
+    if (mode !== "menu") return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "ArrowDown" || event.key === "s" || event.key === "S") {
+        event.preventDefault();
+        playMenuNavigate();
+        setActiveIndex((prev) => (prev + 1) % menuItems.length);
+      } else if (
+        event.key === "ArrowUp" ||
+        event.key === "w" ||
+        event.key === "W"
+      ) {
+        event.preventDefault();
+        playMenuNavigate();
+        setActiveIndex(
+          (prev) => (prev - 1 + menuItems.length) % menuItems.length,
+        );
+      } else if (event.key === "Enter" || event.key === " ") {
+        const current = menuItems[activeIndex];
+        if (!current) return;
+        event.preventDefault();
+        playMenuConfirm();
+        current.action();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeIndex, menuItems, mode]);
+
   if (mode === "menu") {
     return (
-      <MenuShell
-        label="Main menu"
-        align="corner"
-        fadeIn={fadeIn}
-        status={
-          <MenuStatusBar items={["UAV link", "Kordara theatre", "Command"]}>
-            <MenuKey keys="Tab">Navigate</MenuKey>
-            <MenuKey keys="Enter">Select</MenuKey>
-          </MenuStatusBar>
-        }
+      <div
+        className={cn(
+          shellStyles.heroOverlay,
+          canResume && shellStyles.heroOverlayPaused,
+          fadeIn && shellStyles.fadeIn,
+          "absolute inset-0 z-10 flex flex-col justify-between overflow-y-auto px-8 py-10 min-[920px]:px-[68px] min-[920px]:py-[56px]",
+        )}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Main menu"
       >
-        <MenuPanel>
-          <MenuHeading kicker="Command" title="Toyota Wars" />
-          <MenuActions stretch>
-            {canResume && (
-              <MenuButton
-                active
-                onClick={() => {
-                  playMenuConfirm();
-                  onPlay();
-                }}
-              >
-                Resume
-              </MenuButton>
+        <div className={cn(shellStyles.panel, "max-w-[540px] text-left")}>
+          <h1
+            className={cn(
+              shellStyles.heroTitle,
+              "font-sans text-[clamp(48px,6.4vw,84px)] font-bold uppercase leading-[0.94] tracking-[0.04em]",
             )}
-            <MenuButton
-              active={!canResume}
-              onClick={() => {
-                playMenuConfirm();
-                onNewGame();
-              }}
-            >
-              New Game
-            </MenuButton>
-            <MenuButton
-              onClick={() => {
-                playMenuConfirm();
-                onHowToPlay();
-              }}
-            >
-              How to Play
-            </MenuButton>
-            <MenuButton
-              onClick={() => {
-                playMenuConfirm();
-                onOpenSettings();
-              }}
-            >
-              Settings
-            </MenuButton>
-          </MenuActions>
-          {canResume && <MenuHint>Esc — resume operation</MenuHint>}
-        </MenuPanel>
-      </MenuShell>
+          >
+            Toyota Wars
+          </h1>
+
+          <nav
+            className="mt-14 flex flex-col items-start gap-3 min-[920px]:mt-20 min-[920px]:gap-4"
+            aria-label="Main navigation"
+          >
+            {menuItems.map((item, index) => {
+              const isActive = index === activeIndex;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-active={isActive}
+                  className={shellStyles.heroNavItem}
+                  onMouseEnter={() => {
+                    if (activeIndex !== index) {
+                      playMenuNavigate();
+                      setActiveIndex(index);
+                    }
+                  }}
+                  onFocus={() => setActiveIndex(index)}
+                  onClick={() => {
+                    playMenuConfirm();
+                    item.action();
+                  }}
+                >
+                  <span aria-hidden="true" className={shellStyles.heroChevron}>
+                    <svg
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-5 w-5"
+                    >
+                      <path d="M4 4.5L9.5 10L4 15.5" />
+                      <path d="M10.5 4.5L16 10L10.5 15.5" />
+                    </svg>
+                  </span>
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="mt-8 flex items-center justify-between font-mono text-[11px] tracking-[0.14em] text-hud-bone/55">
+          <span>{canResume ? "Esc — Resume operation" : ""}</span>
+        </div>
+      </div>
     );
   }
 
@@ -220,81 +302,6 @@ export function GameMenu({
         </tbody>
       </table>
       <MenuActions>
-        <MenuButton
-          onClick={() => {
-            playMenuConfirm();
-            onBack();
-          }}
-        >
-          Back
-        </MenuButton>
-      </MenuActions>
-    </MenuShell>
-  );
-}
-
-export function NewGameMenu({
-  onCampaign,
-  onSurvival,
-  onBack,
-}: {
-  onCampaign: () => void;
-  onSurvival: () => void;
-  onBack: () => void;
-}) {
-  return (
-    <MenuShell label="New game mode selection">
-      <MenuHeading
-        kicker="New Game"
-        title="Choose Mode"
-        subtitle="Pick Campaign or Survival"
-        small
-      />
-      <div
-        className="grid grid-cols-2 gap-3 max-[599px]:grid-cols-1"
-        role="group"
-        aria-label="Choose game mode"
-      >
-        <button
-          type="button"
-          data-active="true"
-          className={cn(shellStyles.card, "flex min-h-[170px] flex-col p-4")}
-          onClick={() => {
-            playMenuConfirm();
-            onCampaign();
-          }}
-        >
-          <span className="text-[11px] font-semibold tracking-[0.22em] opacity-80">
-            01
-          </span>
-          <span className="mt-6 text-[20px] font-semibold uppercase tracking-[0.06em]">
-            Campaign
-          </span>
-          <span className="mt-2 text-[11px] leading-[1.6] opacity-75">
-            Play authored missions and objectives.
-          </span>
-        </button>
-        <button
-          type="button"
-          data-active="false"
-          className={cn(shellStyles.card, "flex min-h-[170px] flex-col p-4")}
-          onClick={() => {
-            playMenuConfirm();
-            onSurvival();
-          }}
-        >
-          <span className="text-[11px] font-semibold tracking-[0.22em] opacity-80">
-            02
-          </span>
-          <span className="mt-6 text-[20px] font-semibold uppercase tracking-[0.06em]">
-            Survival
-          </span>
-          <span className="mt-2 text-[11px] leading-[1.6] opacity-75">
-            Hold the line against endless waves.
-          </span>
-        </button>
-      </div>
-      <MenuActions row>
         <MenuButton
           onClick={() => {
             playMenuConfirm();

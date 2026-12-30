@@ -7,13 +7,7 @@ import type { GameState, GameScreen } from "../game.types";
 import { MenuResumeVeil } from "@/feature/menu/components/menu-parts";
 import { PlayingHud } from "./playing-hud";
 import { GameOverScreen, MissionResultScreen } from "../screens/result-screens";
-import {
-  MainMenuScreen,
-  MissionSelectScreen,
-  NewGameScreen,
-  SurvivalScreen,
-  VehicleSelectScreen,
-} from "../screens/menu-screens";
+import { MainMenuScreen, SurvivalScreen } from "../screens/menu-screens";
 
 type Props = { screen: GameScreen; game: GameState; flow: FlowSnapshot };
 
@@ -42,14 +36,8 @@ export function GameScreenRouter({ screen, game, flow }: Props) {
           {resumedFromMenu && <MenuResumeVeil />}
         </>
       );
-    case "new-game":
-      return <NewGameScreen game={game} />;
     case "survival":
       return <SurvivalScreen game={game} />;
-    case "mission-select":
-      return <MissionSelectScreen game={game} />;
-    case "vehicle-select":
-      return <VehicleSelectScreen game={game} />;
     case "main-menu":
       return (
         <MainMenuScreen

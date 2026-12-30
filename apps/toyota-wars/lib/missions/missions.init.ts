@@ -43,6 +43,7 @@ missions.forEach((mission, index) => {
     flow: bundle.flow,
     debrief: bundle.debrief,
     outro: bundle.outro,
+    playerModel: bundle.playerModel,
     tutorial: bundle.tutorial,
   });
 });

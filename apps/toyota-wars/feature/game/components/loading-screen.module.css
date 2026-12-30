@@ -1,12 +1,13 @@
 .root {
   background:
     radial-gradient(
-      circle at 50% 42%,
-      rgb(var(--ui-primary-rgb) / 0.12),
-      rgb(var(--ui-panel-rgb) / 0.98) 62%
+      ellipse at center,
+      rgb(var(--ui-panel-rgb) / 0.35),
+      rgb(var(--ui-panel-rgb) / 0.8)
     ),
+    url("/img/loading.webp") center / cover no-repeat,
     var(--ui-panel);
-  text-shadow: 0 2px 18px rgb(var(--ui-panel-rgb) / 0.7);
+  text-shadow: 0 2px 18px rgb(var(--ui-panel-rgb) / 0.85);
 }
 
 .fill {

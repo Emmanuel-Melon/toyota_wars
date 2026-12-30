@@ -15,12 +15,9 @@ import type { GameMode, GameScreen } from "../game.types";
  * Resolves the single screen to render. Encodes the precedence rules that
  * were previously a nested ternary:
  *
- *   mission-finished > game-over > playing > mission-select > vehicle-select > menu
+ *   mission-finished > game-over > playing > survival > menu
  */
-export function useGameScreen(
-  mode: GameMode,
-  flow: FlowSnapshot,
-): GameScreen {
+export function useGameScreen(mode: GameMode, flow: FlowSnapshot): GameScreen {
   const { winner } = useCombatOutcome();
   const { mission, status } = useMission();
 
@@ -45,22 +42,12 @@ export function useGameScreen(
   }
 
   const missionActive = status === "briefing" || status === "active";
-  if (
-    winner &&
-    !missionActive &&
-    mode !== "vehicle-select" &&
-    mode !== "mission-select" &&
-    mode !== "new-game" &&
-    mode !== "survival"
-  ) {
+  if (winner && !missionActive && mode === "playing") {
     return { kind: "game-over", winner };
   }
 
   if (mode === "playing") return { kind: "playing" };
-  if (mode === "new-game") return { kind: "new-game" };
   if (mode === "survival") return { kind: "survival" };
-  if (mode === "mission-select") return { kind: "mission-select" };
-  if (mode === "vehicle-select") return { kind: "vehicle-select" };
   return {
     kind: "main-menu",
     subMode: mode === "settings" ? "settings" : "menu",
