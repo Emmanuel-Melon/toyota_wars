@@ -46,7 +46,8 @@ const reconTask: FlowTaskStep = {
   task: {
     kind: "drone-recon-confirm",
     target: reconTarget,
-    radius: 140,
+    targetSquadId: "scouts",
+    radius: 90,
     locksContact: true,
   },
 };

@@ -132,6 +132,14 @@ export function resolveDroneCommand(
   input: ResolveDroneCommandInput,
 ): DroneCommand | null {
   if (input.intent === "mark") {
+    const enemy = pickEnemy(input);
+    if (enemy) {
+      return {
+        kind: "target",
+        targetId: enemy.id,
+        point: { x: enemy.position.x, z: enemy.position.z },
+      };
+    }
     const point = pickGround(input);
     return point ? { kind: "move", point } : null;
   }

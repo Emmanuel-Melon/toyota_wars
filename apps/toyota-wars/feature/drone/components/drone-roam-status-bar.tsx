@@ -108,7 +108,6 @@ export function DroneRoamStatusBar({
           {String(Math.round(normalizedHeading)).padStart(3, "0")}°
         </span>
       </div>
-
     </div>
   );
 }

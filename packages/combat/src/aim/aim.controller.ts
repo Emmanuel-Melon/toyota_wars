@@ -42,6 +42,10 @@ export class AimController {
     return this.resolvedTargetId;
   }
 
+  public clearTarget(): void {
+    this.resolvedTargetId = null;
+  }
+
   public updateTarget(
     camera: THREE.Camera,
     aimState: AimState,

@@ -10,7 +10,9 @@ import {
   type ReactNode,
 } from "react";
 import { useMission } from "@/store/missions/mission-selectors";
+import { getMissionUnitPositions } from "@toyota/missions";
 import { resetDroneSignal } from "@/store/drone-signal/drone-signal-store";
+import { AUTO_RECON_MARK_ID } from "@/store/combat/combat-store";
 import { useCombatStoreApi } from "@/store/combat/combat-store-provider";
 import {
   useCameraModeActions,
@@ -24,7 +26,10 @@ import {
   getMissionOutro,
 } from "@/lib/missions/missions.registry";
 import { transmitRadio } from "@/lib/radio/radio.store";
-import { enemyMovementTransmission } from "@/feature/radio/radio-copy";
+import {
+  droneCoordinatesReceivedTransmission,
+  enemyMovementTransmission,
+} from "@/feature/radio/radio-copy";
 import {
   FIRST_CONTACT_ENGAGEMENT_IDS,
   FIRST_CONTACT_OBJECTIVE_IDS,
@@ -178,9 +183,7 @@ function MissionFlowBridge({ runner }: { runner: MissionFlowRunner }) {
 
   useEffect(() => {
     if (status !== "active") return;
-    combatApi
-      .getState()
-      .setAutoReconMark(activeObjective?.targetPoint ?? null);
+    combatApi.getState().setAutoReconMark(activeObjective?.targetPoint ?? null);
   }, [activeObjective, combatApi, status]);
 
   useEffect(() => {
@@ -208,6 +211,69 @@ function MissionFlowBridge({ runner }: { runner: MissionFlowRunner }) {
     sync();
     return runner.subscribe(sync);
   }, [combatApi, mode, runner, setMode, status]);
+
+  // Complete `drone-recon-confirm` reactively from canonical combat reconMarks
+  // (never from keyboard events) only when a player mark lands on the required
+  // enemy position.
+  useEffect(() => {
+    if (status !== "active") return;
+
+    let lastCheckedMarks = combatApi.getState().reconMarks;
+
+    return combatApi.subscribe((combatState) => {
+      if (combatState.reconMarks === lastCheckedMarks) return;
+      lastCheckedMarks = combatState.reconMarks;
+
+      const snap = runner.getSnapshot();
+      const task = snap.task;
+      if (
+        snap.phase !== "gameplay" ||
+        !task ||
+        task.completed ||
+        task.kind !== "drone-recon-confirm"
+      ) {
+        return;
+      }
+
+      const playerMarks = combatState.reconMarks.filter(
+        (mark) => mark.id !== AUTO_RECON_MARK_ID,
+      );
+      if (playerMarks.length === 0) return;
+
+      const radius = task.radius ?? 90;
+      const radiusSq = radius * radius;
+      const livePositions = getMissionUnitPositions();
+
+      const matched = playerMarks.find((mark) => {
+        let checkedLiveEnemy = false;
+        for (const unit of combatState.units) {
+          if (unit.team !== "enemy") continue;
+          if (task.targetSquadId && unit.squadId !== task.targetSquadId) {
+            continue;
+          }
+          if (combatState.getHealth(unit.id) <= 0) continue;
+
+          const pos = livePositions.get(unit.id) ?? unit.spawn;
+          if (!pos) continue;
+          checkedLiveEnemy = true;
+          const dx = mark.x - pos.x;
+          const dz = mark.z - pos.z;
+          if (dx * dx + dz * dz <= radiusSq) return true;
+        }
+
+        if (checkedLiveEnemy) return false;
+        if (!task.target) return false;
+        const dx = mark.x - task.target.x;
+        const dz = mark.z - task.target.z;
+        return dx * dx + dz * dz <= radiusSq;
+      });
+
+      if (!matched) return;
+
+      transmitRadio(droneCoordinatesReceivedTransmission(matched));
+      runner.completeTask(task.id);
+    });
+  }, [combatApi, runner, status]);
 
   return null;
 }

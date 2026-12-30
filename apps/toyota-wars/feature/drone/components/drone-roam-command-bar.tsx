@@ -72,14 +72,14 @@ export function DroneRoamCommandBar({
     },
     ...(isTouch
       ? [
-        {
-          id: "squad",
-          label: "SQUAD",
-          active: squadOpen,
-          ariaExpanded: squadOpen,
-          onClick: onToggleSquad,
-        } satisfies CommandBarItem,
-      ]
+          {
+            id: "squad",
+            label: "SQUAD",
+            active: squadOpen,
+            ariaExpanded: squadOpen,
+            onClick: onToggleSquad,
+          } satisfies CommandBarItem,
+        ]
       : []),
   ];
 

@@ -1,5 +1,3 @@
-
-
 export const DRONE_CAMERA_CONFIG = {
   offset: [0, 30, -12] as [number, number, number],
   lookAhead: 4,

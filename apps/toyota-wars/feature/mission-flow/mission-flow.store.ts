@@ -372,6 +372,7 @@ export class MissionFlowRunner {
         objective: step.objective,
         hint: step.hint,
         target: step.task.target,
+        targetSquadId: step.task.targetSquadId,
         radius: step.task.radius,
         completed: this.task?.completed ?? false,
         locksContact: step.task.locksContact === true,

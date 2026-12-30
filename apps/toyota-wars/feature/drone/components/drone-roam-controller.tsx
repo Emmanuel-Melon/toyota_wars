@@ -1,13 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { useThree } from "@react-three/fiber";
 import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { useBattle } from "@/store/battle/battle-selectors";
-import {
-  useCameraModeActions,
-  useCameraModeValue,
-} from "@/store/camera-mode/camera-mode-selectors";
+import { useCameraModeValue } from "@/store/camera-mode/camera-mode-selectors";
 import { useCombatStore } from "@/store/combat/combat-store-provider";
 import { useAutoReconMarked } from "@/store/combat/combat-selectors";
 import { useDroneSignal } from "@/store/drone-signal/drone-signal-store";
@@ -18,17 +15,13 @@ import {
 } from "@/store/player/player-selectors";
 import { useTutorialSquadGates } from "@/store/tutorial/tutorial-gates-selectors";
 import { useViewport } from "@/context/viewport-context";
-import {
-  useMissionFlow,
-  useMissionFlowRunner,
-} from "@/feature/mission-flow/mission-flow.context";
+import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { FIRE_DESIGNATION_GROUP } from "@/lib/squad/squad.types";
 import type { UnitRegistry } from "@/lib/squad/squad.registry";
 import type { MissionZone } from "@toyota/missions";
 import { transmitRadio } from "@/lib/radio/radio.store";
 import {
   droneCommandTransmission,
-  droneCoordinatesReceivedTransmission,
   droneMarkTransmission,
 } from "@/feature/radio/radio-copy";
 import { useGameFrame } from "@/render-loop";
@@ -95,7 +88,6 @@ export function DroneRoamController() {
   const { camera, size, gl } = useThree();
   const { registry } = useBattle();
   const mode = useCameraModeValue();
-  const { setMode } = useCameraModeActions();
   const { isTouch } = useViewport();
   const { playerBody: body, playerCommand: command } = usePlayerFrameRefs();
   const { paused, destroyed } = usePlayerGates();
@@ -109,9 +101,7 @@ export function DroneRoamController() {
   const { canCommand, reportCommand } = useTutorialSquadGates();
   const { state, input, reset, rotate, commandRequest, clearCommandRequest } =
     useDroneRoam();
-  const flow = useMissionFlow();
-  const flowRunner = useMissionFlowRunner();
-  const { phase } = flow;
+  const { phase } = useMissionFlow();
   const { mission } = useMission();
   const controlsLocked = paused || destroyed || phase !== "gameplay";
   const roamActive = isRoamMode(mode);
@@ -132,7 +122,7 @@ export function DroneRoamController() {
     modeRef.current = mode;
   }, [mode]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!roamActive) {
       pressed.current.clear();
       input.forward = 0;
@@ -178,32 +168,6 @@ export function DroneRoamController() {
 
       if (intent === "mark") {
         if (autoReconMarked) return;
-
-        const task = flowRunner.getSnapshot().task;
-        if (task && !task.completed && task.kind === "drone-recon-confirm") {
-          const isFirstContact = mission?.id === "first-contact";
-          const inRadius = (() => {
-            if (!task.target) return isFirstContact;
-            const radius = task.radius ?? 120;
-            const dx = resolved.point.x - task.target.x;
-            const dz = resolved.point.z - task.target.z;
-            return dx * dx + dz * dz <= radius * radius;
-          })();
-
-          if (isFirstContact || inRadius) {
-            addReconMark(resolved.point);
-            transmitRadio(droneMarkTransmission(resolved.point));
-            transmitRadio(droneCoordinatesReceivedTransmission(resolved.point));
-            if (isFirstContact) setMode("chase");
-            flowRunner.completeTask(task.id);
-            const next = flowRunner.getSnapshot().task;
-            if (next?.kind === "exit-drone" && !next.completed) {
-              flowRunner.completeTask(next.id);
-            }
-            return;
-          }
-        }
-
         addReconMark(resolved.point);
         transmitRadio(droneMarkTransmission(resolved.point));
         return;
@@ -236,23 +200,6 @@ export function DroneRoamController() {
           detail: intent === "type63" ? `FIRE MISSION ${target}` : target,
         }),
       );
-
-      const task = flowRunner.getSnapshot().task;
-      if (
-        task &&
-        !task.completed &&
-        task.kind === "drone-recon-confirm" &&
-        task.target
-      ) {
-        const radius = task.radius ?? 120;
-        const dx = resolved.point.x - task.target.x;
-        const dz = resolved.point.z - task.target.z;
-        if (dx * dx + dz * dz <= radius * radius) {
-          transmitRadio(droneMarkTransmission(resolved.point));
-          transmitRadio(droneCoordinatesReceivedTransmission(resolved.point));
-          flowRunner.completeTask(task.id);
-        }
-      }
     },
     [
       addReconMark,
@@ -263,15 +210,12 @@ export function DroneRoamController() {
       canCommand,
       controlsLocked,
       designateFire,
-      flowRunner,
       getHealth,
       issueAllyAttack,
       issueAllyMove,
-      mission?.id,
       registry,
       reportCommand,
       roamActive,
-      setMode,
       size.height,
       size.width,
     ],

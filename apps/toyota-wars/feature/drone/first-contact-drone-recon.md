@@ -24,7 +24,7 @@ Most of the skeleton is in place — this is mostly wiring, not new systems.
 - `briefingCutscene` — includes `fc_drone_prompt` dialogue.
 - Task step `first-contact-recon` (`kind: "drone-recon-confirm"`,
   `target` = centroid of scout spawnPoints, `radius: 140`) with hint text
-  *"Press V to activate drone… press M… mark and report coordinates"*.
+  _"Press V to activate drone… press M… mark and report coordinates"_.
 - `coordinatesConfirmedCutscene` — "COORDINATES RECEIVED" dialogue.
 - `enemyApproachCutscene` — "HOSTILE MOVEMENT", enemy actors advancing.
 - `commandWarningCutscene` — "ENGAGE".
@@ -73,7 +73,7 @@ hides when `task.completed` or the phase leaves gameplay.
 `camera: "scripted"`. There is no step that waits for the player to leave
 drone mode.
 
-Worse, the transition is currently messy: camera *mode* stays `"drone"`, so
+Worse, the transition is currently messy: camera _mode_ stays `"drone"`, so
 `DroneRoamOverlay` keeps rendering (`playing-hud.tsx` only checks
 `isRoamMode`), `CameraModeControl` is disabled during flow
 (`camera-mode-control.tsx:29` — `flowActive` blocks `cycleMode`), and the
@@ -126,7 +126,7 @@ means the 3D marker approach, not `feature/missions/minimap/`.
 
 ### 3. Radio "brace for incoming attack"
 
-`fc_enemy_approach` is cutscene *dialogue* (subtitle), not a radio
+`fc_enemy_approach` is cutscene _dialogue_ (subtitle), not a radio
 transmission. To get actual radio chatter when enemies start moving:
 
 - `feature/radio/radio-copy.ts`: add e.g. `enemyMovementTransmission()`
@@ -145,29 +145,29 @@ transmission. To get actual radio chatter when enemies start moving:
 
 ### 4. Prompt sequencing summary
 
-| Step | Active UI | Completion |
-|---|---|---|
-| `first-contact-recon` task | `DroneReconPrompt`: "PRESS V…" then "use M to mark" | mark inside radius |
-| `exit-drone` task (new) | prompt: "PRESS V TO EXIT DRONE MODE" | camera mode → `"chase"` |
-| `coordinatesConfirmedCutscene` | cutscene + dialogue | auto-advance |
-| `enemyApproachCutscene` | cutscene + `enemyMovementTransmission` radio | auto-advance |
-| `commandWarningCutscene` | "ENGAGE" | → gameplay, scouts advancing |
+| Step                           | Active UI                                           | Completion                   |
+| ------------------------------ | --------------------------------------------------- | ---------------------------- |
+| `first-contact-recon` task     | `DroneReconPrompt`: "PRESS V…" then "use M to mark" | mark inside radius           |
+| `exit-drone` task (new)        | prompt: "PRESS V TO EXIT DRONE MODE"                | camera mode → `"chase"`      |
+| `coordinatesConfirmedCutscene` | cutscene + dialogue                                 | auto-advance                 |
+| `enemyApproachCutscene`        | cutscene + `enemyMovementTransmission` radio        | auto-advance                 |
+| `commandWarningCutscene`       | "ENGAGE"                                            | → gameplay, scouts advancing |
 
 ## Files
 
-| File | Change |
-|---|---|
-| `lib/mission-flow/mission-flow.types.ts` | add `"exit-drone"` task kind |
-| `lib/missions/data/01-first-contact/mission.ts` | insert exit-drone step; adjust hints |
-| `feature/mission-flow/mission-flow.context.tsx` | (optional) step-enter hook for radio |
-| `feature/mission-flow/mission-flow.store.ts` | (optional) `onStepEnter` hook if needed |
-| `feature/camera/components/drone-roam-controller.tsx` | persist marks; maybe force-exit on mark |
-| `feature/missions/components/drone-recon-prompt.tsx` (or new component) | exit-drone prompt state |
-| `store/combat/combat-store.ts` + selectors | `reconMarks`, `addReconMark`, reset |
-| `feature/combat/components/recon-mark-marker.tsx` | NEW — 3D markers per mark |
-| `feature/scene/components/scene.tsx` | mount `ReconMarkMarker` |
-| `feature/radio/radio-copy.ts` | `enemyMovementTransmission` |
-| `feature/camera/camera.types.ts` / camera-mode store | verify scripted-flow exit path |
+| File                                                                    | Change                                  |
+| ----------------------------------------------------------------------- | --------------------------------------- |
+| `lib/mission-flow/mission-flow.types.ts`                                | add `"exit-drone"` task kind            |
+| `lib/missions/data/01-first-contact/mission.ts`                         | insert exit-drone step; adjust hints    |
+| `feature/mission-flow/mission-flow.context.tsx`                         | (optional) step-enter hook for radio    |
+| `feature/mission-flow/mission-flow.store.ts`                            | (optional) `onStepEnter` hook if needed |
+| `feature/camera/components/drone-roam-controller.tsx`                   | persist marks; maybe force-exit on mark |
+| `feature/missions/components/drone-recon-prompt.tsx` (or new component) | exit-drone prompt state                 |
+| `store/combat/combat-store.ts` + selectors                              | `reconMarks`, `addReconMark`, reset     |
+| `feature/combat/components/recon-mark-marker.tsx`                       | NEW — 3D markers per mark               |
+| `feature/scene/components/scene.tsx`                                    | mount `ReconMarkMarker`                 |
+| `feature/radio/radio-copy.ts`                                           | `enemyMovementTransmission`             |
+| `feature/camera/camera.types.ts` / camera-mode store                    | verify scripted-flow exit path          |
 
 ## Open questions
 

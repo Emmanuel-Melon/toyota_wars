@@ -423,7 +423,9 @@ export function PlayerWeapon() {
           )
         : null;
     const visibleAiTarget =
-      aiTargetPosition && canSeePoint(aiTargetPosition) ? aiTargetPosition : null;
+      aiTargetPosition && canSeePoint(aiTargetPosition)
+        ? aiTargetPosition
+        : null;
 
     const visibleEnemies = visibleEnemiesRef.current;
     visibleEnemies.length = 0;
@@ -466,7 +468,9 @@ export function PlayerWeapon() {
     }
 
     const hasAimTarget =
-      aimMode === "manual" || targetUnit !== undefined || visibleAiTarget !== null;
+      aimMode === "manual" ||
+      targetUnit !== undefined ||
+      visibleAiTarget !== null;
 
     if (hasAimTarget) {
       calculatePredictedIntercept(

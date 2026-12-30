@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useMission } from "@/store/missions/mission-selectors";
+import { useRoamActive } from "@/store/camera-mode/camera-mode-selectors";
 import { tutorialMissionId } from "@/lib/missions/missions.registry";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { cn } from "@/lib/utils";
@@ -19,10 +20,18 @@ export function MissionObjectiveOverlay({
   hidden?: boolean;
 }) {
   const { status, mission, elapsed, objectives } = useMission();
+  const roamActive = useRoamActive();
   const flow = useMissionFlow();
 
   const visible = objectives.filter((objective) => !objective.hidden);
   const task = flow.task;
+  const promptBannerActive =
+    mission?.id === "first-contact" &&
+    flow.phase === "gameplay" &&
+    !!task &&
+    !task.completed &&
+    ((task.kind === "drone-recon-confirm" && !roamActive) ||
+      (task.kind === "exit-drone" && roamActive));
   const show =
     !hidden &&
     !!mission &&
@@ -36,7 +45,11 @@ export function MissionObjectiveOverlay({
       {show ? (
         <motion.div
           key="mission-objectives"
-          className={styles.overlay}
+          className={cn(
+            styles.overlay,
+            roamActive && styles.roam,
+            promptBannerActive && styles.belowPrompt,
+          )}
           role="status"
           aria-live="polite"
           aria-label="Mission objectives"

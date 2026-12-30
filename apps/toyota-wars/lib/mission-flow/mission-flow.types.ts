@@ -76,6 +76,8 @@ export type FlowTaskStep = {
   task: {
     kind: FlowTaskKind;
     target?: { x: number; z: number };
+    /** Optional enemy squad whose live unit positions satisfy a recon mark task. */
+    targetSquadId?: string;
     radius?: number;
     /** hold-zone: how long the zone must be held. */
     seconds?: number;
@@ -98,6 +100,7 @@ export type FlowTaskSnapshot = {
   objective: string;
   hint?: string;
   target?: { x: number; z: number };
+  targetSquadId?: string;
   radius?: number;
   completed: boolean;
   locksContact: boolean;

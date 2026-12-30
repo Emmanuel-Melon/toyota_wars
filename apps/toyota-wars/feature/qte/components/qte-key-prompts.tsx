@@ -2,7 +2,10 @@
 
 import type { QteInput, QtePrompt } from "@/lib/mission-flow/qte/qte.types";
 import { useViewport } from "@/context/viewport-context";
-import { ActionPromptCard, type PromptKeyItem } from "../../drone/components/action-prompt-card";
+import {
+  ActionPromptCard,
+  type PromptKeyItem,
+} from "@/components/action-prompt-card";
 
 interface QteKeyPromptsProps {
   prompt: QtePrompt;
@@ -45,6 +48,7 @@ export function QteKeyPrompts({
           ? "Tap the action prompt to respond in time."
           : "Press the prompted key to respond in time."
       }
+      placement="bottom-center"
       keys={keys}
       isTouch={isTouch}
     />

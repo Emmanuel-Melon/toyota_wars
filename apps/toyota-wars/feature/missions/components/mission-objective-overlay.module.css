@@ -9,6 +9,20 @@
   text-shadow: 0 1px 8px rgb(0 0 0 / 0.65);
 }
 
+.roam {
+  left: calc(2.5vw + 24px);
+  top: calc(2.5dvh + 56px);
+  z-index: 21;
+}
+
+.belowPrompt {
+  top: 126px;
+}
+
+.roam.belowPrompt {
+  top: calc(2.5dvh + 150px);
+}
+
 .header {
   display: flex;
   align-items: center;
@@ -100,6 +114,19 @@
     left: 10px;
     top: 136px;
     width: min(320px, calc(100vw - 20px));
+  }
+
+  .roam {
+    left: calc(2.5vw + 12px);
+    top: calc(2.5dvh + 52px);
+  }
+
+  .belowPrompt {
+    top: calc(env(safe-area-inset-top) + 102px);
+  }
+
+  .roam.belowPrompt {
+    top: calc(2.5dvh + 132px);
   }
 
   .list {

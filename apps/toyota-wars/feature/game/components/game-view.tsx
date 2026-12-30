@@ -165,7 +165,7 @@ export function GameView({
   const screen = useGameScreen(game.mode, flow);
   const radioActive = game.hasActiveRound && screen.kind === "playing";
   const introCutsceneDone = !flow.sequenceId || flow.phase === "gameplay";
-  const showRadioUi = radioActive && introCutsceneDone;
+  const showRadioUi = radioActive && introCutsceneDone && !roamActive;
   // Keep the paused battle rendered behind the pause menu.
   const pauseMenuOpen = game.hasActiveRound && screen.kind === "main-menu";
   const sceneActive =
@@ -207,10 +207,7 @@ export function GameView({
       />
       <MissionObjectiveOverlay hidden={screen.kind !== "playing"} />
       <DroneReconPrompt hidden={screen.kind !== "playing"} />
-      <DroneBarkBridge
-        hidden={screen.kind !== "playing"}
-        round={game.round}
-      />
+      <DroneBarkBridge hidden={screen.kind !== "playing"} round={game.round} />
       <ReconMarkTracker hidden={screen.kind !== "playing"} />
       <RadioBridge
         active={radioActive}
