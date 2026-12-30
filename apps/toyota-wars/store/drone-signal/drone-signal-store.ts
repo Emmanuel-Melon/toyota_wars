@@ -21,9 +21,13 @@ export const useDroneSignal = create<DroneSignalState>()((set) => {
   const apply = (patch: Partial<DroneSignalState>) =>
     set((state) => {
       const spatialJam =
-        patch.spatialJam !== undefined ? clamp01(patch.spatialJam) : state.spatialJam;
+        patch.spatialJam !== undefined
+          ? clamp01(patch.spatialJam)
+          : state.spatialJam;
       const scriptedJam =
-        patch.scriptedJam !== undefined ? clamp01(patch.scriptedJam) : state.scriptedJam;
+        patch.scriptedJam !== undefined
+          ? clamp01(patch.scriptedJam)
+          : state.scriptedJam;
       const jammingLevel = Math.max(spatialJam, scriptedJam);
       if (
         spatialJam === state.spatialJam &&

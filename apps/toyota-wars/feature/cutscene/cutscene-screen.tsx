@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
-import { useMissionFlow, useMissionFlowRunner } from "../mission-flow/mission-flow.context";
+import {
+  useMissionFlow,
+  useMissionFlowRunner,
+} from "../mission-flow/mission-flow.context";
 import { CutsceneCaptionBlock } from "./components/CutsceneCaptionBlock";
 import { playDialogueLine, stopDialogueLine } from "@/lib/audio/dialogue-audio";
 

@@ -1,6 +1,4 @@
-export {
-  PLAYER_CAMERA_CONFIG,
-} from "./camera.config";
+export { PLAYER_CAMERA_CONFIG } from "./camera.config";
 export { CameraModeControl } from "./components/camera-mode-control";
 export { DroneRoamController } from "../drone/components/drone-roam-controller";
 export {

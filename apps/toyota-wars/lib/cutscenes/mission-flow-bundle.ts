@@ -42,9 +42,7 @@ export function validateMissionSequence<TStep extends FlowStep>(
 ): void {
   const allSteps = steps.all();
   const registeredStepIds = new Set(allSteps.map((step) => step.id));
-  const sequencedStepIds = new Set(
-    sequence.getSteps().map((step) => step.id),
-  );
+  const sequencedStepIds = new Set(sequence.getSteps().map((step) => step.id));
 
   for (const step of allSteps) {
     if (!sequencedStepIds.has(step.id)) {

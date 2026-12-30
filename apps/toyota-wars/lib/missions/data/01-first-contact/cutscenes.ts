@@ -8,10 +8,7 @@ import {
   FIRST_CONTACT_OUTRO_IDS,
 } from "./ids";
 import { createDialogueResolver } from "@/lib/cutscenes/dialog.resolver";
-import {
-  createStandbySquad,
-  relativeActor,
-} from "@/lib/cutscenes/actors";
+import { createStandbySquad, relativeActor } from "@/lib/cutscenes/actors";
 import { ALLY_PALETTES } from "@/lib/palettes";
 import type { FlowCutsceneActor } from "@/lib/cutscenes/cutscene.types";
 import { firstContactShots } from "./camera";

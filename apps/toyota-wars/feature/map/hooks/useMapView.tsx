@@ -21,7 +21,15 @@ function clampView(v: View, w: number, h: number): View {
   return { k: v.k, x, y };
 }
 
-function zoomAt(v: View, cx: number, cy: number, nextK: number, fit: number, w: number, h: number): View {
+function zoomAt(
+  v: View,
+  cx: number,
+  cy: number,
+  nextK: number,
+  fit: number,
+  w: number,
+  h: number,
+): View {
   const k = Math.min(fit * MAX_ZOOM, Math.max(fit, nextK));
   const wx = (cx - v.x) / v.k;
   const wy = (cy - v.y) / v.k;
@@ -37,7 +45,13 @@ export function useMapView() {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [view, setView] = useState<View | null>(null);
 
-  const drag = useRef<{ sx: number; sy: number; vx: number; vy: number; moved: boolean } | null>(null);
+  const drag = useRef<{
+    sx: number;
+    sy: number;
+    vx: number;
+    vy: number;
+    moved: boolean;
+  } | null>(null);
   /** True after a drag, so the click that ends it doesn't deselect or select. */
   const didDrag = useRef(false);
 
@@ -59,7 +73,11 @@ export function useMapView() {
   useEffect(() => {
     if (!size.w || !size.h) return;
     setView((v) =>
-      clampView(v ? { ...v, k: Math.max(v.k, fit) } : { k: fit, x: 0, y: 0 }, size.w, size.h),
+      clampView(
+        v ? { ...v, k: Math.max(v.k, fit) } : { k: fit, x: 0, y: 0 },
+        size.w,
+        size.h,
+      ),
     );
   }, [size, fit]);
 
@@ -73,7 +91,17 @@ export function useMapView() {
       const cx = e.clientX - rect.left;
       const cy = e.clientY - rect.top;
       setView((v) =>
-        v ? zoomAt(v, cx, cy, v.k * Math.exp(-e.deltaY * 0.0015), fit, rect.width, rect.height) : v,
+        v
+          ? zoomAt(
+              v,
+              cx,
+              cy,
+              v.k * Math.exp(-e.deltaY * 0.0015),
+              fit,
+              rect.width,
+              rect.height,
+            )
+          : v,
       );
     };
     el.addEventListener("wheel", onWheel, { passive: false });
@@ -83,7 +111,13 @@ export function useMapView() {
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 || !view) return;
     didDrag.current = false;
-    drag.current = { sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false };
+    drag.current = {
+      sx: e.clientX,
+      sy: e.clientY,
+      vx: view.x,
+      vy: view.y,
+      moved: false,
+    };
   };
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -97,7 +131,9 @@ export function useMapView() {
       e.currentTarget.setPointerCapture(e.pointerId);
     }
     if (d.moved) {
-      setView((v) => (v ? clampView({ ...v, x: d.vx + dx, y: d.vy + dy }, size.w, size.h) : v));
+      setView((v) =>
+        v ? clampView({ ...v, x: d.vx + dx, y: d.vy + dy }, size.w, size.h) : v,
+      );
     }
   };
 
@@ -106,7 +142,11 @@ export function useMapView() {
   };
 
   const zoomBy = (factor: number) =>
-    setView((v) => (v ? zoomAt(v, size.w / 2, size.h / 2, v.k * factor, fit, size.w, size.h) : v));
+    setView((v) =>
+      v
+        ? zoomAt(v, size.w / 2, size.h / 2, v.k * factor, fit, size.w, size.h)
+        : v,
+    );
 
   const current = view ?? { x: 0, y: 0, k: fit };
 

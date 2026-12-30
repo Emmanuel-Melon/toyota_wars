@@ -74,8 +74,7 @@ export function useRadioBarkTriggers(params: {
     };
   }, [active, events, round, busyRef, triggerRef]);
 
-  const healthRatio =
-    playerMaxHealth > 0 ? playerHealth / playerMaxHealth : 1;
+  const healthRatio = playerMaxHealth > 0 ? playerHealth / playerMaxHealth : 1;
 
   useEffect(() => {
     if (!active || playerMaxHealth <= 0) return;
@@ -133,8 +132,7 @@ export function useSystemBarkTriggers(params: {
     dangerLatchedRef.current = false;
   });
 
-  const healthRatio =
-    playerMaxHealth > 0 ? playerHealth / playerMaxHealth : 1;
+  const healthRatio = playerMaxHealth > 0 ? playerHealth / playerMaxHealth : 1;
 
   useEffect(() => {
     if (!active || playerMaxHealth <= 0) return;
@@ -291,8 +289,7 @@ export function useSquadBarkTriggers(params: {
     };
   }, [active, events, round, busyRef, triggerRef]);
 
-  const healthRatio =
-    playerMaxHealth > 0 ? playerHealth / playerMaxHealth : 1;
+  const healthRatio = playerMaxHealth > 0 ? playerHealth / playerMaxHealth : 1;
 
   useEffect(() => {
     if (!active || playerMaxHealth <= 0) return;

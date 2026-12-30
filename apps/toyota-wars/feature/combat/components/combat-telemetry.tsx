@@ -4,7 +4,8 @@ import { cn } from "@/lib/utils";
 import { useCombatTelemetry } from "@/store/combat/combat-selectors";
 
 export function CombatTelemetry({ compact = false }: { compact?: boolean }) {
-  const { enemiesDestroyed, livingAllies, livingEnemies } = useCombatTelemetry();
+  const { enemiesDestroyed, livingAllies, livingEnemies } =
+    useCombatTelemetry();
 
   return (
     <div className="flex min-w-0 items-center">

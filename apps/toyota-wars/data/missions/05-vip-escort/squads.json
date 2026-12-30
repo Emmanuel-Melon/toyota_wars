@@ -4,12 +4,8 @@
     {
       "id": "vip",
       "team": "ally",
-      "units": [
-        { "template": "medium", "isLeader": true }
-      ],
-      "spawnPoints": [
-        { "x": -24, "z": 246 }
-      ],
+      "units": [{ "template": "medium", "isLeader": true }],
+      "spawnPoints": [{ "x": -24, "z": 246 }],
       "personality": {
         "aggression": 0.25,
         "caution": 0.85
@@ -49,12 +45,8 @@
     {
       "id": "intel",
       "team": "ally",
-      "units": [
-        { "template": "radar" }
-      ],
-      "spawnPoints": [
-        { "x": 0, "z": 290 }
-      ],
+      "units": [{ "template": "radar" }],
+      "spawnPoints": [{ "x": 0, "z": 290 }],
       "personality": {
         "aggression": 0.2,
         "caution": 0.9

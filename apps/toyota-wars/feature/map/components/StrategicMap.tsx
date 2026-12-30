@@ -6,7 +6,12 @@ import { useBaseLayer } from "../hooks/useBaseLayer";
 import { useMapView } from "../hooks/useMapView";
 import { indexMissionsByLocation } from "../missionindex";
 import { MAP_CSS, STRIPES_ID } from "../theme";
-import type { Faction, Knowledge, MapLocation, MissionLocation } from "../types";
+import type {
+  Faction,
+  Knowledge,
+  MapLocation,
+  MissionLocation,
+} from "../types";
 import { MapControls } from "./MapControls";
 import { MapLegend } from "./MapLegend";
 import { Marker } from "./Marker";
@@ -43,17 +48,26 @@ export function StrategicMap({
   style,
 }: StrategicMapProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const { containerRef, containerProps, view, rel, ready, didDrag, zoomBy } = useMapView();
+  const { containerRef, containerProps, view, rel, ready, didDrag, zoomBy } =
+    useMapView();
 
   const knowledge = useMemo<Record<string, Knowledge>>(
     () =>
       knowledgeProp ??
-      Object.fromEntries(locations.map((l) => [l.id, "confirmed" as Knowledge])),
+      Object.fromEntries(
+        locations.map((l) => [l.id, "confirmed" as Knowledge]),
+      ),
     [knowledgeProp, locations],
   );
   const kn = (id: string): Knowledge => knowledge[id] ?? "unknown";
 
-  const canvasRef = useBaseLayer({ locations, factions, knowledge, fog, parchmentSrc });
+  const canvasRef = useBaseLayer({
+    locations,
+    factions,
+    knowledge,
+    fog,
+    parchmentSrc,
+  });
 
   const select = (id: string | null) => {
     setSelectedId(id);
@@ -67,8 +81,14 @@ export function StrategicMap({
     () => locations.filter((l) => (knowledge[l.id] ?? "unknown") !== "unknown"),
     [locations, knowledge],
   );
-  const byId = useMemo(() => new Map(locations.map((l) => [l.id, l])), [locations]);
-  const missionIndex = useMemo(() => indexMissionsByLocation(missions), [missions]);
+  const byId = useMemo(
+    () => new Map(locations.map((l) => [l.id, l])),
+    [locations],
+  );
+  const missionIndex = useMemo(
+    () => indexMissionsByLocation(missions),
+    [missions],
+  );
 
   const regions = visible.filter((l) => l.category === "region");
   // The selected marker is drawn last so it sits on top.
@@ -86,7 +106,11 @@ export function StrategicMap({
   const legendFactions = useMemo(() => {
     const seen = new Map<string, Faction>();
     for (const l of visible) {
-      if ((knowledge[l.id] ?? "unknown") !== "confirmed" || !l.controllingFactionId) continue;
+      if (
+        (knowledge[l.id] ?? "unknown") !== "confirmed" ||
+        !l.controllingFactionId
+      )
+        continue;
       const f = factions[l.controllingFactionId];
       if (f) seen.set(f.id, f);
     }
@@ -144,19 +168,34 @@ export function StrategicMap({
           aria-label="Strategic map of Kordara"
         >
           <defs>
-            <pattern id={STRIPES_ID} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <pattern
+              id={STRIPES_ID}
+              width="4"
+              height="4"
+              patternUnits="userSpaceOnUse"
+              patternTransform="rotate(45)"
+            >
               <rect width="1.6" height="4" fill="rgba(255,255,255,0.6)" />
             </pattern>
           </defs>
 
           <RegionLabels regions={regions} />
-          <RouteLayer routes={routes} byId={byId} scale={scale} activeMissionId={activeMissionId} />
+          <RouteLayer
+            routes={routes}
+            byId={byId}
+            scale={scale}
+            activeMissionId={activeMissionId}
+          />
 
           {pins.map((loc) => (
             <Marker
               key={loc.id}
               loc={loc}
-              faction={loc.controllingFactionId ? factions[loc.controllingFactionId] : undefined}
+              faction={
+                loc.controllingFactionId
+                  ? factions[loc.controllingFactionId]
+                  : undefined
+              }
               knowledge={kn(loc.id)}
               scale={scale}
               selected={loc.id === selectedId}
@@ -179,14 +218,21 @@ export function StrategicMap({
         </svg>
       </div>
 
-      <MapControls onZoomIn={() => zoomBy(1.4)} onZoomOut={() => zoomBy(1 / 1.4)} />
+      <MapControls
+        onZoomIn={() => zoomBy(1.4)}
+        onZoomOut={() => zoomBy(1 / 1.4)}
+      />
       <MapLegend factions={legendFactions} />
 
       {selected && (
         <SelectionCard
           location={selected}
           knowledge={kn(selected.id)}
-          faction={selected.controllingFactionId ? factions[selected.controllingFactionId] : undefined}
+          faction={
+            selected.controllingFactionId
+              ? factions[selected.controllingFactionId]
+              : undefined
+          }
           missions={missionIndex.get(selected.id)}
         />
       )}

@@ -36,7 +36,8 @@ export function validateLocations(
   const seenCoords = new Map<string, string>();
 
   for (const l of locations) {
-    if (l.parentId === l.id) problems.push(`${l.id}: parentId points to itself`);
+    if (l.parentId === l.id)
+      problems.push(`${l.id}: parentId points to itself`);
     else if (l.parentId && !ids.has(l.parentId))
       problems.push(`${l.id}: parentId "${l.parentId}" does not exist`);
 

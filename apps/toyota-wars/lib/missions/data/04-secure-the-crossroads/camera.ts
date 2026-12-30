@@ -13,5 +13,7 @@ export const secureTheCrossroadsShots = {
     relativeShot([-16, -26, 12], [60, -170, 3], { fov: 52 }),
   ),
   missionComplete: endOnChase(CAMERA_PRESETS.junctionComplete),
-  extraction: endOnChase(worldShot([20, 12, -60], atWorld([42, 3, -150]), { fov: 50 })),
+  extraction: endOnChase(
+    worldShot([20, 12, -60], atWorld([42, 3, -150]), { fov: 50 }),
+  ),
 } as const satisfies Record<string, CameraShotSpec>;

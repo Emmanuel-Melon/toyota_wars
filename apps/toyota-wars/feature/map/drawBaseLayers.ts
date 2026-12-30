@@ -23,7 +23,13 @@ const ZONE_RADIUS: Partial<Record<MapLocation["category"], number>> = {
 
 export function hexToRgba(hex: string, alpha: number): string {
   const h = hex.replace("#", "");
-  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+  const full =
+    h.length === 3
+      ? h
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : h;
   const n = parseInt(full, 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
@@ -58,7 +64,10 @@ function getNoiseTile(): HTMLCanvasElement {
   return tile;
 }
 
-function drawParchment(ctx: CanvasRenderingContext2D, image?: CanvasImageSource | null) {
+function drawParchment(
+  ctx: CanvasRenderingContext2D,
+  image?: CanvasImageSource | null,
+) {
   if (image) {
     ctx.drawImage(image, 0, 0, WORLD, WORLD);
     return;
@@ -99,7 +108,10 @@ function drawGrid(ctx: CanvasRenderingContext2D) {
   ctx.restore();
 }
 
-function drawControlZones(ctx: CanvasRenderingContext2D, input: BaseLayerInput) {
+function drawControlZones(
+  ctx: CanvasRenderingContext2D,
+  input: BaseLayerInput,
+) {
   const { locations, factions, knowledge } = input;
   ctx.save();
   ctx.globalCompositeOperation = "multiply";
@@ -107,7 +119,9 @@ function drawControlZones(ctx: CanvasRenderingContext2D, input: BaseLayerInput) 
   for (const loc of locations) {
     if (knowledge[loc.id] !== "confirmed") continue;
     const radius = ZONE_RADIUS[loc.category];
-    const faction = loc.controllingFactionId ? factions[loc.controllingFactionId] : undefined;
+    const faction = loc.controllingFactionId
+      ? factions[loc.controllingFactionId]
+      : undefined;
     if (!radius || !faction) continue;
 
     const { x, y } = loc.mapCoords;
@@ -177,7 +191,10 @@ function drawFog(ctx: CanvasRenderingContext2D, input: BaseLayerInput) {
 }
 
 /** Redraws the whole base layer. Call it when data changes, not on pan/zoom. */
-export function drawBaseLayer(canvas: HTMLCanvasElement, input: BaseLayerInput) {
+export function drawBaseLayer(
+  canvas: HTMLCanvasElement,
+  input: BaseLayerInput,
+) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const s = canvas.width / WORLD;

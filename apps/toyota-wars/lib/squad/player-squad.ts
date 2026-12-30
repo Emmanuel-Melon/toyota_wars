@@ -25,7 +25,8 @@ export const PLAYER_SUPPORT_SQUAD_ID = "player-squad";
 
 const MEMBERS = squadData.members as unknown as readonly SquadMemberData[];
 
-const PRIMARY_MEMBER = MEMBERS.find((member) => member.slot === 1) ?? MEMBERS[0];
+const PRIMARY_MEMBER =
+  MEMBERS.find((member) => member.slot === 1) ?? MEMBERS[0];
 
 const SUPPORT_MEMBERS = MEMBERS.filter(
   (member) => member.characterId !== PRIMARY_MEMBER.characterId,
@@ -119,8 +120,7 @@ export function createPlayerSupportSquad(
   const rightZ = -Math.sin(heading);
 
   const units = SUPPORT_MEMBERS.map((member, index) => {
-    const template = (member.vehicle.template ??
-      "medium") as UnitTemplateId;
+    const template = (member.vehicle.template ?? "medium") as UnitTemplateId;
     const model = (member.vehicle.model ??
       UNIT_TEMPLATES[template].model) as VehicleModelId;
     const offset = SUPPORT_LOCAL_OFFSETS[index] ?? [0, -10];

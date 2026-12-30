@@ -1,6 +1,13 @@
 // apps/toyota-wars/lib/mission-flow/camera/shot.builder.ts
 
-import { rel, CameraShotSpec, onPlayer, atWorld, CameraPoint, CameraKeyframeSpec } from "../mission-flow/camera/camera.types";
+import {
+  rel,
+  CameraShotSpec,
+  onPlayer,
+  atWorld,
+  CameraPoint,
+  CameraKeyframeSpec,
+} from "../mission-flow/camera/camera.types";
 import { FlowVec3 } from "../mission-flow/mission-flow.types";
 
 /** Default starting camera matching the live gameplay chase view. */

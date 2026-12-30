@@ -20,7 +20,11 @@ import {
   getWorldLocation,
 } from "@/lib/world/locations";
 import { cn } from "@/lib/utils";
-import { playMenuConfirm, playMenuNavigate, preloadMenuSfx } from "@/lib/audio/menu-sfx";
+import {
+  playMenuConfirm,
+  playMenuNavigate,
+  preloadMenuSfx,
+} from "@/lib/audio/menu-sfx";
 
 const MAX_DIFFICULTY = 5;
 

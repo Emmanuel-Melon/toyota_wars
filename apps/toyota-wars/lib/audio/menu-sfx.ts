@@ -19,7 +19,11 @@ export function preloadMenuSfx(): void {
   if (!confirmAudio) confirmAudio = getAudio(CONFIRM_SRC, 0.55);
 }
 
-function play(audio: HTMLAudioElement | null, src: string, volume: number): void {
+function play(
+  audio: HTMLAudioElement | null,
+  src: string,
+  volume: number,
+): void {
   if (typeof window === "undefined") return;
   const base = audio ?? getAudio(src, volume);
   if (!base) return;

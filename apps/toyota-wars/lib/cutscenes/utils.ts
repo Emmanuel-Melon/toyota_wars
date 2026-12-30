@@ -1,12 +1,20 @@
 // apps/toyota-wars/lib/cutscenes/utils.ts
-import type { FlowNode, FlowStep, FlowTransition, MissionBeat } from "./cutscene.types";
+import type {
+  FlowNode,
+  FlowStep,
+  FlowTransition,
+  MissionBeat,
+} from "./cutscene.types";
 
 export const autoNext = (nextStepId?: string): FlowTransition => ({
   type: "auto",
   nextStepId,
 });
 
-export const onEvent = (event: string, nextStepId?: string): FlowTransition => ({
+export const onEvent = (
+  event: string,
+  nextStepId?: string,
+): FlowTransition => ({
   type: "event",
   event,
   nextStepId,

@@ -15,5 +15,7 @@ export const cutTheHeadShots = {
   ),
   commandWarning: endOnChase(CAMERA_PRESETS.overShoulder),
   missionComplete: endOnChase(CAMERA_PRESETS.heroLow),
-  extraction: endOnChase(worldShot([34, 14, 288], atWorld([0, 2, 232]), { fov: 50 })),
+  extraction: endOnChase(
+    worldShot([34, 14, 288], atWorld([0, 2, 232]), { fov: 50 }),
+  ),
 } as const satisfies Record<string, CameraShotSpec>;

@@ -13,7 +13,10 @@ import {
 } from "@/lib/palettes";
 import type { FlowActorAnchor } from "@/lib/mission-flow/mission-flow.types";
 import { useGameFrame } from "@/render-loop";
-import { useMissionFlow, useMissionFlowRunner } from "../../mission-flow/mission-flow.context";
+import {
+  useMissionFlow,
+  useMissionFlowRunner,
+} from "../../mission-flow/mission-flow.context";
 import type { MissionFlowRunner } from "../../mission-flow/mission-flow.store";
 import type { FlowCutsceneActor } from "@/lib/cutscenes/cutscene.types";
 import { anchorXZ } from "./cutscene-soldiers";

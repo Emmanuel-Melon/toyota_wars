@@ -9,8 +9,6 @@
   "requires": [],
   "rewards": {
     "xp": 100,
-    "unlocks": [
-      "hold-the-line"
-    ]
+    "unlocks": ["hold-the-line"]
   }
 }

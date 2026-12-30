@@ -12,7 +12,11 @@ export function ReconMarkMarkers() {
   return (
     <>
       {marks.map((mark) => (
-        <MapMarker key={mark.id} kind="recon" point={{ x: mark.x, z: mark.z }} />
+        <MapMarker
+          key={mark.id}
+          kind="recon"
+          point={{ x: mark.x, z: mark.z }}
+        />
       ))}
     </>
   );

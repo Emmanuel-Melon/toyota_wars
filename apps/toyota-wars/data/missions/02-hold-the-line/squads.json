@@ -4,10 +4,7 @@
     {
       "id": "guard",
       "team": "ally",
-      "units": [
-        { "template": "medium" },
-        { "template": "medium" }
-      ],
+      "units": [{ "template": "medium" }, { "template": "medium" }],
       "spawnPoints": [
         { "x": -6.5, "z": -1.6, "yaw": 0.3 },
         { "x": 6.5, "z": -1.6, "yaw": -0.3 }
@@ -32,12 +29,8 @@
     {
       "id": "intel",
       "team": "ally",
-      "units": [
-        { "template": "radar" }
-      ],
-      "spawnPoints": [
-        { "x": 0, "z": 300 }
-      ],
+      "units": [{ "template": "radar" }],
+      "spawnPoints": [{ "x": 0, "z": 300 }],
       "spawnLayout": "authored",
       "personality": {
         "aggression": 0.2,

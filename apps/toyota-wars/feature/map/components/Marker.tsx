@@ -1,5 +1,11 @@
 // apps/toyota-wars/feature/map/components/Marker.tsx
-import { INK, PAPER_HALO, SELECT, STRIPES_ID, UNCONFIRMED_FILL } from "../theme";
+import {
+  INK,
+  PAPER_HALO,
+  SELECT,
+  STRIPES_ID,
+  UNCONFIRMED_FILL,
+} from "../theme";
 import type { Faction, Knowledge, MapLocation } from "../types";
 
 interface Props {
@@ -13,7 +19,15 @@ interface Props {
   onSelect: () => void;
 }
 
-export function Marker({ loc, faction, knowledge, scale, selected, showLabel, onSelect }: Props) {
+export function Marker({
+  loc,
+  faction,
+  knowledge,
+  scale,
+  selected,
+  showLabel,
+  onSelect,
+}: Props) {
   const confirmed = knowledge === "confirmed";
   const rumored = knowledge === "rumored";
   const fill = confirmed && faction ? faction.color : UNCONFIRMED_FILL;
@@ -38,23 +52,52 @@ export function Marker({ loc, faction, knowledge, scale, selected, showLabel, on
         }
       }}
     >
-      <circle className="sm-hit" r={21} fill="transparent" stroke="transparent" />
-      {selected && <circle r={22} fill="none" stroke={SELECT} strokeWidth={2.2} />}
+      <circle
+        className="sm-hit"
+        r={21}
+        fill="transparent"
+        stroke="transparent"
+      />
+      {selected && (
+        <circle r={22} fill="none" stroke={SELECT} strokeWidth={2.2} />
+      )}
 
       <StatusRings status={status} fill={fill} />
 
-      <Shape category={loc.category} fill={rumored ? "rgba(154, 142, 118, 0.25)" : fill} dashed={rumored} />
+      <Shape
+        category={loc.category}
+        fill={rumored ? "rgba(154, 142, 118, 0.25)" : fill}
+        dashed={rumored}
+      />
       {status === "occupied" && (
-        <Shape category={loc.category} fill={`url(#${STRIPES_ID})`} stroke="none" />
+        <Shape
+          category={loc.category}
+          fill={`url(#${STRIPES_ID})`}
+          stroke="none"
+        />
       )}
 
       {rumored && (
-        <text textAnchor="middle" y={4.5} fontSize={13} fontWeight={700} fontFamily="Georgia, serif" fill={INK}>
+        <text
+          textAnchor="middle"
+          y={4.5}
+          fontSize={13}
+          fontWeight={700}
+          fontFamily="Georgia, serif"
+          fill={INK}
+        >
           ?
         </text>
       )}
 
-      {showLabel && <Label loc={loc} faction={faction} rumored={rumored} confirmed={confirmed} />}
+      {showLabel && (
+        <Label
+          loc={loc}
+          faction={faction}
+          rumored={rumored}
+          confirmed={confirmed}
+        />
+      )}
     </g>
   );
 }
@@ -70,12 +113,26 @@ function Shape({
   stroke?: string;
   dashed?: boolean;
 }) {
-  const p = { fill, stroke, strokeWidth: 1.6, strokeDasharray: dashed ? "3 2" : undefined };
+  const p = {
+    fill,
+    stroke,
+    strokeWidth: 1.6,
+    strokeDasharray: dashed ? "3 2" : undefined,
+  };
   switch (category) {
     case "installation":
       return <rect x={-8} y={-8} width={16} height={16} {...p} />;
     case "naturalFeature":
-      return <rect x={-7} y={-7} width={14} height={14} transform="rotate(45)" {...p} />;
+      return (
+        <rect
+          x={-7}
+          y={-7}
+          width={14}
+          height={14}
+          transform="rotate(45)"
+          {...p}
+        />
+      );
     default:
       return <circle r={9} {...p} />;
   }
@@ -86,12 +143,26 @@ function StatusRings({ status, fill }: { status: string; fill: string }) {
     case "besieged":
       return (
         <>
-          <circle className="sm-pulse" r={15} fill="none" stroke={fill} strokeWidth={2} />
+          <circle
+            className="sm-pulse"
+            r={15}
+            fill="none"
+            stroke={fill}
+            strokeWidth={2}
+          />
           <circle r={15} fill="none" stroke={INK} strokeWidth={1.4} />
         </>
       );
     case "contested":
-      return <circle r={15} fill="none" stroke={INK} strokeWidth={1.6} strokeDasharray="4 3" />;
+      return (
+        <circle
+          r={15}
+          fill="none"
+          stroke={INK}
+          strokeWidth={1.6}
+          strokeDasharray="4 3"
+        />
+      );
     case "fortified":
       return (
         <>
@@ -102,7 +173,15 @@ function StatusRings({ status, fill }: { status: string; fill: string }) {
     case "secure":
     case "active":
     case "hostile":
-      return <circle r={14} fill="none" stroke={INK} strokeWidth={1} strokeOpacity={0.7} />;
+      return (
+        <circle
+          r={14}
+          fill="none"
+          stroke={INK}
+          strokeWidth={1}
+          strokeOpacity={0.7}
+        />
+      );
     default:
       return null;
   }
@@ -120,7 +199,11 @@ function Label({
   confirmed: boolean;
 }) {
   return (
-    <g pointerEvents="none" fontFamily="Georgia, 'Times New Roman', serif" textAnchor="middle">
+    <g
+      pointerEvents="none"
+      fontFamily="Georgia, 'Times New Roman', serif"
+      textAnchor="middle"
+    >
       <text
         y={31}
         fontSize={13}
@@ -134,7 +217,14 @@ function Label({
         {rumored ? "Unconfirmed" : loc.name}
       </text>
       {confirmed && faction && (
-        <text y={44} fontSize={11} fill={INK} stroke={PAPER_HALO} strokeWidth={3} paintOrder="stroke">
+        <text
+          y={44}
+          fontSize={11}
+          fill={INK}
+          stroke={PAPER_HALO}
+          strokeWidth={3}
+          paintOrder="stroke"
+        >
           {faction.shortName}
         </text>
       )}

@@ -12,7 +12,12 @@ interface Props {
   activeMissionId?: string;
 }
 
-export function MissionPins({ locations, missionIndex, scale, activeMissionId }: Props) {
+export function MissionPins({
+  locations,
+  missionIndex,
+  scale,
+  activeMissionId,
+}: Props) {
   return (
     <>
       {locations.map((loc) => {
@@ -27,12 +32,26 @@ export function MissionPins({ locations, missionIndex, scale, activeMissionId }:
             {here.map(({ mission, n }, i) => {
               const active = mission.missionId === activeMissionId;
               return (
-                <g key={mission.missionId} transform={`translate(${16 + i * 20} -18)`}>
+                <g
+                  key={mission.missionId}
+                  transform={`translate(${16 + i * 20} -18)`}
+                >
                   <title>{mission.missionName}</title>
                   {active && (
-                    <circle className="sm-pulse" r={9} fill="none" stroke={SELECT} strokeWidth={2} />
+                    <circle
+                      className="sm-pulse"
+                      r={9}
+                      fill="none"
+                      stroke={SELECT}
+                      strokeWidth={2}
+                    />
                   )}
-                  <circle r={9} fill={active ? SELECT : INK} stroke={PAPER_HALO} strokeWidth={1.5} />
+                  <circle
+                    r={9}
+                    fill={active ? SELECT : INK}
+                    stroke={PAPER_HALO}
+                    strokeWidth={1.5}
+                  />
                   <text
                     textAnchor="middle"
                     y={4}

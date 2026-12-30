@@ -16,7 +16,9 @@ export function RouteLayer({ routes, byId, scale, activeMissionId }: Props) {
     <>
       {routes.map((m) => {
         const from = byId.get(m.locationId);
-        const to = m.destinationLocationId ? byId.get(m.destinationLocationId) : undefined;
+        const to = m.destinationLocationId
+          ? byId.get(m.destinationLocationId)
+          : undefined;
         if (!from || !to) return null;
 
         const a = from.mapCoords;
@@ -36,7 +38,9 @@ export function RouteLayer({ routes, byId, scale, activeMissionId }: Props) {
               strokeDasharray="7 5"
               vectorEffect="non-scaling-stroke"
             />
-            <g transform={`translate(${(a.x + b.x) / 2} ${(a.y + b.y) / 2}) scale(${scale}) rotate(${angle})`}>
+            <g
+              transform={`translate(${(a.x + b.x) / 2} ${(a.y + b.y) / 2}) scale(${scale}) rotate(${angle})`}
+            >
               <polygon points="-6,-5 7,0 -6,5" fill={INK} fillOpacity={0.7} />
             </g>
           </g>

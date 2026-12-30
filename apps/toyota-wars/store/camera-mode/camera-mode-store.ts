@@ -1,8 +1,5 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
-import {
-  nextCameraMode,
-  type CameraMode,
-} from "@/feature/camera/camera.types";
+import { nextCameraMode, type CameraMode } from "@/feature/camera/camera.types";
 import { isDroneMode } from "@/feature/drone/drone.types";
 
 export type CameraModeStoreState = {

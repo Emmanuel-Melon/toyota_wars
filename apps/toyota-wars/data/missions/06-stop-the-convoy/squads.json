@@ -34,10 +34,7 @@
     {
       "id": "convoy-screen",
       "team": "enemy",
-      "units": [
-        { "template": "light" },
-        { "template": "light" }
-      ],
+      "units": [{ "template": "light" }, { "template": "light" }],
       "spawnPoints": [
         { "x": -60, "z": -204 },
         { "x": 60, "z": -204 }
@@ -53,10 +50,7 @@
     {
       "id": "interceptors",
       "team": "ally",
-      "units": [
-        { "template": "medium" },
-        { "template": "medium" }
-      ],
+      "units": [{ "template": "medium" }, { "template": "medium" }],
       "spawnPoints": [
         { "x": -30, "z": 252 },
         { "x": 30, "z": 252 }
@@ -72,12 +66,8 @@
     {
       "id": "intel",
       "team": "ally",
-      "units": [
-        { "template": "radar" }
-      ],
-      "spawnPoints": [
-        { "x": 0, "z": 290 }
-      ],
+      "units": [{ "template": "radar" }],
+      "spawnPoints": [{ "x": 0, "z": 290 }],
       "personality": {
         "aggression": 0.2,
         "caution": 0.9

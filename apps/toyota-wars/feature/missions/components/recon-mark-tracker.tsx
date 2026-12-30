@@ -46,10 +46,7 @@ function TrackerDirectionArrow({
         fill="none"
         aria-hidden="true"
       >
-        <path
-          d="M8 1.5L13.5 12.5L8 9.6L2.5 12.5L8 1.5Z"
-          fill="currentColor"
-        />
+        <path d="M8 1.5L13.5 12.5L8 9.6L2.5 12.5L8 1.5Z" fill="currentColor" />
       </svg>
     </span>
   );

@@ -59,7 +59,11 @@
       "isAlly": true,
       "archetype": "Forward Scout",
       "vehicleStation": "sensor_optics",
-      "vehicle": { "name": "Jackal Three", "model": "hilux", "template": "light" },
+      "vehicle": {
+        "name": "Jackal Three",
+        "model": "hilux",
+        "template": "light"
+      },
       "traits": ["Observant", "Analytical", "Detail-oriented"],
       "bioSummary": "Forward scout and signals analyst; almost always the first to spot ambushes or anomalies.",
       "gameplay": {
@@ -80,7 +84,11 @@
       "isAlly": true,
       "archetype": "Heavy Gunner & Medic",
       "vehicleStation": "driver_loader",
-      "vehicle": { "name": "Jackal Four", "model": "hiace", "template": "heavy" },
+      "vehicle": {
+        "name": "Jackal Four",
+        "model": "hiace",
+        "template": "heavy"
+      },
       "traits": ["Sociable", "Outspoken", "Ground-level perspective"],
       "bioSummary": "Provides heavy suppression, medical support, and candid commentary that cuts through military stiffness.",
       "gameplay": {

@@ -44,8 +44,8 @@ export function createBarkResolver<T extends RadioBarkSchema>(config: {
 
       const speakerFiltered = options?.availableSpeakerIds
         ? pool.filter((entry) =>
-          options.availableSpeakerIds!.includes(entry.speakerId),
-        )
+            options.availableSpeakerIds!.includes(entry.speakerId),
+          )
         : pool;
 
       if (speakerFiltered.length === 0) return null;

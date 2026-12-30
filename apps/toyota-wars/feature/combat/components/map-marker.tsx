@@ -189,7 +189,13 @@ export function MapMarker({
       beamMaterial: bMat,
       pipMaterial: cMat,
     };
-  }, [style.accentColor, style.beamOpacity, style.color, style.radius, style.ringOpacity]);
+  }, [
+    style.accentColor,
+    style.beamOpacity,
+    style.color,
+    style.radius,
+    style.ringOpacity,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -223,7 +229,9 @@ export function MapMarker({
 
     const elapsed = clock.elapsedTime;
     const rawDelta =
-      prevElapsedRef.current === null ? 0 : Math.max(0, elapsed - prevElapsedRef.current);
+      prevElapsedRef.current === null
+        ? 0
+        : Math.max(0, elapsed - prevElapsedRef.current);
     prevElapsedRef.current = elapsed;
 
     // 1. Deploy / spawn animation (eased out scale + beam rise)
@@ -260,7 +268,8 @@ export function MapMarker({
       const pulseScale = 0.85 + pulsePhase * 0.65;
       const pulseFade = Math.pow(1 - pulsePhase, 1.6);
       pulseRingRef.current.scale.setScalar(pulseScale);
-      pulseRingMaterial.opacity = style.ringOpacity * 0.75 * pulseFade * easedDeploy;
+      pulseRingMaterial.opacity =
+        style.ringOpacity * 0.75 * pulseFade * easedDeploy;
     }
 
     outerRingMaterial.opacity =

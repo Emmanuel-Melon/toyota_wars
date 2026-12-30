@@ -22,11 +22,21 @@ export function MapLegend({ factions }: Props) {
       }}
     >
       {factions.map((f) => (
-        <div key={f.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ width: 11, height: 11, background: f.color, border: `1px solid ${INK}` }} />
+        <div
+          key={f.id}
+          style={{ display: "flex", alignItems: "center", gap: 8 }}
+        >
+          <span
+            style={{
+              width: 11,
+              height: 11,
+              background: f.color,
+              border: `1px solid ${INK}`,
+            }}
+          />
           {f.name}
         </div>
       ))}
     </FloatingPanel>
   );
-}        
+}

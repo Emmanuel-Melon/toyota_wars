@@ -1,7 +1,12 @@
 import type { DrawContext } from "../minimap.types";
 import { RECON_MARK_COLOR, TAU } from "../colors";
 
-export function drawReconMark({ ctx, state, projection, time }: DrawContext): void {
+export function drawReconMark({
+  ctx,
+  state,
+  projection,
+  time,
+}: DrawContext): void {
   const mark = state.reconMarks[0];
   if (!mark) return;
   const { toX, toY } = projection;

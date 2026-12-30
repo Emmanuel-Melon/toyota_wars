@@ -10,7 +10,10 @@ import type {
 } from "@/lib/mission-flow/mission-flow.types";
 import { ALLY_SOLDIER_PALETTE, ENEMY_SOLDIER_PALETTE } from "@/lib/palettes";
 import { useGameFrame } from "@/render-loop";
-import { useMissionFlow, useMissionFlowRunner } from "../../mission-flow/mission-flow.context";
+import {
+  useMissionFlow,
+  useMissionFlowRunner,
+} from "../../mission-flow/mission-flow.context";
 import type { MissionFlowRunner } from "../../mission-flow/mission-flow.store";
 import type { FlowCutsceneActor } from "@/lib/cutscenes/cutscene.types";
 

@@ -5,10 +5,7 @@ import charactersData from "@/data/world/characters.json";
 import squadData from "@/data/world/squad.json";
 import { ActiveSquadBanner } from "./ActiveSquadBanner";
 import { InactiveSquadBanner } from "./InactiveSquadBanner";
-import type {
-  CharacterId,
-  SquadMemberRuntimeState,
-} from "./squad-hud.types";
+import type { CharacterId, SquadMemberRuntimeState } from "./squad-hud.types";
 
 interface SquadRosterHudProps {
   activeCharacterId: CharacterId;
@@ -27,7 +24,7 @@ export function SquadRosterHud({
       squadData.members[0];
 
     const others = squadData.members.filter(
-      (m) => m.characterId !== active.characterId
+      (m) => m.characterId !== active.characterId,
     );
 
     return [active, ...others].map((member) => {
@@ -63,7 +60,7 @@ export function SquadRosterHud({
             runtime={runtime}
             onSelect={onSelectCharacter}
           />
-        )
+        ),
       )}
     </div>
   );

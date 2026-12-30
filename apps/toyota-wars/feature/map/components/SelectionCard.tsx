@@ -11,7 +11,12 @@ interface Props {
   missions?: MissionHere[];
 }
 
-export function SelectionCard({ location, knowledge, faction, missions }: Props) {
+export function SelectionCard({
+  location,
+  knowledge,
+  faction,
+  missions,
+}: Props) {
   const rumored = knowledge === "rumored";
   const confirmed = knowledge === "confirmed";
 

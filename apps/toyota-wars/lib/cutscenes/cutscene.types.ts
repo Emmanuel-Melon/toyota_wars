@@ -55,11 +55,7 @@ export interface CutsceneSpec {
 
 /** Narrative grouping for organizing mission steps (distinct from runtime FlowPhase) */
 export type MissionBeat =
-  | "briefing"
-  | "recon"
-  | "engagement"
-  | "debrief"
-  | "outro";
+  "briefing" | "recon" | "engagement" | "debrief" | "outro";
 
 export type FlowTransition =
   | { type: "auto"; nextStepId?: string }

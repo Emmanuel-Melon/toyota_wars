@@ -1,4 +1,4 @@
-// apps/toyota-wars/feature/map/components/FloatingPanel.tsx.    
+// apps/toyota-wars/feature/map/components/FloatingPanel.tsx.
 
 import type { CSSProperties, ReactNode } from "react";
 

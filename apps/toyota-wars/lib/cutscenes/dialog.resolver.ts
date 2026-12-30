@@ -13,9 +13,9 @@ type MissionDialogueSchema = {
   readonly beats: Record<string, readonly DialogueEntry[]>;
 };
 
-export function createDialogueResolver<T extends MissionDialogueSchema>(config: {
-  data: T;
-}) {
+export function createDialogueResolver<
+  T extends MissionDialogueSchema,
+>(config: { data: T }) {
   type BeatKey = keyof T["beats"] & string;
   type LineIdForBeat<B extends BeatKey> = T["beats"][B][number]["id"];
 

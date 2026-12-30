@@ -9,7 +9,13 @@ interface Props {
 export function MapControls({ onZoomIn, onZoomOut }: Props) {
   return (
     <FloatingPanel
-      style={{ right: 12, bottom: 12, display: "flex", flexDirection: "column", gap: 4 }}
+      style={{
+        right: 12,
+        bottom: 12,
+        display: "flex",
+        flexDirection: "column",
+        gap: 4,
+      }}
     >
       <button className="sm-btn" aria-label="Zoom in" onClick={onZoomIn}>
         +

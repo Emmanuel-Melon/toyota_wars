@@ -222,9 +222,7 @@ export function TouchControls({ game }: { game: GameState }) {
             type="button"
             className={styles.textButton}
             onClick={startReload}
-            disabled={
-              reloading || currentAmmo >= maxAmmo || reserveAmmo <= 0
-            }
+            disabled={reloading || currentAmmo >= maxAmmo || reserveAmmo <= 0}
           >
             {reloading ? "Reloading" : "Reload"}
           </button>

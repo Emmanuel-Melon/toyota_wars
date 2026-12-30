@@ -109,7 +109,12 @@ export function useRadioBridge({
   });
 
   useEffect(() => {
-    if (!active || !canTransmitBriefing || briefingSentRef.current || !mission) {
+    if (
+      !active ||
+      !canTransmitBriefing ||
+      briefingSentRef.current ||
+      !mission
+    ) {
       return;
     }
 
@@ -250,8 +255,7 @@ export function useRadioBridge({
     };
   }, [active, events, round, sendAllyChatter]);
 
-  const healthRatio =
-    playerMaxHealth > 0 ? playerHealth / playerMaxHealth : 1;
+  const healthRatio = playerMaxHealth > 0 ? playerHealth / playerMaxHealth : 1;
 
   useEffect(() => {
     if (!active || playerMaxHealth <= 0) return;

@@ -24,7 +24,11 @@ function updateTargetPositions(
   for (let i = 0; i < targets.length; i += 1) {
     const target = targets[i];
     const unit = registry.get(target.id);
-    if (!unit || unit.team !== team || (excludePlayer && unit.kind === "player")) {
+    if (
+      !unit ||
+      unit.team !== team ||
+      (excludePlayer && unit.kind === "player")
+    ) {
       continue;
     }
 

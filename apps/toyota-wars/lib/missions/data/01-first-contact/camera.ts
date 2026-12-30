@@ -15,5 +15,7 @@ export const firstContactShots = {
   ),
   commandWarning: endOnChase(CAMERA_PRESETS.overShoulder),
   missionComplete: endOnChase(CAMERA_PRESETS.heroLow),
-  extraction: endOnChase(worldShot([50, 14, 280], atWorld([28, 2, 230]), { fov: 50 })),
+  extraction: endOnChase(
+    worldShot([50, 14, 280], atWorld([28, 2, 230]), { fov: 50 }),
+  ),
 } as const satisfies Record<string, CameraShotSpec>;

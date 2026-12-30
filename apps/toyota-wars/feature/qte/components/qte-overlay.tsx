@@ -137,9 +137,7 @@ export function QteOverlay() {
         />
       ) : null}
 
-      {!outcomeLabel ? (
-        <QteTimerBar durationMs={qte.spec.durationMs} />
-      ) : null}
+      {!outcomeLabel ? <QteTimerBar durationMs={qte.spec.durationMs} /> : null}
     </div>
   );
 }

@@ -9,7 +9,9 @@ export interface MissionHere {
 
 export type MissionIndex = Map<string, MissionHere[]>;
 
-export function indexMissionsByLocation(missions: MissionLocation[]): MissionIndex {
+export function indexMissionsByLocation(
+  missions: MissionLocation[],
+): MissionIndex {
   const index: MissionIndex = new Map();
   missions.forEach((mission, i) => {
     const list = index.get(mission.locationId) ?? [];

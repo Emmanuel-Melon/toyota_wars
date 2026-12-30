@@ -7,142 +7,40 @@
 :root {
   color-scheme: dark;
 
-  /* Existing UI tokens */
-  --ui-panel: #252622;
-  --ui-primary: #d98a3b;
-  --ui-text: #c9c1ad;
-  --ui-secondary: #858276;
-  --ui-panel-rgb: 37 38 34;
-  --ui-primary-rgb: 217 138 59;
-  --ui-text-rgb: 201 193 173;
-  --ui-secondary-rgb: 133 130 118;
+  /* Existing UI tokens (preserved for compatibility) */
+  --ui-panel: #191a18;
+  --ui-primary: #e8a445;
+  --ui-text: #f3f2ed;
+  --ui-secondary: #a6a399;
+  --ui-panel-rgb: 25 26 24;
+  --ui-primary-rgb: 232 164 69;
+  --ui-text-rgb: 243 242 237;
+  --ui-secondary-rgb: 166 163 153;
 
-  /* Rusty HUD tokens (space-separated RGB triplets for rgb(var(--...) / alpha)) */
-  --hud-bg: 43 38 31;
-  --hud-rust: 150 70 25;
-  --hud-rust-deep: 110 50 20;
-  --hud-sand: 194 160 110;
-  --hud-bone: #e9dcc0;
-  --hud-border: #12100c;
-  --hud-active-fg: #1a1208;
-  --hud-active-top: #f0a24a;
-  --hud-active-bottom: #c9702a;
-  --hud-active-border: #5a2f10;
+  /* Tactical Silhouette HUD tokens */
+  --hud-ink: #f5f4f0;
+  --hud-ink-muted: rgb(245 244 240 / 0.58);
+  --hud-ink-dim: rgb(245 244 240 / 0.28);
+  --hud-hairline: rgb(245 244 240 / 0.22);
 
-  /* Reusable surface patterns */
-  --hud-rivet:
-    rgb(210 195 165 / 0.6) 0 1.2px, rgb(0 0 0 / 0.55) 1.8px, transparent 2.6px;
+  /* Accent & alert states */
+  --hud-accent: #f0a846;
+  --hud-danger: #e5534b;
+  --hud-friendly: #58a6ff;
 
-  --hud-noise:
-    repeating-linear-gradient(
-      45deg,
-      rgb(255 245 225 / 0.025) 0 1px,
-      transparent 1px 4px
-    ),
-    repeating-linear-gradient(
-      -45deg,
-      rgb(0 0 0 / 0.05) 0 1px,
-      transparent 1px 5px
-    );
+  /* Translucent scrims (only for menus, cards, or bright-sand fallback) */
+  --hud-scrim: rgb(14 14 12 / 0.58);
+  --hud-scrim-strong: rgb(14 14 12 / 0.78);
+  --hud-scrim-border: rgb(245 244 240 / 0.14);
 
-  --hud-rust-drips-small:
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 9px,
-      rgb(var(--hud-rust) / 0.34) 9px 10px,
-      transparent 10px 27px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 17px,
-      rgb(var(--hud-rust-deep) / 0.2) 17px 18px,
-      transparent 18px 43px
-    );
+  /* Inverted keycap badge (matches B / X prompts in reference) */
+  --hud-keycap-bg: rgb(245 244 240 / 0.92);
+  --hud-keycap-fg: #141412;
 
-  --hud-rust-drips-medium:
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 19px,
-      rgb(var(--hud-rust) / 0.3) 19px 21px,
-      transparent 21px 53px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 41px,
-      rgb(var(--hud-rust-deep) / 0.22) 41px 42px,
-      transparent 42px 97px
-    );
-
-  --hud-rust-drips-large:
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 31px,
-      rgb(var(--hud-rust) / 0.3) 31px 35px,
-      transparent 35px 88px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 53px,
-      rgb(var(--hud-rust-deep) / 0.24) 53px 56px,
-      transparent 56px 139px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 71px,
-      rgb(var(--hud-sand) / 0.08) 71px 73px,
-      transparent 73px 167px
-    );
-
-  --hud-rust-wash-small:
-    linear-gradient(0deg, rgb(var(--hud-sand) / 0.08), transparent 30%),
-    radial-gradient(
-      120% 90% at 0% 100%,
-      rgb(var(--hud-rust) / 0.18),
-      transparent 55%
-    );
-
-  --hud-rust-wash-medium:
-    linear-gradient(0deg, rgb(var(--hud-sand) / 0.12), transparent 38%),
-    radial-gradient(
-      110% 80% at 0% 100%,
-      rgb(var(--hud-rust) / 0.26),
-      transparent 60%
-    ),
-    radial-gradient(
-      70% 60% at 100% 0%,
-      rgb(var(--hud-rust) / 0.18),
-      transparent 65%
-    );
-
-  --hud-rust-wash-large:
-    linear-gradient(0deg, rgb(var(--hud-sand) / 0.14), transparent 42%),
-    radial-gradient(
-      130% 90% at 0% 100%,
-      rgb(var(--hud-rust) / 0.32),
-      transparent 62%
-    ),
-    radial-gradient(
-      80% 65% at 100% 0%,
-      rgb(var(--hud-rust) / 0.24),
-      transparent 68%
-    ),
-    radial-gradient(
-      60% 50% at 50% 0%,
-      rgb(var(--hud-rust-deep) / 0.18),
-      transparent 70%
-    );
-
-  --hud-rust-drips: var(--hud-rust-drips-medium);
-  --hud-rust-wash: var(--hud-rust-wash-medium);
-
-  --hud-shadow-panel:
-    inset 0 1px 0 rgb(255 235 200 / 0.1), inset 0 0 0 1px rgb(0 0 0 / 0.4),
-    inset 0 -16px 22px -14px rgb(0 0 0 / 0.7), 0 6px 14px rgb(0 0 0 / 0.45);
-
-  --hud-command-border: rgb(0 0 0 / 0.6);
-  --hud-shadow-command: inset 0 1px 0 rgb(255 235 200 / 0.06);
-  --hud-shadow-keycap:
-    inset 0 1px 0 rgb(255 235 200 / 0.25), 0 2px 0 var(--hud-border);
+  /* Legibility shadows (replaces opaque panels over bright sand/sky) */
+  --hud-text-shadow: 0 1px 2px rgb(0 0 0 / 0.85), 0 0 10px rgb(0 0 0 / 0.45);
+  --hud-icon-shadow: drop-shadow(0 1px 2px rgb(0 0 0 / 0.85))
+    drop-shadow(0 0 8px rgb(0 0 0 / 0.4));
 
   --background: var(--ui-panel);
   --foreground: var(--ui-text);
@@ -151,125 +49,139 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-sand: #f3e9d2;
-  --color-parchment: #f7edda;
-  --color-ink: #1b1a16;
-  --color-gold: #ffd27a;
-  --color-copper: #c8783c;
   --color-ui-panel: var(--ui-panel);
   --color-ui-primary: var(--ui-primary);
   --color-ui-text: var(--ui-text);
   --color-ui-secondary: var(--ui-secondary);
 
-  /* Rusty HUD theme utilities */
-  --color-hud-bg: rgb(var(--hud-bg));
-  --color-hud-rust: rgb(var(--hud-rust));
-  --color-hud-rust-deep: rgb(var(--hud-rust-deep));
-  --color-hud-sand: rgb(var(--hud-sand));
-  --color-hud-bone: var(--hud-bone);
-  --color-hud-border: var(--hud-border);
-  --color-hud-active-fg: var(--hud-active-fg);
-  --color-hud-active-top: var(--hud-active-top);
-  --color-hud-active-bottom: var(--hud-active-bottom);
-  --color-hud-active-border: var(--hud-active-border);
-
-  --shadow-hud-panel: var(--hud-shadow-panel);
-  --shadow-hud-command: var(--hud-shadow-command);
+  /* Silhouette HUD theme utilities */
+  --color-hud-ink: var(--hud-ink);
+  --color-hud-muted: var(--hud-ink-muted);
+  --color-hud-dim: var(--hud-ink-dim);
+  --color-hud-hairline: var(--hud-hairline);
+  --color-hud-accent: var(--hud-accent);
+  --color-hud-danger: var(--hud-danger);
+  --color-hud-friendly: var(--hud-friendly);
+  --color-hud-scrim: var(--hud-scrim);
 
   --font-sans: var(--font-barlow-condensed), "Arial Narrow", Arial, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
 
 @layer components {
-  .hud-rust-small {
-    --hud-rust-drips: var(--hud-rust-drips-small);
-    --hud-rust-wash: var(--hud-rust-wash-small);
-  }
-
-  .hud-rust-medium {
-    --hud-rust-drips: var(--hud-rust-drips-medium);
-    --hud-rust-wash: var(--hud-rust-wash-medium);
-  }
-
-  .hud-rust-large {
-    --hud-rust-drips: var(--hud-rust-drips-large);
-    --hud-rust-wash: var(--hud-rust-wash-large);
-  }
-
-  .hud-rusted {
+  /* Frameless HUD cluster: no box, legibility handled via shadow + optional edge fade */
+  .hud-cluster {
     position: relative;
-    isolation: isolate;
-    color: var(--hud-bone);
-    border: 1px solid var(--hud-border);
-    border-radius: 3px;
-    background:
-      var(--hud-rust-wash), var(--hud-noise), rgb(var(--hud-bg) / 0.92);
-    box-shadow: var(--hud-shadow-panel);
+    color: var(--hud-ink);
+    text-shadow: var(--hud-text-shadow);
+    user-select: none;
   }
 
-  .hud-rusted::before {
+  /* Optional soft radial backing for high-glare desert areas (no hard rectangle) */
+  .hud-cluster-scrim::before {
     content: "";
     position: absolute;
-    inset: 0;
+    inset: -16px -24px;
     z-index: -1;
     pointer-events: none;
-    border-radius: inherit;
-    background: var(--hud-rust-drips);
-    -webkit-mask-image: linear-gradient(180deg, #000, transparent 55%);
-    mask-image: linear-gradient(180deg, #000, transparent 55%);
+    background: radial-gradient(
+      ellipse at center,
+      rgb(0 0 0 / 0.36) 0%,
+      rgb(0 0 0 / 0.14) 55%,
+      transparent 78%
+    );
   }
 
-  .hud-rusted::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    border-radius: inherit;
-    background:
-      radial-gradient(circle at 7px 7px, var(--hud-rivet)),
-      radial-gradient(circle at calc(100% - 7px) 7px, var(--hud-rivet)),
-      radial-gradient(circle at 7px calc(100% - 7px), var(--hud-rivet)),
-      radial-gradient(
-        circle at calc(100% - 7px) calc(100% - 7px),
-        var(--hud-rivet)
-      );
+  /* Monochrome weapon / vehicle / gadget silhouettes */
+  .hud-silhouette {
+    display: block;
+    color: var(--hud-ink);
+    fill: currentColor;
+    filter: var(--hud-icon-shadow);
+    transition:
+      opacity 120ms ease,
+      color 120ms ease;
   }
 
+  .hud-silhouette[data-state="empty"] {
+    opacity: 0.32;
+  }
+
+  .hud-silhouette[data-state="low"] {
+    color: var(--hud-danger);
+  }
+
+  /* Hairline vertical separator (between weapon, ammo, and gear) */
+  .hud-divider {
+    width: 1px;
+    align-self: stretch;
+    background: linear-gradient(
+      180deg,
+      transparent,
+      var(--hud-hairline) 20%,
+      var(--hud-hairline) 80%,
+      transparent
+    );
+  }
+
+  /* Primary / secondary tabular numeric readouts (e.g., 27 / 60) */
+  .hud-stat-primary {
+    font-family: var(--font-sans);
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hud-stat-secondary {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--hud-ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Minimal inverted keycap badge (B, X, etc.) */
   .hud-keycap {
     display: inline-grid;
     place-items: center;
-    min-width: 1.5rem;
-    height: 1.5rem;
-    padding: 0 0.4rem;
-    font: 700 11px/1 var(--font-mono, monospace);
-    color: var(--hud-bone);
-    background: var(--hud-rust-wash), linear-gradient(#5b5244, #3a342a);
-    border: 1px solid var(--hud-border);
-    border-radius: 3px;
-    box-shadow: var(--hud-shadow-keycap);
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.3rem;
+    font: 700 11px/1 var(--font-sans);
+    text-transform: uppercase;
+    color: var(--hud-keycap-fg);
+    background: var(--hud-keycap-bg);
+    border-radius: 2px;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.65);
+    text-shadow: none;
   }
 
+  /* Inline HUD action / prompt (e.g., [B] Select Semi-Auto) */
   .hud-command {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.3rem 0.6rem 0.3rem 0.3rem;
-    font: 600 11px/1 var(--font-stencil, var(--font-mono, monospace));
-    letter-spacing: 0.12em;
-    color: var(--hud-bone);
-    background: rgb(0 0 0 / 0.28);
-    border: 1px solid var(--hud-command-border);
-    border-radius: 3px;
-    box-shadow: var(--hud-shadow-command);
+    gap: 0.45rem;
+    padding: 0.25rem 0.5rem;
+    font: 600 12px/1 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--hud-ink);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    text-shadow: var(--hud-text-shadow);
     cursor: pointer;
     transition:
-      transform 60ms,
-      background-color 120ms;
+      background-color 120ms ease,
+      border-color 120ms ease,
+      color 120ms ease;
   }
 
   .hud-command:hover:not(:disabled) {
-    background: rgb(255 235 200 / 0.08);
+    background: rgb(245 244 240 / 0.1);
   }
 
   .hud-command:active:not(:disabled) {
@@ -277,57 +189,77 @@
   }
 
   .hud-command:disabled {
-    opacity: 0.4;
+    opacity: 0.35;
     cursor: not-allowed;
   }
 
   .hud-command[data-active="true"] {
-    color: var(--hud-active-fg);
-    background: linear-gradient(
-      var(--hud-active-top),
-      var(--hud-active-bottom)
-    );
-    border-color: var(--hud-active-border);
+    color: var(--hud-accent);
   }
 
   .hud-command[data-active="true"] .hud-keycap {
-    color: var(--hud-active-top);
-    background: linear-gradient(#2a1a0c, #1a1008);
-  }
-
-  .hud-command-menu[data-active="true"],
-  .hud-command-card[data-active="true"] {
-    color: var(--hud-active-top);
-    background:
-      var(--hud-rust-wash-small), var(--hud-rust-drips-small),
-      rgb(var(--hud-bg) / 0.86);
-    border-color: var(--hud-active-border);
+    background: var(--hud-accent);
+    color: var(--hud-keycap-fg);
   }
 
   .hud-command-icon {
     display: inline-flex;
-    width: 14px;
-    height: 14px;
-    opacity: 0.9;
+    width: 15px;
+    height: 15px;
+    filter: var(--hud-icon-shadow);
+  }
+
+  /* Translucent tactical surfaces for menus & selection cards (replaces .hud-rusted) */
+  .hud-surface {
+    color: var(--hud-ink);
+    background: var(--hud-scrim);
+    border: 1px solid var(--hud-scrim-border);
+    border-radius: 2px;
+    backdrop-filter: blur(6px);
   }
 
   .hud-command-menu {
     width: 210px;
-    min-height: 44px;
+    min-height: 42px;
     padding: 0 14px;
-    font: 700 13px/1 var(--font-mono, monospace);
-    letter-spacing: 0.08em;
+    background: var(--hud-scrim);
+    border: 1px solid var(--hud-scrim-border);
+    border-left: 2px solid transparent;
+    font: 600 13px/1 var(--font-sans);
+    letter-spacing: 0.1em;
     text-transform: uppercase;
+    backdrop-filter: blur(6px);
+  }
+
+  .hud-command-menu:hover:not(:disabled) {
+    background: var(--hud-scrim-strong);
+    border-color: rgb(245 244 240 / 0.25);
+  }
+
+  .hud-command-menu[data-active="true"] {
+    color: var(--hud-ink);
+    background: var(--hud-scrim-strong);
+    border-left-color: var(--hud-accent);
   }
 
   .hud-command-card {
     width: 100%;
-    min-height: 96px;
+    min-height: 92px;
     padding: 10px 12px;
-    font-family: var(--font-mono, monospace);
+    background: var(--hud-scrim);
+    border: 1px solid var(--hud-scrim-border);
+    border-left: 2px solid transparent;
+    font-family: var(--font-mono);
     font-size: 12px;
     line-height: 1.4;
     text-align: left;
+    backdrop-filter: blur(6px);
+  }
+
+  .hud-command-card[data-active="true"] {
+    background: var(--hud-scrim-strong);
+    border-color: rgb(245 244 240 / 0.28);
+    border-left-color: var(--hud-accent);
   }
 }
 
@@ -337,11 +269,10 @@
   }
 
   .hud-command {
-    padding-left: 0.6rem;
+    padding-left: 0.5rem;
   }
 }
 
-/* Note: `*` (not `-`) for universal box-sizing */
 *,
 *::before,
 *::after {

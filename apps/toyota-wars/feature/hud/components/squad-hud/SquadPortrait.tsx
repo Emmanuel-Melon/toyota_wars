@@ -33,7 +33,11 @@ export function SquadPortrait({
         className={className}
         role="img"
         aria-label={alt}
-        style={{ display: "flex", alignItems: "center", justifyContent: "center" }}
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
       >
         <span className="font-mono text-[13px] font-bold tracking-[0.08em] text-[#D5C9A8]">
           {initialsFor(name)}

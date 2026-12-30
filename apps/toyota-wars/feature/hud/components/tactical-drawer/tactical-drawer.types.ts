@@ -1,19 +1,10 @@
 export type TacticalTabId = "orders" | "intel" | "comms" | "upgrades" | "log";
 
 export type TacticalActionIconKey =
-  | "target"
-  | "cover"
-  | "recon"
-  | "repair"
-  | "suppression"
-  | "radio";
+  "target" | "cover" | "recon" | "repair" | "suppression" | "radio";
 
 export type TacticalAccentTone =
-  | "crimson"
-  | "umber"
-  | "charcoal"
-  | "olive"
-  | "teal";
+  "crimson" | "umber" | "charcoal" | "olive" | "teal";
 
 export interface TacticalActionItem {
   id: string;

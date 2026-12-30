@@ -10,10 +10,7 @@ export interface Faction {
 }
 
 export type LocationCategory =
-  | "region"
-  | "naturalFeature"
-  | "settlement"
-  | "installation";
+  "region" | "naturalFeature" | "settlement" | "installation";
 
 export interface MapLocation {
   id: string;

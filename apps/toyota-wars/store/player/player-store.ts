@@ -47,7 +47,6 @@ import {
 import type { CombatStoreState } from "../combat/combat-store";
 import { TargetsStoreState } from "../targets/targets-store";
 
-
 export type VehicleBinding = {
   unitId: string;
   loadout: VehicleLoadout;
@@ -410,8 +409,7 @@ export function createPlayerStore({
           );
           reloadRemainingRef.current = nextReloadRemaining;
 
-          const progress =
-            1 - nextReloadRemaining / PLAYER_RELOAD_SECONDS;
+          const progress = 1 - nextReloadRemaining / PLAYER_RELOAD_SECONDS;
           const targetMoved = Math.min(
             reloadTotalRef.current,
             Math.floor(progress * reloadTotalRef.current),
