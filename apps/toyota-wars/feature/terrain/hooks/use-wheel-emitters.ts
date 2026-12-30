@@ -45,11 +45,7 @@ export function fillWheelEmitters(
   const speed = body.speed;
   const absSpeed = Math.abs(speed);
   const strength =
-    absSpeed < 1.5
-      ? 0
-      : isOffRoad(body.position.x, body.position.z)
-        ? 1
-        : 0.12;
+    absSpeed < 1.5 ? 0 : isOffRoad(body.position.x, body.position.z) ? 1 : 0.12;
   out.length = 0;
   if (strength === 0) return out;
 

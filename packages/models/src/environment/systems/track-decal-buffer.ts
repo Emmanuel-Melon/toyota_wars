@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import type { VehicleTrackSegment } from "../types";
 
-const DEFAULT_MAX_SEGMENTS = 32768;
-const DEFAULT_FADE_SECONDS = 120;
+const DEFAULT_MAX_SEGMENTS = 4096;
+const DEFAULT_FADE_SECONDS = 24;
 const DEFAULT_HALF_WIDTH = 0.35;
 
 export class VehicleTrackDecalBuffer {
@@ -67,17 +67,22 @@ export class VehicleTrackDecalBuffer {
     this.material = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
+      fog: true,
       side: THREE.FrontSide,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
-      uniforms: {
-        uTime: { value: 0 },
-        uFadeSeconds: { value: fadeSeconds },
-        uHalfWidth: { value: halfWidth },
-        uColor: { value: new THREE.Color("#15130f") },
-      },
+      uniforms: THREE.UniformsUtils.merge([
+        THREE.UniformsLib.fog,
+        {
+          uTime: { value: 0 },
+          uFadeSeconds: { value: fadeSeconds },
+          uHalfWidth: { value: halfWidth },
+          uColor: { value: new THREE.Color("#2b2217") },
+        },
+      ]),
       vertexShader: `
+        #include <fog_pars_vertex>
         attribute vec3 aStart;
         attribute vec3 aEnd;
         attribute float aBirth;
@@ -100,19 +105,23 @@ export class VehicleTrackDecalBuffer {
           float age = max(0.0, uTime - aBirth);
           vAlpha = clamp(1.0 - age / uFadeSeconds, 0.0, 1.0) * aStrength;
           vSide = position.x;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(point, 1.0);
+          vec4 mvPosition = modelViewMatrix * vec4(point, 1.0);
+          gl_Position = projectionMatrix * mvPosition;
+          #include <fog_vertex>
         }
       `,
       fragmentShader: `
+        #include <fog_pars_fragment>
         uniform vec3 uColor;
         varying float vAlpha;
         varying float vSide;
 
         void main() {
           float fade = clamp(1.0 - abs(vSide), 0.0, 1.0);
-          float alpha = vAlpha * 0.42 * smoothstep(0.0, 0.35, fade);
+          float alpha = vAlpha * 0.44 * smoothstep(0.0, 0.35, fade);
           if (alpha < 0.01) discard;
           gl_FragColor = vec4(uColor, alpha);
+          #include <fog_fragment>
         }
       `,
     });

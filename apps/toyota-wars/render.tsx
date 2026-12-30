@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { Canvas } from "@react-three/fiber";
+import * as THREE from "three";
 import { PerfScope } from "@/feature/debug/components/perf-scope";
 import { RendererStatsProbe } from "@/feature/debug/components/renderer-stats-probe";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
@@ -43,6 +44,9 @@ export function Render({ onSceneReady }: { onSceneReady: () => void }) {
         frameloop="always"
         gl={{
           powerPreference: "high-performance",
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.05,
+          outputColorSpace: THREE.SRGBColorSpace,
         }}
         onCreated={({ gl }) => {
           const canvas = gl.domElement;

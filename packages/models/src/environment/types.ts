@@ -5,6 +5,8 @@ export type TerrainSampler = {
 };
 
 export type WheelEmitter = {
+  readonly vehicleId?: string;
+  readonly wheelId?: string;
   readonly x: number;
   readonly z: number;
   readonly speed: number;

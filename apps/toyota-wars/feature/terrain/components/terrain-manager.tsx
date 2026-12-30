@@ -89,7 +89,10 @@ function createTrackMap(network: RoadNetwork, bound: number): THREE.Texture {
   ctx.filter = `blur(${blurPx}px)`;
   ctx.strokeStyle = "rgba(255,255,255,0.55)";
   for (const path of network.paths) {
-    ctx.lineWidth = Math.max(1, (path.width + ROAD_SHOULDER_WIDTH) * pxPerMeter);
+    ctx.lineWidth = Math.max(
+      1,
+      (path.width + ROAD_SHOULDER_WIDTH) * pxPerMeter,
+    );
     strokeRoadPath(ctx, path, bound, pxPerMeter);
   }
 
@@ -151,13 +154,12 @@ function createTrackMap(network: RoadNetwork, bound: number): THREE.Texture {
  * rings 0-1; both stay at full resolution. Beyond that, each step halves the
  * grid (64/32/16/8/4), with downward skirts hiding T-junction seams.
  */
-const TERRAIN_LOD_RINGS: ReadonlyArray<{ maxRing: number; divisor: number }> =
-  [
-    { maxRing: 1, divisor: 1 },
-    { maxRing: 2, divisor: 2 },
-    { maxRing: 4, divisor: 4 },
-    { maxRing: 9, divisor: 8 },
-  ];
+const TERRAIN_LOD_RINGS: ReadonlyArray<{ maxRing: number; divisor: number }> = [
+  { maxRing: 1, divisor: 1 },
+  { maxRing: 2, divisor: 2 },
+  { maxRing: 4, divisor: 4 },
+  { maxRing: 9, divisor: 8 },
+];
 const TERRAIN_FAR_DIVISOR = 16;
 const TERRAIN_MIN_SEGMENTS = 2;
 
@@ -252,19 +254,22 @@ export const TerrainManager = memo(function TerrainManager({
   const worldMin = useMemo<[number, number]>(() => [-bound, -bound], [bound]);
   const worldSpan = Math.max(1, bound * 2);
   const material = useMemo(() => {
-    const { colorMap, roughnessMap } = Environment.getProceduralGroundTextures(
-      chunkSize / 12,
-    );
+    // 5 m world-scale tiling for crisp close-range wind-blown sand ripples
+    const { colorMap, roughnessMap, normalMap, macroNoiseMap } =
+      Environment.getProceduralGroundTextures(chunkSize / 5);
     const mat = new THREE.MeshStandardMaterial({
       map: colorMap,
       roughnessMap,
-      roughness: 0.85,
-      metalness: 0.05,
+      normalMap,
+      normalScale: new THREE.Vector2(0.58, 0.58),
+      roughness: 0.92,
+      metalness: 0.0,
     });
-    mat.customProgramCacheKey = () => "terrain-road-track-v1";
+    mat.customProgramCacheKey = () => "terrain-sand-roads-v2";
 
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTrack = { value: trackMap };
+      shader.uniforms.uMacroNoise = { value: macroNoiseMap };
       shader.uniforms.uWorldMin = { value: new THREE.Vector2(...worldMin) };
       shader.uniforms.uWorldSpan = { value: worldSpan };
 
@@ -272,13 +277,15 @@ export const TerrainManager = memo(function TerrainManager({
         .replace(
           "#include <common>",
           `#include <common>
-          varying vec2 vWorldXZ;`,
+          varying vec2 vWorldXZ;
+          varying float vCamDist;`,
         )
         .replace(
-          "#include <begin_vertex>",
-          `#include <begin_vertex>
+          "#include <project_vertex>",
+          `#include <project_vertex>
           vec4 terrainWorldPos = modelMatrix * vec4(transformed, 1.0);
-          vWorldXZ = terrainWorldPos.xz;`,
+          vWorldXZ = terrainWorldPos.xz;
+          vCamDist = length(mvPosition.xyz);`,
         );
 
       shader.fragmentShader = shader.fragmentShader
@@ -286,16 +293,41 @@ export const TerrainManager = memo(function TerrainManager({
           "#include <common>",
           `#include <common>
           varying vec2 vWorldXZ;
+          varying float vCamDist;
           uniform sampler2D uTrack;
+          uniform sampler2D uMacroNoise;
           uniform vec2 uWorldMin;
           uniform float uWorldSpan;`,
         )
         .replace(
           "#include <map_fragment>",
           `#include <map_fragment>
+          float macroFar = texture2D(uMacroNoise, vWorldXZ * 0.015).r;
+          float macroMid = texture2D(uMacroNoise, vWorldXZ * 0.042 + vec2(0.37, 0.61)).r;
+          // Macro desert brightness & warm ochre breakup (40-80 m scale)
+          vec3 macroTint = mix(vec3(0.89, 0.85, 0.80), vec3(1.10, 1.04, 0.95), macroFar);
+          diffuseColor.rgb *= macroTint;
+
+          // Soft noise-perturbed roadbed & sand-drifted shoulders
           vec2 trackUv = (vWorldXZ - uWorldMin) / uWorldSpan;
-          float roadTrack = texture2D(uTrack, trackUv).r;
-          diffuseColor.rgb *= mix(1.0, 0.45, roadTrack);`,
+          float rawTrack = texture2D(uTrack, trackUv).r;
+          float roadBlend = smoothstep(0.24, 0.72, rawTrack + (macroMid - 0.5) * 0.36);
+          float coreRut = smoothstep(0.76, 0.96, rawTrack);
+          vec3 packedEarth = diffuseColor.rgb * vec3(0.56, 0.52, 0.47);
+          packedEarth *= mix(1.0, 0.86, coreRut);
+          diffuseColor.rgb = mix(diffuseColor.rgb, packedEarth, roadBlend);`,
+        )
+        .replace(
+          "#include <roughnessmap_fragment>",
+          `#include <roughnessmap_fragment>
+          roughnessFactor = mix(roughnessFactor, 0.82, roadBlend * 0.45);`,
+        )
+        .replace(
+          "#include <normal_fragment_maps>",
+          `vec3 terrainGeoNormal = normal;
+          #include <normal_fragment_maps>
+          float terrainNormalFade = (1.0 - smoothstep(35.0, 75.0, vCamDist)) * (1.0 - roadBlend * 0.75);
+          normal = normalize(mix(terrainGeoNormal, normal, terrainNormalFade));`,
         );
     };
     return mat;
@@ -355,7 +387,11 @@ export const TerrainManager = memo(function TerrainManager({
 
       if (!existing) {
         const mesh = new THREE.Mesh(PLACEHOLDER_GEOMETRY, material);
-        mesh.position.set(chunk.chunkX * chunkSize, 0, chunk.chunkZ * chunkSize);
+        mesh.position.set(
+          chunk.chunkX * chunkSize,
+          0,
+          chunk.chunkZ * chunkSize,
+        );
         mesh.receiveShadow = true;
         mesh.castShadow = false;
         mesh.frustumCulled = true;

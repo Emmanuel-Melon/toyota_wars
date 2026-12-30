@@ -14,26 +14,16 @@ import {
   type VehicleWheelEmitter,
 } from "../hooks/use-wheel-emitters";
 
-const SAMPLE_INTERVAL = 0.1;
+const MIN_STEP_DIST_SQ = 0.8 * 0.8;
+const MAX_STEP_DIST_SQ = 12 * 12;
 const MAX_SEGMENTS_PER_FRAME = 96;
-const JITTER_SQ = 0.001;
 const TRACK_Y_BIAS = 0.035;
 
 type HistoryEntry = {
   x: number;
   y: number;
   z: number;
-  sampleAt: number;
 };
-
-function staggerOffsetSeconds(key: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < key.length; i += 1) {
-    hash ^= key.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return ((hash >>> 0) % 16) * (SAMPLE_INTERVAL / 16);
-}
 
 export function VehicleTrackDecals() {
   const arena = useArenaRuntime();
@@ -91,7 +81,6 @@ export function VehicleTrackDecals() {
         if (emitter.strength < 1) continue;
         pushSegment(
           emitter,
-          now,
           history,
           seen,
           segments,
@@ -122,7 +111,6 @@ export function VehicleTrackDecals() {
 
 function pushSegment(
   emitter: VehicleWheelEmitter,
-  now: number,
   history: Map<string, HistoryEntry>,
   seen: Set<string>,
   segments: Environment.VehicleTrackSegment[],
@@ -138,17 +126,24 @@ function pushSegment(
       x: emitter.x,
       y: terrain.getHeight(emitter.x, emitter.z) + TRACK_Y_BIAS,
       z: emitter.z,
-      sampleAt: now - staggerOffsetSeconds(key),
     });
     return;
   }
-  if (now - previous.sampleAt < SAMPLE_INTERVAL) return;
 
   const dx = emitter.x - previous.x;
   const dz = emitter.z - previous.z;
-  if (dx * dx + dz * dz < JITTER_SQ) return;
+  const distSq = dx * dx + dz * dz;
+  if (distSq < MIN_STEP_DIST_SQ) return;
 
   const y1 = terrain.getHeight(emitter.x, emitter.z) + TRACK_Y_BIAS;
+
+  // Skip connecting across teleport jumps (mission reset / respawn)
+  if (distSq > MAX_STEP_DIST_SQ) {
+    previous.x = emitter.x;
+    previous.y = y1;
+    previous.z = emitter.z;
+    return;
+  }
 
   if (segments.length < MAX_SEGMENTS_PER_FRAME) {
     const slotIndex = segments.length;
@@ -178,5 +173,4 @@ function pushSegment(
   previous.x = emitter.x;
   previous.y = y1;
   previous.z = emitter.z;
-  previous.sampleAt = now;
 }

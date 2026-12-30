@@ -222,15 +222,27 @@ export const GrassPatchField = forwardRef<
   const cacheContextRef = useRef<GrassCacheContext | null>(null);
 
   const geometry = useMemo(() => createDesertTuftGeometry(), []);
-  const material = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        roughness: 0.9,
-        metalness: 0.02,
-        side: THREE.DoubleSide,
-      }),
-    [],
-  );
+  const material = useMemo(() => {
+    const mat = new THREE.MeshStandardMaterial({
+      roughness: 0.9,
+      metalness: 0.02,
+      side: THREE.DoubleSide,
+    });
+    mat.customProgramCacheKey = () => "grass-distance-fade-v1";
+    mat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          vec3 instWorldPos = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+          float instDist = distance(cameraPosition, instWorldPos);
+          float distFade = 1.0 - smoothstep(65.0, 105.0, instDist);
+          transformed *= distFade;
+        #endif`,
+      );
+    };
+    return mat;
+  }, []);
 
   const parsedObstacles = useMemo(
     () =>

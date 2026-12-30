@@ -12,22 +12,24 @@ import { usePlayerBody } from "@/store/player/player-selectors";
 import { PerfScope } from "@/feature/debug/components/perf-scope";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
 import { isRoamMode } from "@/feature/drone/drone.types";
-import { WORLD_FOG_CONFIG } from "@/feature/camera/camera.config";
 import { useGameFrame } from "@/render-loop";
 import { TerrainManager } from "./terrain-manager";
 import { useWheelEmitters } from "../hooks/use-wheel-emitters";
 import { RoadNetworkManager } from "../../roads/components/road-network-manager";
 import { ENVIRONMENT_PRESETS } from "./plains-environment.config";
 import { GrassPatches } from "./grass-patches";
+import { GroundClutter } from "./ground-clutter";
 import { TreePatches } from "./tree-patches";
+import { SkyDome } from "./sky-dome";
+import { HorizonSilhouettes } from "./horizon-silhouettes";
 import { useDroneRoam } from "@/feature/drone/components/drone-roam.context";
 
 type WorldPoint = { readonly x: number; readonly z: number };
 type FocusSource = { readonly position: WorldPoint };
 
 const SHADOW_MAP_SIZE = 1024;
-const SHADOW_RADIUS = 80;
-const SHADOW_LIGHT_DISTANCE = 110;
+const SHADOW_RADIUS = 56;
+const SHADOW_LIGHT_DISTANCE = 125;
 const SHADOW_TEXEL = (SHADOW_RADIUS * 2) / SHADOW_MAP_SIZE;
 
 function snapShadow(value: number): number {
@@ -62,7 +64,9 @@ export function PlainsEnvironment() {
   const lightTarget = useMemo(() => new Object3D(), []);
   const lastShadowX = useRef(Number.NaN);
   const lastShadowZ = useRef(Number.NaN);
-  const lastLightOffset = useRef<readonly [number, number, number] | null>(null);
+  const lastLightOffset = useRef<readonly [number, number, number] | null>(
+    null,
+  );
   const lightOffset = useMemo<[number, number, number]>(() => {
     const [lx, ly, lz] = preset.lightPosition;
     const len = Math.hypot(lx, ly, lz) || 1;
@@ -122,21 +126,35 @@ export function PlainsEnvironment() {
     lastLightOffset.current = lightOffset;
     lightTarget.position.set(x, 0, z);
     lightTarget.updateMatrixWorld();
-    light.position.set(
-      x + lightOffset[0],
-      lightOffset[1],
-      z + lightOffset[2],
-    );
+    light.position.set(x + lightOffset[0], lightOffset[1], z + lightOffset[2]);
   }, "presentation");
 
   return (
     <PerfScope id="PlainsEnvironment">
       <color attach="background" args={[preset.background]} />
-      <fog
-        attach="fog"
-        args={[preset.fogColor, WORLD_FOG_CONFIG.near, WORLD_FOG_CONFIG.far]}
+      <fogExp2 attach="fog" args={[preset.fogColor, preset.fogDensity]} />
+      <SkyDome
+        zenithColor={preset.zenithColor}
+        midSkyColor={preset.midSkyColor}
+        horizonSunColor={preset.horizonSunColor}
+        horizonAwayColor={preset.horizonAwayColor}
+        groundColor={preset.hemiGroundColor}
+        sunGlowColor={preset.sunGlowColor}
+        sunGlowIntensity={preset.sunGlowIntensity}
+        sunDirection={preset.sunPosition}
       />
-      <ambientLight intensity={preset.ambientIntensity} />
+      <HorizonSilhouettes
+        bound={arena.bound}
+        seed={arena.seed}
+        color={preset.mesaColor}
+      />
+      <hemisphereLight
+        args={[
+          preset.hemiSkyColor,
+          preset.hemiGroundColor,
+          preset.hemiIntensity,
+        ]}
+      />
       <primitive object={lightTarget} />
       <directionalLight
         ref={lightRef}
@@ -148,13 +166,13 @@ export function PlainsEnvironment() {
         shadow-mapSize-width={SHADOW_MAP_SIZE}
         shadow-mapSize-height={SHADOW_MAP_SIZE}
         shadow-camera-near={1}
-        shadow-camera-far={220}
+        shadow-camera-far={260}
         shadow-camera-left={-SHADOW_RADIUS}
         shadow-camera-right={SHADOW_RADIUS}
         shadow-camera-top={SHADOW_RADIUS}
         shadow-camera-bottom={-SHADOW_RADIUS}
         shadow-bias={-0.0004}
-        shadow-normalBias={0.02}
+        shadow-normalBias={0.03}
       />
 
       <PerfScope id="TerrainManager">
@@ -175,15 +193,19 @@ export function PlainsEnvironment() {
         <Environment.WheelDust
           getEmitters={getEmitters}
           terrain={arena.terrain}
+          sunDirection={preset.sunPosition}
+          shadowColor={
+            mission?.timeOfDay === TIME_OF_DAY.NIGHT ? "#252933" : "#7a5b40"
+          }
+          sunlitColor={
+            mission?.timeOfDay === TIME_OF_DAY.NIGHT ? "#4c5870" : "#e8b57c"
+          }
         />
       </group>
 
       <PerfScope id="RoadNetworkManager">
         <group name="env:roads">
-          <RoadNetworkManager
-            network={arena.roads}
-            terrain={arena.terrain}
-          />
+          <RoadNetworkManager network={arena.roads} terrain={arena.terrain} />
         </group>
       </PerfScope>
 
@@ -203,6 +225,18 @@ export function PlainsEnvironment() {
             playerBody={focus}
             terrain={arena.terrain}
             obstacles={arena.obstacles}
+            roads={arena.roads}
+            roadWidth={arena.roadWidth}
+            bound={arena.bound}
+          />
+        </group>
+      </PerfScope>
+      <PerfScope id="GroundClutter">
+        <group name="env:clutter">
+          <GroundClutter
+            playerBody={focus}
+            terrain={arena.terrain}
+            obstacles={solidObstacles}
             roads={arena.roads}
             roadWidth={arena.roadWidth}
             bound={arena.bound}
