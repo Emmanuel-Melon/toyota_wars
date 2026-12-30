@@ -63,7 +63,8 @@ export class SquadOrchestrator {
   private readonly retreatingUnits = new Set<string>();
   private previousAssignments: MemberAssignment[] = [];
   private previousTactic: string | undefined;
-  private readonly membersScratch: { id: string; position: THREE.Vector3 }[] = [];
+  private readonly membersScratch: { id: string; position: THREE.Vector3 }[] =
+    [];
   private readonly targetsScratch: PotentialTarget[] = [];
   private readonly telemetryScratch: SquadMemberTelemetry[] = [];
   private readonly enemies2DScratch: Point2D[] = [];
@@ -191,16 +192,11 @@ export class SquadOrchestrator {
     for (let i = 0; i < enemyTargets.length; i += 1) {
       targetsCopy.push(enemyTargets[i]);
     }
-    const allocations = this.allocateTargets(
-      members,
-      targetsCopy,
-      healthMap,
-      {
-        priorityTargetId: state.priorityTargetId,
-        priorityMemberIds: state.priorityMemberIds,
-        excludedTargetIdForNonPriority: state.excludedTargetIdForNonPriority,
-      },
-    );
+    const allocations = this.allocateTargets(members, targetsCopy, healthMap, {
+      priorityTargetId: state.priorityTargetId,
+      priorityMemberIds: state.priorityMemberIds,
+      excludedTargetIdForNonPriority: state.excludedTargetIdForNonPriority,
+    });
 
     targetPositions.clear();
     targetIds.clear();

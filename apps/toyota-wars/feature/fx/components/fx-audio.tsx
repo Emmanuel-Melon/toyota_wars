@@ -48,15 +48,14 @@ export function FxAudio() {
 
   useFxEvent("shot", (e) => {
     const volumeScale =
-      e.fireRole === "suppression"
-        ? 1.38
-        : e.fireRole === "primary"
-          ? 1.15
-          : 1;
+      e.fireRole === "suppression" ? 1.38 : e.fireRole === "primary" ? 1.15 : 1;
     ProceduralGunshot.play(e.weapon, e.origin, volumeScale);
   });
   useFxEvent("telegraph", (e) => {
     ProceduralAudio.playAttackTelegraph(e.origin);
+  });
+  useFxEvent("arrivalCue", (e) => {
+    ProceduralAudio.playDistantArrivalRumble(e.position);
   });
   useFxEvent("explosion", (e) => ProceduralAudio.playExplosion(e.position));
   useFxEvent("vehicleDestroyed", (e) =>
@@ -70,6 +69,8 @@ export function FxAudio() {
   useFxEvent("whizz", ({ point }) => {
     ProceduralAudio.playBulletWhizz(point);
   });
-  useFxEvent("obstacleHit", ({ point }) => ProceduralAudio.playRockImpact(point));
+  useFxEvent("obstacleHit", ({ point }) =>
+    ProceduralAudio.playRockImpact(point),
+  );
   return null;
 }

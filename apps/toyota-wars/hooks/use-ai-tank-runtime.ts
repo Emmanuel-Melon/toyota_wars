@@ -48,6 +48,7 @@ type UseAITankRuntimeParams = {
   unitId: string;
   initialPosition: [number, number];
   initialRotationY?: number;
+  initialSpeed?: number;
   team: Team;
   obstacles: readonly Obstacle[];
   weaponId: WeaponId;
@@ -73,6 +74,7 @@ export function useAITankRuntime({
   unitId,
   initialPosition,
   initialRotationY,
+  initialSpeed = 0,
   team,
   obstacles,
   weaponId,
@@ -98,6 +100,8 @@ export function useAITankRuntime({
       new THREE.Vector3(initialPosition[0], 0, initialPosition[1]),
       initialRotationY ?? 0,
       world.current,
+      undefined,
+      initialSpeed,
     ),
   );
 

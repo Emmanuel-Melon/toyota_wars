@@ -40,6 +40,7 @@ export class KinematicTankBody implements MovementBody {
     turnRateFactor: 1,
     tractionFactor: 1,
   };
+  private _mobilityBoost = 1;
   private _forward = new THREE.Vector3();
   private readonly _obstacleResolution: ObstacleResolution = {
     x: 0,
@@ -55,10 +56,13 @@ export class KinematicTankBody implements MovementBody {
     private world: TankBodyWorld,
     initialHeading = 0,
     private config: TankBodyConfig = MOVEMENT_CONFIG.body,
+    initialSpeed = 0,
   ) {
     this._position.copy(initialPosition);
     this.snapToGround();
     this._heading = initialHeading;
+    this._speed = Math.max(0, Math.min(config.maxSpeed, initialSpeed));
+    this._throttleHold = this._speed > 0.5 ? 0.65 : 0;
     this.fuel = this.config.fuel.maxFuel;
   }
 
@@ -80,6 +84,11 @@ export class KinematicTankBody implements MovementBody {
 
   setDamageModifiers(modifiers: VehicleDamageModifiers): void {
     this._damageModifiers = { ...modifiers };
+  }
+
+  /** Smooth mobility multiplier (e.g. subtle off-screen rubber-banding catch-up). */
+  setMobilityBoost(factor: number): void {
+    this._mobilityBoost = THREE.MathUtils.clamp(factor, 0.5, 1.4);
   }
 
   /** Returns current speed in kilometers per hour (km/h) */
@@ -115,9 +124,10 @@ export class KinematicTankBody implements MovementBody {
   step(command: DriveCommand, dt: number): void {
     const cfg = this.config;
     const damage = this._damageModifiers;
+    const boost = this._mobilityBoost;
     const effectiveMaxSpeed = Math.max(
       0.1,
-      cfg.maxSpeed * damage.maxSpeedFactor,
+      cfg.maxSpeed * damage.maxSpeedFactor * boost,
     );
     const speedRatio = Math.abs(this._speed) / effectiveMaxSpeed;
     const effectiveTurnRate =
@@ -186,7 +196,7 @@ export class KinematicTankBody implements MovementBody {
     } else if (slowing) {
       rate = cfg.deceleration;
     }
-    rate *= damage.accelerationFactor * damage.tractionFactor;
+    rate *= damage.accelerationFactor * damage.tractionFactor * boost;
 
     this._speed = THREE.MathUtils.damp(this._speed, targetSpeed, rate, dt);
 
@@ -276,10 +286,17 @@ export function createTankBody(
   heading: number,
   world: TankBodyWorld,
   config: Partial<TankBodyConfig> = {},
+  initialSpeed = 0,
 ): KinematicTankBody {
-  return new KinematicTankBody(position, world, heading, {
-    ...MOVEMENT_CONFIG.body,
-    ...config,
-    radius: config.radius ?? MOVEMENT_CONFIG.body.radius,
-  });
+  return new KinematicTankBody(
+    position,
+    world,
+    heading,
+    {
+      ...MOVEMENT_CONFIG.body,
+      ...config,
+      radius: config.radius ?? MOVEMENT_CONFIG.body.radius,
+    },
+    initialSpeed,
+  );
 }

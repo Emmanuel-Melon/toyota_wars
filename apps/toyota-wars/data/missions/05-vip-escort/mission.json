@@ -7,6 +7,15 @@
   "difficulty": 4,
   "timeOfDay": "day",
   "requires": [],
+  "director": {
+    "enabled": true,
+    "continuousWaves": true,
+    "startDelaySeconds": 10,
+    "maxActiveEnemies": 6,
+    "minActiveFloor": 2,
+    "breatherSeconds": 12,
+    "budgetScale": 1
+  },
   "rewards": {
     "xp": 350,
     "unlocks": []

@@ -12,6 +12,7 @@ import {
   drawObjective,
   drawUnits,
   drawReconMark,
+  drawDirectorGizmos,
   drawPlayer,
   drawCompass,
 } from "./draw";
@@ -126,6 +127,7 @@ export function useMinimapRender({
       drawObjective(frame);
       drawUnits(frame);
       drawReconMark(frame);
+      drawDirectorGizmos(frame);
       drawPlayer(frame);
       drawCompass(frame);
 

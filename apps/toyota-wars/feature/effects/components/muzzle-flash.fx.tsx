@@ -106,8 +106,7 @@ export function MuzzleFlashFx() {
       state.remaining = Math.max(0, state.remaining - delta);
       const light = lightRefs.current[i];
       if (light) {
-        light.intensity =
-          state.peak * (state.remaining / FLASH_LIGHT_DURATION);
+        light.intensity = state.peak * (state.remaining / FLASH_LIGHT_DURATION);
       }
     }
   }, "vfx");

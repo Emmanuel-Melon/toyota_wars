@@ -27,7 +27,7 @@ import type {
 import { ALLY_ATTACK_MODE, SQUAD_DIRECTIVE } from "@/lib/squad/squad.types";
 import { SQUAD_CONFIG } from "@/lib/squad/squad.config";
 import type { FormationType } from "@/lib/tactics/tactics.formation";
-import { createSkirmishRoster } from "@/feature/vehciles/spawns";
+import { createInitialRoster } from "@/feature/vehciles/spawns";
 
 export type CombatStatsState = {
   enemiesDestroyed: number;
@@ -61,11 +61,26 @@ function countLiving(
   return count;
 }
 
+function countTotal(units: readonly RosterUnit[], team: Team): number {
+  let count = 0;
+  for (const unit of units) {
+    if (unit.team === team && unit.kind === "tank") count += 1;
+  }
+  return count;
+}
+
 function deriveOutcome(units: readonly RosterUnit[], health: HealthMap) {
   const livingAllies = countLiving(units, health, "ally");
   const livingEnemies = countLiving(units, health, "enemy");
-  const winner: Team | null =
-    livingEnemies === 0 ? "ally" : livingAllies === 0 ? "enemy" : null;
+  const hasBattle =
+    countTotal(units, "ally") > 0 && countTotal(units, "enemy") > 0;
+  const winner: Team | null = !hasBattle
+    ? null
+    : livingEnemies === 0
+      ? "ally"
+      : livingAllies === 0
+        ? "enemy"
+        : null;
 
   return { livingAllies, livingEnemies, winner };
 }
@@ -158,7 +173,7 @@ export function createCombatStore() {
   const killedIds = new Set<string>();
   const dyingTimers = new Map<string, ReturnType<typeof setTimeout>>();
   const playerAggro = new Map<string, PlayerAggroEntry>();
-  const roster = createSkirmishRoster();
+  const roster = createInitialRoster();
   const events = createGameEventBus();
   const initialSnapshot = roster.getSnapshot();
   const initialOutcome = deriveOutcome(

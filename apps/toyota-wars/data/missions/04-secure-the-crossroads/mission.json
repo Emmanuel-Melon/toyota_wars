@@ -7,6 +7,15 @@
   "difficulty": 4,
   "timeOfDay": "day",
   "requires": ["cut-the-head"],
+  "director": {
+    "enabled": true,
+    "continuousWaves": true,
+    "startDelaySeconds": 20,
+    "maxActiveEnemies": 6,
+    "minActiveFloor": 2,
+    "breatherSeconds": 14,
+    "budgetScale": 0.9
+  },
   "rewards": {
     "xp": 400,
     "unlocks": ["vip-escort"]

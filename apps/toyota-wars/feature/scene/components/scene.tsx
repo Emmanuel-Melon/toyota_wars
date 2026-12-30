@@ -26,6 +26,7 @@ import { PlayerCamera } from "@/feature/camera";
 import { DroneRoamController } from "@/feature/drone/components/drone-roam-controller";
 import { DamageWarningBridge } from "@/feature/combat/components/damage-warning-bridge";
 import { EnemyEngagementDirector } from "@/feature/combat/components/enemy-engagement-director";
+import { MissionWaveDirector } from "@/feature/combat/components/mission-wave-director";
 import { PerfScope } from "@/feature/debug/components/perf-scope";
 import { AllyMoveMarker } from "@/feature/combat/components/ally-move-marker";
 import { FireDesignationMarker } from "@/feature/combat/components/fire-designation-marker";
@@ -88,6 +89,7 @@ export function SceneContent() {
       <BattleResetEffects />
       <PlayerUnit />
       <PositionTracker />
+      <MissionWaveDirector />
       <EnemyEngagementDirector />
       <group name="fx:projectiles">
         <ProjectileSystemLayer />
@@ -136,16 +138,16 @@ export function SceneContent() {
         <PerfScope id="PlayerVehicle">
           <group name="units:player">
             <Vehicle
-            position={[
-              arena.playerSpawn[0],
-              arena.terrain.getVehicleHeight(
+              position={[
                 arena.playerSpawn[0],
+                arena.terrain.getVehicleHeight(
+                  arena.playerSpawn[0],
+                  arena.playerSpawn[1],
+                ),
                 arena.playerSpawn[1],
-              ),
-              arena.playerSpawn[1],
-            ]}
-            rotationY={arena.playerHeading}
-            showHealthBar={false}
+              ]}
+              rotationY={arena.playerHeading}
+              showHealthBar={false}
             />
           </group>
         </PerfScope>

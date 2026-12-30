@@ -27,7 +27,6 @@ import {
 import { createPlayerSupportSquad } from "@/lib/squad/player-squad";
 import type { RosterSquadSpawn } from "@/lib/squad/squad.roster";
 import type { VehicleModelId } from "@/lib/vehicles/vehicle.types";
-import { SKIRMISH_SQUADS } from "@/feature/vehciles/spawns";
 import { useArenaActions } from "@/store/arena/arena-selectors";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
 import { useCombatRoster } from "@/store/combat/combat-selectors";
@@ -37,7 +36,7 @@ import { MissionStoreProvider } from "@/store/missions/mission-store-provider";
 type MissionSessionValue = {
   runner: MissionRunner;
   startMission: (mission: Mission) => void;
-  returnToSkirmish: () => void;
+  returnToMenu: () => void;
 };
 
 const MissionSessionCtx = createContext<MissionSessionValue | null>(null);
@@ -176,7 +175,7 @@ export function MissionSessionProvider({ children }: { children: ReactNode }) {
     [runner],
   );
 
-  const returnToSkirmish = useCallback(() => {
+  const returnToMenu = useCallback(() => {
     runner.reset();
     setArenaSource(DEFAULT_ARENA);
     resetBattle();
@@ -184,7 +183,6 @@ export function MissionSessionProvider({ children }: { children: ReactNode }) {
       COMBAT_CONFIG.PLAYER_ID,
       COMBAT_CONFIG.PLAYER_MAX_HEALTH,
     );
-    for (const squad of SKIRMISH_SQUADS) roster.addSquad(squad);
     roster.addSquad(
       createPlayerSupportSquad(
         DEFAULT_ARENA.arena.playerSpawn,
@@ -194,8 +192,8 @@ export function MissionSessionProvider({ children }: { children: ReactNode }) {
   }, [resetBattle, roster, runner, setArenaSource]);
 
   const value = useMemo<MissionSessionValue>(
-    () => ({ runner, startMission, returnToSkirmish }),
-    [runner, startMission, returnToSkirmish],
+    () => ({ runner, startMission, returnToMenu }),
+    [runner, startMission, returnToMenu],
   );
 
   return (

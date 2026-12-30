@@ -31,6 +31,8 @@ export type RosterUnitSpawn = {
   spawn: VehicleSpawn;
   maxHealth?: number;
   isLeader?: boolean;
+  threatCost?: number;
+  spawnedByDirector?: boolean;
 };
 
 export type RosterSquadSpawn = {
@@ -56,6 +58,8 @@ export type RosterUnit = {
   isLeader: boolean;
   maxHealth: number;
   spawn: VehicleSpawn | null;
+  threatCost?: number;
+  spawnedByDirector?: boolean;
 };
 
 export type RosterSquad = {
@@ -193,6 +197,8 @@ export class BattleRoster {
         template: input.template,
         isLeader: input.isLeader ?? false,
         maxHealth,
+        threatCost: input.threatCost,
+        spawnedByDirector: input.spawnedByDirector,
         spawn: input.spawn
           ? {
               ...input.spawn,
@@ -224,6 +230,57 @@ export class BattleRoster {
     });
     this.rebuildLists();
     return added;
+  }
+
+  /**
+   * Appends a single unit into an existing squad (used for staggered convoy
+   * spawning so Vehicles 2 and 3 join the same 3-vehicle squad cleanly).
+   */
+  addUnitToSquad(squadId: string, input: RosterUnitSpawn): RosterUnit | null {
+    const squad = this.squads.get(squadId);
+    if (!squad) return null;
+
+    let nextIndex = squad.unitIds.length;
+    let id = rosterUnitId(squad.team, squadId, nextIndex);
+    while (this.units.has(id)) {
+      nextIndex += 1;
+      id = rosterUnitId(squad.team, squadId, nextIndex);
+    }
+
+    const maxHealth =
+      input.maxHealth ??
+      UNIT_TEMPLATES[input.template]?.maxHealth ??
+      COMBAT_CONFIG.MAX_HEALTH;
+    const unit: RosterUnit = {
+      id,
+      squadId,
+      team: squad.team,
+      index: nextIndex,
+      kind: "tank",
+      template: input.template,
+      isLeader: input.isLeader ?? false,
+      maxHealth,
+      threatCost: input.threatCost,
+      spawnedByDirector: input.spawnedByDirector,
+      spawn: input.spawn
+        ? {
+            ...input.spawn,
+            palette: pickFactionPalette(squad.team, id),
+          }
+        : input.spawn,
+    };
+
+    this.units.set(id, unit);
+    this.health = { ...this.health, [id]: maxHealth };
+    this.partHealth = this.withInitialParts(this.partHealth, id, maxHealth);
+    const unitIds = [...squad.unitIds, id];
+    this.squads.set(squadId, {
+      ...squad,
+      unitIds,
+      leaderId: squad.leaderId ?? (unit.isLeader ? id : squad.leaderId),
+    });
+    this.rebuildLists();
+    return unit;
   }
 
   removeUnit(id: string): void {

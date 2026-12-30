@@ -40,9 +40,7 @@ function isDrawable(object: THREE.Object3D): object is Drawable {
 
 function isShadowLight(object: THREE.Object3D): object is ShadowLight {
   const light = object as Partial<ShadowLight> & { isLight?: boolean };
-  return (
-    light.isLight === true && light.castShadow === true && !!light.shadow
-  );
+  return light.isLight === true && light.castShadow === true && !!light.shadow;
 }
 
 function elementCount(geometry: THREE.BufferGeometry): number {

@@ -27,6 +27,7 @@ export type VehicleSpawn = {
   formationOffset: [number, number] | undefined;
   position: MapPosition;
   rotationY: number;
+  initialSpeed?: number;
   scale?: number;
   palette: VehiclePalette;
   model?: VehicleModelId;

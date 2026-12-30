@@ -33,7 +33,10 @@ export function EnemyEngagementDirector() {
     const { controlledUnitId, health, dyingUnits, getPlayerAggro } =
       combatApi.getState();
     const player = registry.get(controlledUnitId);
-    if (!player || (health[controlledUnitId] ?? COMBAT_CONFIG.MAX_HEALTH) <= 0) {
+    if (
+      !player ||
+      (health[controlledUnitId] ?? COMBAT_CONFIG.MAX_HEALTH) <= 0
+    ) {
       engagementDirector.clear();
       return;
     }

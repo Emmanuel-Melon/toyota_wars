@@ -292,6 +292,29 @@ export const ArenaSchema = z.object({
   structures: z.array(ArenaStructureSchema).default([]),
 });
 
+export const MissionWaveConfigSchema = z.object({
+  waveNumber: z.number().int().positive(),
+  totalThreatBudget: z.number().int().positive(),
+  maxActiveEnemies: z.number().int().min(1).max(16),
+  minActiveFloor: z.number().int().min(0).max(15),
+  breatherSeconds: z.number().positive(),
+});
+
+export const MissionDirectorSchema = z.object({
+  enabled: z.boolean().default(true),
+  continuousWaves: z.boolean().default(true),
+  startDelaySeconds: z.number().nonnegative().default(6),
+  maxActiveEnemies: z.number().int().min(1).max(16).default(6),
+  minActiveFloor: z.number().int().min(0).max(15).default(2),
+  breatherSeconds: z.number().positive().default(12),
+  budgetScale: z.number().positive().default(1),
+  minSpawnDist: z.number().positive().default(120),
+  maxSpawnDist: z.number().positive().default(280),
+  despawnDist: z.number().positive().default(380),
+  stragglerClearThreshold: z.number().int().min(0).max(4).default(1),
+  waves: z.array(MissionWaveConfigSchema).optional(),
+});
+
 export const MissionRewardsSchema = z.object({
   xp: z.number().int().nonnegative(),
   unlocks: z.array(z.string()).default([]),
@@ -309,6 +332,7 @@ export const MissionBaseSchema = z.object({
   requires: z.array(z.string()).default([]),
   zones: z.array(MissionZoneSchema).default([]),
   arena: ArenaSchema,
+  director: MissionDirectorSchema.optional(),
   squads: z.array(SquadSchema).min(1),
   objectives: z.array(ObjectiveSchema).min(1),
   failConditions: z.array(FailConditionSchema).min(1),

@@ -7,6 +7,15 @@
   "difficulty": 2,
   "timeOfDay": "dawn",
   "requires": ["first-contact"],
+  "director": {
+    "enabled": true,
+    "continuousWaves": true,
+    "startDelaySeconds": 18,
+    "maxActiveEnemies": 7,
+    "minActiveFloor": 2,
+    "breatherSeconds": 14,
+    "budgetScale": 1
+  },
   "rewards": {
     "xp": 200,
     "unlocks": ["cut-the-head"]

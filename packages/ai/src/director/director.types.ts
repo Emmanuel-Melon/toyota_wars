@@ -134,6 +134,10 @@ export type AiSpreadConfig = {
   walkInDurationSec: number;
   /** Extra spread multiplier when the shooter is outside the player's camera view. */
   offScreenMultiplier: number;
+  /** Seconds after first becoming visible to the player during which opening bursts stay wide. */
+  firstShotGraceSec: number;
+  /** Spread multiplier applied during the firstShotGraceSec window. */
+  firstShotGraceMultiplier: number;
   /** Health fraction below which the player receives mild mercy dispersion. */
   lowHealthThreshold: number;
   /** Spread multiplier when player health is below lowHealthThreshold. */
@@ -154,6 +158,8 @@ export type AiSpreadInput = {
   targetingPlayer: boolean;
   role: PlayerEngagementRole | null;
   exposureSeconds: number;
+  /** Seconds this vehicle has been visible in the player's camera frustum + LOS. */
+  timeVisibleToPlayer?: number;
   isOffScreen: boolean;
   targetHealthFraction: number;
   retreating: boolean;

@@ -7,6 +7,15 @@
   "difficulty": 4,
   "timeOfDay": "night",
   "requires": [],
+  "director": {
+    "enabled": true,
+    "continuousWaves": false,
+    "startDelaySeconds": 14,
+    "maxActiveEnemies": 7,
+    "minActiveFloor": 2,
+    "breatherSeconds": 14,
+    "budgetScale": 0.75
+  },
   "rewards": {
     "xp": 350,
     "unlocks": []

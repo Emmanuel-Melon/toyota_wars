@@ -36,7 +36,10 @@ function SceneGroupRows({
   return (
     <>
       {rows.map((group) => (
-        <div key={group.name} className="flex items-baseline justify-between gap-3">
+        <div
+          key={group.name}
+          className="flex items-baseline justify-between gap-3"
+        >
           <span className="truncate text-white/60">
             {group.name}
             <span className="text-white/35"> ×{group.objects}</span>

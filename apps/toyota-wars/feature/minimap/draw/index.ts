@@ -5,5 +5,6 @@ export { drawObstacles } from "./obstacles";
 export { drawObjective } from "./objective";
 export { drawUnits } from "./units";
 export { drawReconMark } from "./recon-mark";
+export { drawDirectorGizmos } from "./director-gizmos";
 export { drawPlayer } from "./player";
 export { drawCompass } from "./compass";

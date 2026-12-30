@@ -162,11 +162,19 @@ export function mapAgentDecisionInto(
       out.movement = IDLE_ORDER;
       break;
     case MovementOrders.Face:
-      scratch.facePoint.set(movement.point.x, movement.point.y, movement.point.z);
+      scratch.facePoint.set(
+        movement.point.x,
+        movement.point.y,
+        movement.point.z,
+      );
       out.movement = scratch.face;
       break;
     case MovementOrders.MoveTo:
-      scratch.movePoint.set(movement.point.x, movement.point.y, movement.point.z);
+      scratch.movePoint.set(
+        movement.point.x,
+        movement.point.y,
+        movement.point.z,
+      );
       scratch.moveTo.speed = movement.speed;
       scratch.moveTo.stopDistance = movement.stopDistance;
       scratch.moveTo.slowRadius = movement.slowRadius;

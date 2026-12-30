@@ -24,6 +24,12 @@ export type TelegraphEvent = {
   duration: number;
 };
 
+export type ArrivalCueEvent = {
+  position: THREE.Vector3;
+  duration: number;
+  isAmbush: boolean;
+};
+
 export type ImpactEvent = {
   point: THREE.Vector3;
   direction: THREE.Vector3;
@@ -42,6 +48,7 @@ export type VehicleDestroyedEvent = {
 export type FxEventMap = {
   shot: ShotEvent;
   telegraph: TelegraphEvent;
+  arrivalCue: ArrivalCueEvent;
   impact: ImpactEvent;
   explosion: ProjectileExplosionEvent;
   vehicleDestroyed: VehicleDestroyedEvent;
@@ -57,6 +64,7 @@ export class FxBus {
   private handlers: { [K in keyof FxEventMap]: Set<Handler<K>> } = {
     shot: new Set(),
     telegraph: new Set(),
+    arrivalCue: new Set(),
     impact: new Set(),
     explosion: new Set(),
     vehicleDestroyed: new Set(),

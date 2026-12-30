@@ -58,6 +58,8 @@ export const DEFAULT_AI_SPREAD_CONFIG: AiSpreadConfig = {
   walkInStartMultiplier: 2.5,
   walkInDurationSec: 2.6,
   offScreenMultiplier: 1.75,
+  firstShotGraceSec: 0.75,
+  firstShotGraceMultiplier: 2.6,
   lowHealthThreshold: 0.25,
   lowHealthMultiplier: 1.35,
   maxSpreadRad: 0.22,

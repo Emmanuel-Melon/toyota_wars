@@ -6,8 +6,10 @@ import type {
   FailConditionSchema,
   InitialOrderSchema,
   MissionBaseSchema,
+  MissionDirectorSchema,
   MissionRewardsSchema,
   MissionSchema,
+  MissionWaveConfigSchema,
   MissionZoneSchema,
   ObjectiveSchema,
   PersonalitySchema,
@@ -60,6 +62,8 @@ export type FailCondition = z.infer<typeof FailConditionSchema>;
 // ── Mission ──
 export type RoadConfig = z.infer<typeof RoadConfigSchema>;
 export type MissionArena = z.infer<typeof ArenaSchema>;
+export type MissionWaveConfig = z.infer<typeof MissionWaveConfigSchema>;
+export type MissionDirectorConfig = z.infer<typeof MissionDirectorSchema>;
 export type MissionRewards = z.infer<typeof MissionRewardsSchema>;
 export type Mission = z.infer<typeof MissionSchema>;
 export type MissionInput = z.input<typeof MissionSchema>;

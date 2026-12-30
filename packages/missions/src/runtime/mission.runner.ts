@@ -121,7 +121,11 @@ export class MissionRunner {
   attach(bus: EventBus<GameEvents>) {
     const offs = [
       bus.on("unitDestroyed", (event) =>
-        this.dispatch({ type: "unitDestroyed", unitId: event.unitId }),
+        this.dispatch({
+          type: "unitDestroyed",
+          unitId: event.unitId,
+          victimTeam: event.victimTeam,
+        }),
       ),
       bus.on("playerDestroyed", () =>
         this.dispatch({ type: "playerDestroyed" }),

@@ -501,7 +501,8 @@ export class ProceduralAudio {
       );
       const clackData = clackBuf.getChannelData(0);
       for (let i = 0; i < clackData.length; i++) {
-        clackData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (clackData.length * 0.28));
+        clackData[i] =
+          (Math.random() * 2 - 1) * Math.exp(-i / (clackData.length * 0.28));
       }
       const clackSrc = ctx.createBufferSource();
       clackSrc.buffer = clackBuf;
@@ -546,6 +547,53 @@ export class ProceduralAudio {
 
       osc.start(now + 0.03);
       osc.stop(now + stingDuration + 0.02);
+    } catch (error) {
+      console.warn("AudioContext blocked or not supported yet:", error);
+    }
+  }
+
+  /**
+   * Subtle distant diesel engine rumble played 1.5s before a dynamic enemy
+   * convoy rolls over a ridge or out of fog range.
+   */
+  public static playDistantArrivalRumble(position?: AudioPosition): void {
+    try {
+      const ctx = this.getContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const duration = 1.45;
+      const spatialOut = createSpatialOutput(ctx, position);
+
+      const osc = ctx.createOscillator();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(46, now);
+      osc.frequency.linearRampToValueAtTime(64, now + duration * 0.7);
+      osc.frequency.linearRampToValueAtTime(52, now + duration);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(160, now);
+      filter.frequency.linearRampToValueAtTime(240, now + duration * 0.65);
+      filter.frequency.linearRampToValueAtTime(120, now + duration);
+      filter.Q.setValueAtTime(1.5, now);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.14, now + 0.45);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(spatialOut);
+      // Light non-spatial floor so arrivals at 200-280 m remain audible cues
+      const floorGain = ctx.createGain();
+      floorGain.gain.setValueAtTime(0.28, now);
+      gain.connect(floorGain);
+      floorGain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
     } catch (error) {
       console.warn("AudioContext blocked or not supported yet:", error);
     }

@@ -52,6 +52,13 @@ export function computeAiShotSpread(
   const offScreenMultiplier =
     input.targetingPlayer && input.isOffScreen ? config.offScreenMultiplier : 1;
 
+  const firstShotGraceMultiplier =
+    input.targetingPlayer &&
+    input.timeVisibleToPlayer !== undefined &&
+    input.timeVisibleToPlayer < config.firstShotGraceSec
+      ? config.firstShotGraceMultiplier
+      : 1;
+
   const lowHealthMultiplier =
     input.targetingPlayer &&
     input.targetHealthFraction > 0 &&
@@ -66,6 +73,7 @@ export function computeAiShotSpread(
     roleMultiplier *
     walkInMultiplier *
     offScreenMultiplier *
+    firstShotGraceMultiplier *
     lowHealthMultiplier;
 
   const motionPenalty =

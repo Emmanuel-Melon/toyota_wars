@@ -4,6 +4,7 @@ import "@/lib/missions/missions.init";
 
 import { ViewportProvider, useViewport } from "@/context/viewport-context";
 import { PerfOverlay } from "@/feature/debug/components/perf-overlay";
+import { DirectorDebugOverlay } from "@/feature/debug/components/director-debug-overlay";
 import { LoadingScreen } from "@/feature/game/components/loading-screen";
 import { GameView } from "@/feature/game/components/game-view";
 import { RotateDeviceOverlay } from "@/feature/game/components/rotate-device-overlay";
@@ -48,6 +49,7 @@ function GameShell() {
       {!game.graphicsReady && <LoadingScreen />}
       {rotateGateActive && <RotateDeviceOverlay />}
       <PerfOverlay />
+      <DirectorDebugOverlay />
     </main>
   );
 }

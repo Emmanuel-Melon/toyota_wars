@@ -28,7 +28,7 @@ import { finishRun } from "./mission.result";
 
 export type MissionEvent =
   | { type: "tick"; dt: number }
-  | { type: "unitDestroyed"; unitId: string }
+  | { type: "unitDestroyed"; unitId: string; victimTeam?: Team }
   | { type: "playerDestroyed" };
 
 export interface Reduction {
@@ -95,7 +95,7 @@ export function reduce(
     case "tick":
       return tick(run, mission, event.dt);
     case "unitDestroyed":
-      return onUnitDestroyed(run, mission, event.unitId);
+      return onUnitDestroyed(run, mission, event.unitId, event.victimTeam);
     case "playerDestroyed":
       return onPlayerDestroyed(run, mission);
   }
@@ -142,10 +142,18 @@ function onUnitDestroyed(
   run: MissionRun,
   mission: Mission,
   unitId: string,
+  victimTeam?: Team,
 ): Reduction {
   if (run.status !== "active") return unchanged;
   const unit = run.units.get(unitId);
-  if (!unit || !unit.alive) return unchanged;
+  if (!unit) {
+    // Dynamic director-spawned units still contribute to team kill objectives.
+    if (!victimTeam) return unchanged;
+    run.kills[victimTeam] += 1;
+    evaluateObjectives(run, mission);
+    return { effects: [], changed: true };
+  }
+  if (!unit.alive) return unchanged;
 
   unit.alive = false;
   run.kills[unit.team] += 1;

@@ -234,6 +234,7 @@ export function AIVehicle({
   const {
     position: initialPosition,
     rotationY: initialRotationY,
+    initialSpeed = 0,
     palette,
     formationOffset = NO_OFFSET,
   } = spawn;
@@ -258,10 +259,7 @@ export function AIVehicle({
     }),
     [visionProfile],
   );
-  const burstProfile = useMemo(
-    () => getAiBurstProfile(weapon.id),
-    [weapon.id],
-  );
+  const burstProfile = useMemo(() => getAiBurstProfile(weapon.id), [weapon.id]);
   const visualRef = useRef<THREE.Group>(null);
   const pose = useRef<ChassisPose>({ pitch: 0, roll: 0 });
   const muzzleRef = useRef<THREE.Object3D>(null);
@@ -319,6 +317,8 @@ export function AIVehicle({
     angleFromPlayer: 0,
   });
   const fireCadenceRef = useRef(createAiFireCadenceState(unitId));
+  const timeVisibleToPlayerRef = useRef(0);
+  const rubberBandBoostRef = useRef(1);
   const fx = useFx();
   const lastTargetHeadingRef = useRef<number | null>(null);
   const targetTurnRateRef = useRef(0);
@@ -327,7 +327,9 @@ export function AIVehicle({
   const singleFleeThreat = useRef<[TankThreat]>([
     { position: new THREE.Vector3() },
   ]);
-  const effectiveSquadOrderRef = useRef<SquadOrderContext>({ ...NO_SQUAD_ORDER });
+  const effectiveSquadOrderRef = useRef<SquadOrderContext>({
+    ...NO_SQUAD_ORDER,
+  });
   const decisionScratch = useRef(createDecisionMappingScratch());
   const idleOrderRef = useRef<{ type: typeof MovementOrders.Idle }>({
     type: MovementOrders.Idle,
@@ -366,6 +368,7 @@ export function AIVehicle({
     unitId,
     initialPosition,
     initialRotationY,
+    initialSpeed,
     team,
     obstacles,
     weaponId: weapon.id,
@@ -439,7 +442,7 @@ export function AIVehicle({
     !destroyed && !controlled,
   );
 
-  useGameFrame((_, delta) => {
+  useGameFrame((state, delta) => {
     if (controlled) {
       controlledBodyRef.current.position.copy(playerBody.position);
       controlledBodyRef.current.heading = playerBody.heading;
@@ -787,6 +790,34 @@ export function AIVehicle({
     if (!combatActive && Math.abs(command.throttle) <= 0.01) {
       command = IDLE_DRIVE;
     }
+
+    // Subtle off-screen rubber-banding: +22% speed/accel when >180m & outside
+    // player FOV, smoothly lerping back to 1.0x inside 130m or once visible.
+    if (team === "enemy" && !dying) {
+      const distToPlayer = Math.hypot(
+        runtime.body.position.x - playerBody.position.x,
+        runtime.body.position.z - playerBody.position.z,
+      );
+      state.camera.getWorldDirection(cameraForward.current);
+      toShooter.current
+        .subVectors(runtime.body.position, state.camera.position)
+        .normalize();
+      const offScreen = cameraForward.current.dot(toShooter.current) < 0.45;
+      const targetBoost =
+        offScreen && distToPlayer > 180
+          ? 1.22
+          : distToPlayer <= 130 || !offScreen
+            ? 1.0
+            : rubberBandBoostRef.current;
+      rubberBandBoostRef.current = THREE.MathUtils.damp(
+        rubberBandBoostRef.current,
+        targetBoost,
+        3.0,
+        delta,
+      );
+      runtime.body.setMobilityBoost(rubberBandBoostRef.current);
+    }
+
     runtime.body.step(command, delta);
 
     const heading = runtime.body.heading;
@@ -873,9 +904,7 @@ export function AIVehicle({
     const hasLosToTarget = canObserveTargetRef.current && !targetBlocked;
     const isReloading = fireCadenceRef.current.phase === "pausing";
 
-    let engagementRole = null as ReturnType<
-      typeof engagementDirector.getRole
-    >;
+    let engagementRole = null as ReturnType<typeof engagementDirector.getRole>;
     if (targetingPlayer) {
       engagementDirector.reportUnitStatus(
         unitId,
@@ -935,6 +964,18 @@ export function AIVehicle({
     }
     const evasiveBreak =
       targetLateralSpeed > 9 || targetTurnRateRef.current > 1.2;
+
+    let isOffScreen = false;
+    if (targetingPlayer) {
+      state.camera.getWorldDirection(cameraForward.current);
+      toShooter.current
+        .subVectors(muzzleWorld.current, state.camera.position)
+        .normalize();
+      isOffScreen = cameraForward.current.dot(toShooter.current) < 0.45;
+      if (!isOffScreen && hasLosToTarget) {
+        timeVisibleToPlayerRef.current += delta;
+      }
+    }
 
     const cadenceAllowsFire = stepAiFireCadence(
       fireCadenceRef.current,
@@ -1001,15 +1042,6 @@ export function AIVehicle({
       muzzleWorld.current.distanceTo(weaponOrder.point),
     );
 
-    let isOffScreen = false;
-    if (targetingPlayer) {
-      state.camera.getWorldDirection(cameraForward.current);
-      toShooter.current
-        .subVectors(muzzleWorld.current, state.camera.position)
-        .normalize();
-      isOffScreen = cameraForward.current.dot(toShooter.current) < 0.45;
-    }
-
     const playerMax = playerStoreApi.getState().playerMaxHealth;
     const targetHealthFraction =
       targetingPlayer && playerMax > 0
@@ -1026,6 +1058,7 @@ export function AIVehicle({
       targetingPlayer,
       role: engagementRole,
       exposureSeconds: fireCadenceRef.current.exposureSeconds,
+      timeVisibleToPlayer: timeVisibleToPlayerRef.current,
       isOffScreen,
       targetHealthFraction,
       retreating,

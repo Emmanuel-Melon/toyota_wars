@@ -1,17 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  computeAiShotSpread,
-  computeSuppressionAimOffset,
-  createAiFireCadenceState,
-  getAiBurstProfile,
-  recordAiBurstShot,
-  stepAiFireCadence,
-  velocityTrackingTauForRole,
-} from "./ai-aim";
+import { computeAiShotSpread, velocityTrackingTauForRole, computeSuppressionAimOffset, getAiBurstProfile, createAiFireCadenceState, stepAiFireCadence, recordAiBurstShot } from "../ai-aim";
+import { AiSpreadInput } from "../director.types";
 
-import type {
-  AiSpreadInput
-} from "./director.types";
 
 const baseInput: AiSpreadInput = {
   distance: 100,
@@ -64,6 +54,12 @@ describe("computeAiShotSpread", () => {
     expect(
       computeAiShotSpread({ ...baseInput, targetHealthFraction: 0.2 }),
     ).toBeGreaterThan(baseline);
+    expect(
+      computeAiShotSpread({ ...baseInput, timeVisibleToPlayer: 0.3 }),
+    ).toBeGreaterThan(baseline);
+    expect(
+      computeAiShotSpread({ ...baseInput, timeVisibleToPlayer: 1.0 }),
+    ).toBeCloseTo(baseline, 6);
   });
 
   it("tightens spread over continuous walk-in exposure", () => {
