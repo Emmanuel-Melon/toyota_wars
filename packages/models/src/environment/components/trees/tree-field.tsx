@@ -5,6 +5,7 @@ import {
   useImperativeHandle,
   useMemo,
   useRef,
+  useState,
 } from "react";
 import * as THREE from "three";
 import type {
@@ -22,6 +23,7 @@ import {
 import { TREE_SPECIES, TREE_SPECIES_IDS } from "./tree-species";
 import type { TreeSpeciesId } from "./tree-species";
 import { createTreeTextures } from "./tree-textures";
+import { loadTreeGltf, type LoadedTreeModel } from "./tree-gltf";
 import { TreeGeometry } from "../../geometry/tree/tree.types";
 
 const EMPTY: readonly never[] = [];
@@ -44,8 +46,22 @@ const CANOPY_TINTS = [
   new THREE.Color("#b3aa66"),
 ] as const;
 
+// Subtle near-white tints for Blender GLB trees that already carry authored color textures.
+const GLB_TRUNK_TINTS = [
+  new THREE.Color("#e6e1d6"),
+  new THREE.Color("#ffffff"),
+] as const;
+const GLB_CANOPY_TINTS = [
+  new THREE.Color("#dce2ce"),
+  new THREE.Color("#ffffff"),
+] as const;
+
 const TREE_NORMAL = new THREE.Vector3();
 const TREE_DUMMY = new THREE.Object3D();
+
+function isAcaciaSpecies(id: TreeSpeciesId): boolean {
+  return id === "acaciaA" || id === "acaciaB" || id === "acaciaC";
+}
 
 export type TreeFieldHandle = {
   scatter: (centerX: number, centerZ: number) => void;
@@ -65,6 +81,8 @@ type TreeFieldProps = {
   cellRadius?: number;
   density?: number;
   seed?: number;
+  /** Optional URL to a Blender-authored `.glb` acacia model (e.g. `"/acacia.glb"`). */
+  acaciaModelUrl?: string;
 };
 
 type SpeciesMeshes = {
@@ -78,6 +96,8 @@ type CachedTreeCell = {
   matrix: THREE.Matrix4;
   trunkColor: THREE.Color;
   canopyColor: THREE.Color;
+  glbTrunkColor: THREE.Color;
+  glbCanopyColor: THREE.Color;
 };
 
 type TreeCacheContext = {
@@ -132,12 +152,32 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
       cellRadius = TREE_DEFAULTS.cellRadius,
       density = TREE_DEFAULTS.density,
       seed = TREE_DEFAULTS.seed,
+      acaciaModelUrl,
     },
     ref,
   ) {
     const centerRef = useRef({ x: initialCenterX, z: initialCenterZ });
     const cellCacheRef = useRef<Map<string, CachedTreeCell | null>>(new Map());
     const cacheContextRef = useRef<TreeCacheContext | null>(null);
+    const [acaciaModel, setAcaciaModel] = useState<LoadedTreeModel | null>(null);
+
+    useEffect(() => {
+      if (!acaciaModelUrl) {
+        setAcaciaModel(null);
+        return;
+      }
+      let cancelled = false;
+      loadTreeGltf(acaciaModelUrl)
+        .then((loaded) => {
+          if (!cancelled) setAcaciaModel(loaded);
+        })
+        .catch((error) => {
+          console.warn(`[TreeField] Failed to load ${acaciaModelUrl}:`, error);
+        });
+      return () => {
+        cancelled = true;
+      };
+    }, [acaciaModelUrl]);
 
     const meshes = useRef(
       Object.fromEntries(
@@ -207,6 +247,16 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
       roadWidth / 2 +
       TREE_FIELD_CLEARANCE.roadEdgeMargin +
       TREE_FIELD_CLEARANCE.roadCanopyMargin;
+
+    const activeSpeciesIds = useMemo<readonly TreeSpeciesId[]>(
+      () =>
+        acaciaModel
+          ? TREE_SPECIES_IDS.filter(
+              (id) => !isAcaciaSpecies(id) || id === "acaciaA",
+            )
+          : TREE_SPECIES_IDS,
+      [acaciaModel],
+    );
 
     const scatterAround = (centerX: number, centerZ: number) => {
       centerRef.current = { x: centerX, z: centerZ };
@@ -305,6 +355,12 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
                 canopyColor: CANOPY_TINTS[0]
                   .clone()
                   .lerp(CANOPY_TINTS[1], p.tint),
+                glbTrunkColor: GLB_TRUNK_TINTS[0]
+                  .clone()
+                  .lerp(GLB_TRUNK_TINTS[1], p.tint),
+                glbCanopyColor: GLB_CANOPY_TINTS[0]
+                  .clone()
+                  .lerp(GLB_CANOPY_TINTS[1], p.tint),
               };
             } else {
               entry = null;
@@ -317,28 +373,40 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
           }
 
           if (!entry) continue;
-          const slot = meshes.current[entry.species];
-          const canopyIndex = canopyCounts[entry.species];
+          const useGlbAcacia =
+            acaciaModel !== null && isAcaciaSpecies(entry.species);
+          const targetId: TreeSpeciesId = useGlbAcacia
+            ? "acaciaA"
+            : entry.species;
+          const trunkTint = useGlbAcacia
+            ? entry.glbTrunkColor
+            : entry.trunkColor;
+          const canopyTint = useGlbAcacia
+            ? entry.glbCanopyColor
+            : entry.canopyColor;
+
+          const slot = meshes.current[targetId];
+          const canopyIndex = canopyCounts[targetId];
           if (slot.canopy && canopyIndex < capacity) {
-            canopyCounts[entry.species] += 1;
+            canopyCounts[targetId] += 1;
             slot.canopy.setMatrixAt(canopyIndex, entry.matrix);
-            slot.canopy.setColorAt(canopyIndex, entry.canopyColor);
+            slot.canopy.setColorAt(canopyIndex, canopyTint);
           }
 
           const ring = Math.max(Math.abs(ix - baseX), dz);
           if (ring <= nearRadius) {
-            const idx = nearCounts[entry.species];
+            const idx = nearCounts[targetId];
             if (slot.trunkNear && idx < nearCapacity) {
-              nearCounts[entry.species] += 1;
+              nearCounts[targetId] += 1;
               slot.trunkNear.setMatrixAt(idx, entry.matrix);
-              slot.trunkNear.setColorAt(idx, entry.trunkColor);
+              slot.trunkNear.setColorAt(idx, trunkTint);
             }
           } else {
-            const idx = farCounts[entry.species];
+            const idx = farCounts[targetId];
             if (slot.trunkFar && idx < farCapacity) {
-              farCounts[entry.species] += 1;
+              farCounts[targetId] += 1;
               slot.trunkFar.setMatrixAt(idx, entry.matrix);
-              slot.trunkFar.setColorAt(idx, entry.trunkColor);
+              slot.trunkFar.setColorAt(idx, trunkTint);
             }
           }
         }
@@ -347,7 +415,7 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
       const nearFieldRadius = (nearRadius + 0.5) * cellSize * Math.SQRT2 + 12;
       const fieldRadius = (cellRadius + 0.5) * cellSize * Math.SQRT2 + 12;
       const centerY = terrain.getHeight(centerX, centerZ) + 10;
-      for (const id of TREE_SPECIES_IDS) {
+      for (const id of activeSpeciesIds) {
         const { trunkNear, trunkFar, canopy } = meshes.current[id];
         updateInstancedMeshBounds(
           trunkNear,
@@ -392,6 +460,7 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
       cellRadius,
       density,
       seed,
+      acaciaModel,
     ]);
 
     useEffect(() => {
@@ -415,31 +484,41 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
 
     return (
       <group name="tree-field">
-        {TREE_SPECIES_IDS.map((id) => (
-          <group key={id}>
-            <instancedMesh
-              ref={bind(id, "trunkNear")}
-              args={[assets[id].trunk, trunkMaterial, nearCapacity]}
-              frustumCulled={false}
-              castShadow
-              receiveShadow
-            />
-            {cellRadius > nearRadius && (
+        {activeSpeciesIds.map((id) => {
+          const useGlb = acaciaModel !== null && id === "acaciaA";
+          const trunkGeo = useGlb ? acaciaModel.trunk : assets[id].trunk;
+          const canopyGeo = useGlb ? acaciaModel.canopy : assets[id].canopy;
+          const trunkMat = useGlb ? acaciaModel.trunkMaterial : trunkMaterial;
+          const canopyMat = useGlb
+            ? acaciaModel.canopyMaterial
+            : canopyMaterial;
+
+          return (
+            <group key={`${id}:${useGlb ? "glb" : "proc"}`}>
               <instancedMesh
-                ref={bind(id, "trunkFar")}
-                args={[assets[id].trunk, trunkMaterial, farCapacity]}
+                ref={bind(id, "trunkNear")}
+                args={[trunkGeo, trunkMat, nearCapacity]}
+                frustumCulled={false}
+                castShadow
+                receiveShadow
+              />
+              {cellRadius > nearRadius && (
+                <instancedMesh
+                  ref={bind(id, "trunkFar")}
+                  args={[trunkGeo, trunkMat, farCapacity]}
+                  frustumCulled={false}
+                  receiveShadow
+                />
+              )}
+              <instancedMesh
+                ref={bind(id, "canopy")}
+                args={[canopyGeo, canopyMat, capacity]}
                 frustumCulled={false}
                 receiveShadow
               />
-            )}
-            <instancedMesh
-              ref={bind(id, "canopy")}
-              args={[assets[id].canopy, canopyMaterial, capacity]}
-              frustumCulled={false}
-              receiveShadow
-            />
-          </group>
-        ))}
+            </group>
+          );
+        })}
       </group>
     );
   },

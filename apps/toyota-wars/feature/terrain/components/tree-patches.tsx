@@ -24,11 +24,13 @@ interface TreePatchesProps {
   cellRadius?: number;
   density?: number;
   seed?: number;
+  acaciaModelUrl?: string;
 }
 
 export function TreePatches({
   playerBody,
   cellSize = Environment.TREE_DEFAULTS.cellSize,
+  acaciaModelUrl = "/acacia.glb",
   ...fieldProps
 }: TreePatchesProps) {
   const fieldRef = useRef<Environment.TreeFieldHandle>(null);
@@ -47,6 +49,7 @@ export function TreePatches({
       initialCenterX={initialCenter.x}
       initialCenterZ={initialCenter.z}
       cellSize={cellSize}
+      acaciaModelUrl={acaciaModelUrl}
       {...fieldProps}
     />
   );
