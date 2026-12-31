@@ -3,7 +3,11 @@
 import { useEffect, type RefObject } from "react";
 import type { ArenaRuntime } from "@/lib/map/arena";
 import type { DrawContext, MinimapState } from "./minimap.types";
-import { createProjection } from "./projection";
+import {
+  RADAR_RANGE_METERS,
+  createPlayerCenteredProjection,
+  createProjection,
+} from "./projection";
 import {
   drawBackground,
   drawGrid,
@@ -14,14 +18,15 @@ import {
   drawReconMark,
   drawDirectorGizmos,
   drawPlayer,
-  drawCompass,
 } from "./draw";
+import { TAU } from "./colors";
 import { updateNav } from "./update-nav";
 
 const MINIMAP_FRAME_MS = 33;
 
 type Params = {
   canvasRef: RefObject<HTMLCanvasElement | null>;
+  playerArrowRef: RefObject<HTMLDivElement | null>;
   distanceRef: RefObject<HTMLSpanElement | null>;
   bearingRef: RefObject<HTMLSpanElement | null>;
   stateRef: RefObject<MinimapState>;
@@ -29,11 +34,14 @@ type Params = {
 
 /**
  * Owns the canvas lifecycle (size, DPR, rAF) and runs the draw passes in
- * order. Static terrain/roads/obstacles layers are cached onto an offscreen
- * canvas and only redrawn when the arena or canvas dimensions change.
+ * order. Static world roads/obstacles are cached once per arena onto an
+ * offscreen world canvas at radar scale, then blitted with a player-centered
+ * offset each frame so movement streams smoothly beneath the centered player
+ * SVG arrow.
  */
 export function useMinimapRender({
   canvasRef,
+  playerArrowRef,
   distanceRef,
   bearingRef,
   stateRef,
@@ -43,8 +51,8 @@ export function useMinimapRender({
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
-    const staticCanvas = document.createElement("canvas");
-    const staticCtx = staticCanvas.getContext("2d");
+    const worldCanvas = document.createElement("canvas");
+    const worldCtx = worldCanvas.getContext("2d");
 
     let requestId = 0;
     let size = 0;
@@ -52,6 +60,7 @@ export function useMinimapRender({
     let cachedArena: ArenaRuntime | null = null;
     let cachedSize = 0;
     let cachedDpr = 0;
+    let cachedWorldCssSize = 0;
     let lastDrawAt = -Infinity;
 
     const resize = () => {
@@ -68,8 +77,8 @@ export function useMinimapRender({
       dpr = nextDpr;
     };
 
-    const ensureStaticCache = (state: MinimapState, time: number) => {
-      if (!staticCtx) return false;
+    const ensureWorldCache = (state: MinimapState, time: number) => {
+      if (!worldCtx || size <= 0) return false;
       if (
         cachedArena === state.arena &&
         cachedSize === size &&
@@ -77,27 +86,35 @@ export function useMinimapRender({
       ) {
         return true;
       }
-      const pixels = Math.round(size * dpr);
-      if (staticCanvas.width !== pixels || staticCanvas.height !== pixels) {
-        staticCanvas.width = pixels;
-        staticCanvas.height = pixels;
-      }
-      staticCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const projection = createProjection(state.arena.bound, size);
-      const staticFrame: DrawContext = {
-        ctx: staticCtx,
-        time,
+      const radarScale = (size * 0.5) / RADAR_RANGE_METERS;
+      const worldCssSize = Math.max(
         size,
-        projection,
+        Math.round(state.arena.bound * 2 * radarScale),
+      );
+      const cacheDpr = Math.min(dpr, 1.5);
+      const pixels = Math.round(worldCssSize * cacheDpr);
+      if (worldCanvas.width !== pixels || worldCanvas.height !== pixels) {
+        worldCanvas.width = pixels;
+        worldCanvas.height = pixels;
+      }
+      worldCtx.setTransform(cacheDpr, 0, 0, cacheDpr, 0, 0);
+      worldCtx.clearRect(0, 0, worldCssSize, worldCssSize);
+
+      const worldProjection = createProjection(state.arena.bound, worldCssSize);
+      const worldFrame: DrawContext = {
+        ctx: worldCtx,
+        time,
+        size: worldCssSize,
+        projection: worldProjection,
         state,
       };
-      drawBackground(staticFrame);
-      drawGrid(staticFrame);
-      drawRoads(staticFrame);
-      drawObstacles(staticFrame);
+      drawRoads(worldFrame);
+      drawObstacles(worldFrame);
+
       cachedArena = state.arena;
       cachedSize = size;
       cachedDpr = dpr;
+      cachedWorldCssSize = worldCssSize;
       return true;
     };
 
@@ -113,23 +130,54 @@ export function useMinimapRender({
       lastDrawAt = time;
 
       const state = stateRef.current;
-      const projection = createProjection(state.arena.bound, size);
+      const { x: px, z: pz } = state.playerBody.position;
+      const projection = createPlayerCenteredProjection(
+        px,
+        pz,
+        size,
+        RADAR_RANGE_METERS,
+      );
       const frame: DrawContext = { ctx, time, size, projection, state };
 
-      if (ensureStaticCache(state, time)) {
-        ctx.drawImage(staticCanvas, 0, 0, size, size);
+      const half = size * 0.5;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(half, half, half - 4, 0, TAU);
+      ctx.clip();
+
+      drawBackground(frame);
+      drawGrid(frame);
+
+      if (ensureWorldCache(state, time) && cachedWorldCssSize > 0) {
+        const bound = state.arena.bound;
+        const worldScale = cachedWorldCssSize / (bound * 2);
+        const destX = half - (px + bound) * worldScale;
+        const destY = half - (pz + bound) * worldScale;
+        ctx.drawImage(
+          worldCanvas,
+          destX,
+          destY,
+          cachedWorldCssSize,
+          cachedWorldCssSize,
+        );
       } else {
-        drawBackground(frame);
-        drawGrid(frame);
         drawRoads(frame);
         drawObstacles(frame);
       }
+
       drawObjective(frame);
       drawUnits(frame);
       drawReconMark(frame);
       drawDirectorGizmos(frame);
       drawPlayer(frame);
-      drawCompass(frame);
+      ctx.restore();
+
+      // Rotate the centered SVG player arrow directly (zero React re-renders).
+      // Heading 0 = +Z (down), PI = -Z (up), PI/2 = +X (right).
+      if (playerArrowRef.current) {
+        const deg = ((Math.PI - state.playerBody.heading) * 180) / Math.PI;
+        playerArrowRef.current.style.transform = `translate(-50%, -50%) rotate(${deg.toFixed(1)}deg)`;
+      }
 
       updateNav(distanceRef.current, bearingRef.current, state);
     };
@@ -140,5 +188,5 @@ export function useMinimapRender({
       cancelAnimationFrame(requestId);
       observer?.disconnect();
     };
-  }, [canvasRef, distanceRef, bearingRef, stateRef]);
+  }, [canvasRef, playerArrowRef, distanceRef, bearingRef, stateRef]);
 }

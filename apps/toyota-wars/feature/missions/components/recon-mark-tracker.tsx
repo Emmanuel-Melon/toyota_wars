@@ -1,17 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useReconMarks } from "@/store/combat/combat-selectors";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { cn } from "@/lib/utils";
 import styles from "./recon-mark-tracker.module.css";
 
-type TrackerUiState = {
-  distanceText: string;
-  angleDeg: number;
+interface TrackerReadout {
+  distanceValue: string;
+  distanceUnit: "M" | "KM";
   arrived: boolean;
-  pulse: number;
-} | null;
+  markCount: number;
+}
 
 const ARRIVAL_RADIUS_METERS = 12;
 
@@ -19,77 +20,78 @@ function shortestAngleDeltaDeg(currentDeg: number, targetDeg: number): number {
   return ((targetDeg - currentDeg + 540) % 360) - 180;
 }
 
-function TrackerDirectionArrow({
-  angleDeg,
+function ReconCompassSvg({
+  rotorRef,
   arrived,
-  pulse,
 }: {
-  angleDeg: number;
+  rotorRef: React.RefObject<SVGGElement | null>;
   arrived: boolean;
-  pulse: number;
 }) {
-  const scale = 1 + pulse * 0.08;
-
   return (
-    <span
-      className="inline-flex h-4 w-4 items-center justify-center will-change-transform"
-      style={{ transform: `rotate(${angleDeg}deg) scale(${scale})` }}
+    <svg
+      viewBox="0 0 44 44"
+      className={cn(styles.compassSvg, arrived && styles.compassArrived)}
+      aria-hidden="true"
     >
-      <svg
-        viewBox="0 0 16 16"
-        className={cn(
-          "h-3.5 w-3.5 overflow-visible transition-colors",
-          arrived
-            ? "text-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,0.75)]"
-            : "text-lime-300/95 drop-shadow-[0_0_6px_rgba(163,230,53,0.5)]",
-        )}
-        fill="none"
-        aria-hidden="true"
-      >
-        <path d="M8 1.5L13.5 12.5L8 9.6L2.5 12.5L8 1.5Z" fill="currentColor" />
-      </svg>
-    </span>
-  );
-}
+      {/* Outer ring track & segmented tactical arc (mirrors PromptRingSvg) */}
+      <circle cx="22" cy="22" r="18" className={styles.ringTrack} />
+      <circle
+        cx="22"
+        cy="22"
+        r="18"
+        strokeDasharray="24 8 24 8 24 25"
+        transform="rotate(-90 22 22)"
+        className={styles.ringArc}
+      />
 
-function TrackerDistanceReadout({
-  distanceText,
-  arrived,
-  pulse,
-}: {
-  distanceText: string;
-  arrived: boolean;
-  pulse: number;
-}) {
-  return (
-    <span
-      className={cn(
-        "font-mono text-[11px] font-semibold tracking-wider whitespace-nowrap uppercase tabular-nums transition-colors",
-        arrived
-          ? "text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.55)]"
-          : "text-lime-300/90 drop-shadow-[0_0_6px_rgba(163,230,53,0.35)]",
+      {/* Cardinal compass ticks */}
+      <path
+        d="M22 2.5V5.5 M22 38.5V41.5 M2.5 22H5.5 M38.5 22H41.5"
+        className={styles.ticks}
+      />
+
+      {/* Rotating pointer OR arrived lock-on diamond */}
+      {arrived ? (
+        <g className={styles.arrivedReticle}>
+          <path d="M22 12.5 L31.5 22 L22 31.5 L12.5 22 Z" />
+          <circle cx="22" cy="22" r="2.2" fill="currentColor" stroke="none" />
+        </g>
+      ) : (
+        <g ref={rotorRef} className={styles.rotor}>
+          {/* Directional chevron */}
+          <path
+            d="M22 8.5 L28.5 25.5 L22 21.8 L15.5 25.5 Z"
+            fill="currentColor"
+          />
+          {/* Subtle tail pip for bearing clarity */}
+          <circle cx="22" cy="30.5" r="1.4" fill="currentColor" opacity="0.55" />
+        </g>
       )}
-      style={{ opacity: 0.9 + pulse * 0.1 }}
-    >
-      {distanceText}
-    </span>
+    </svg>
   );
 }
 
-export function ReconMarkTracker({ hidden = false }: { hidden?: boolean }) {
+export function ReconMarkTracker({
+  hidden = false,
+  className,
+}: {
+  hidden?: boolean;
+  className?: string;
+}) {
   const marks = useReconMarks();
   const playerApi = usePlayerStoreApi();
-  const [uiState, setUiState] = useState<TrackerUiState>(null);
+  const [readout, setReadout] = useState<TrackerReadout | null>(null);
 
+  const rotorRef = useRef<SVGGElement | null>(null);
   const smoothAngleRef = useRef<number | null>(null);
-  const pulseClockRef = useRef(0);
-  const lastUiPushRef = useRef(0);
+  const lastReadoutRef = useRef<TrackerReadout | null>(null);
 
   useEffect(() => {
     const primaryTarget = marks[0];
     if (!primaryTarget) {
       smoothAngleRef.current = null;
-      setUiState(null);
+      lastReadoutRef.current = null;
+      setReadout(null);
       return;
     }
 
@@ -108,8 +110,10 @@ export function ReconMarkTracker({ hidden = false }: { hidden?: boolean }) {
 
       const distance = Math.hypot(dx, dz);
       const meters = Math.round(distance);
-      const km = (meters / 1000).toFixed(1);
-      const distanceText = meters >= 1000 ? `${km} KM` : `${meters} M`;
+      const isKm = meters >= 1000;
+      const distanceValue = isKm ? (meters / 1000).toFixed(1) : `${meters}`;
+      const distanceUnit: "M" | "KM" = isKm ? "KM" : "M";
+      const arrived = distance <= ARRIVAL_RADIUS_METERS;
 
       const bearing = Math.atan2(dx, dz);
       const relRad = bearing - state.playerBody.heading;
@@ -122,22 +126,32 @@ export function ReconMarkTracker({ hidden = false }: { hidden?: boolean }) {
           smoothAngleRef.current,
           targetAngleDeg,
         );
-        const turnAlpha = 1 - Math.exp(-16 * dt);
+        const turnAlpha = 1 - Math.exp(-18 * dt);
         smoothAngleRef.current += deltaDeg * turnAlpha;
       }
 
-      const speedRate = distance < 45 ? 7.5 : 4.2;
-      pulseClockRef.current =
-        (pulseClockRef.current + dt * speedRate) % (Math.PI * 2);
+      // 60fps+ direct DOM rotation — zero React re-renders
+      if (rotorRef.current) {
+        rotorRef.current.style.transform = `rotate(${smoothAngleRef.current.toFixed(2)}deg)`;
+      }
 
-      if (now - lastUiPushRef.current >= 32) {
-        lastUiPushRef.current = now;
-        setUiState({
-          distanceText,
-          angleDeg: smoothAngleRef.current,
-          arrived: distance <= ARRIVAL_RADIUS_METERS,
-          pulse: Math.sin(pulseClockRef.current),
-        });
+      // Only push React state when displayed values actually change
+      const prev = lastReadoutRef.current;
+      if (
+        !prev ||
+        prev.distanceValue !== distanceValue ||
+        prev.distanceUnit !== distanceUnit ||
+        prev.arrived !== arrived ||
+        prev.markCount !== marks.length
+      ) {
+        const next: TrackerReadout = {
+          distanceValue,
+          distanceUnit,
+          arrived,
+          markCount: marks.length,
+        };
+        lastReadoutRef.current = next;
+        setReadout(next);
       }
 
       rafId = requestAnimationFrame(step);
@@ -147,28 +161,49 @@ export function ReconMarkTracker({ hidden = false }: { hidden?: boolean }) {
     return () => cancelAnimationFrame(rafId);
   }, [marks, playerApi]);
 
-  if (hidden || !uiState) return null;
-
-  const { distanceText, angleDeg, arrived, pulse } = uiState;
+  const visible = !hidden && readout !== null;
 
   return (
-    <div
-      className={cn(
-        styles.tracker,
-        "pointer-events-none inline-flex items-center gap-1.5 select-none",
-      )}
-      aria-live="polite"
-    >
-      <TrackerDirectionArrow
-        angleDeg={angleDeg}
-        arrived={arrived}
-        pulse={pulse}
-      />
-      <TrackerDistanceReadout
-        distanceText={distanceText}
-        arrived={arrived}
-        pulse={pulse}
-      />
-    </div>
+    <AnimatePresence initial={false}>
+      {visible && readout ? (
+        <motion.div
+          key="recon-mark-tracker"
+          className={cn(styles.wrap, className)}
+          aria-live="polite"
+          initial={{ opacity: 0, y: -10, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -8, scale: 0.96 }}
+          transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <div className={cn(styles.panel, readout.arrived && styles.panelArrived)}>
+            <div className={styles.compassSlot}>
+              <ReconCompassSvg rotorRef={rotorRef} arrived={readout.arrived} />
+            </div>
+
+            <span className={styles.divider} aria-hidden="true" />
+
+            <div className={styles.telemetry}>
+              <div className={styles.kickerRow}>
+                <span className={styles.kicker}>
+                  {readout.arrived ? "ON TARGET" : "RECON MARK"}
+                </span>
+                {readout.markCount > 1 ? (
+                  <span className={styles.countBadge}>+{readout.markCount - 1}</span>
+                ) : null}
+              </div>
+
+              <div className={styles.distanceRow}>
+                <span className={styles.distanceValue}>
+                  {readout.distanceValue}
+                </span>
+                <span className={styles.distanceUnit}>
+                  {readout.distanceUnit}
+                </span>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
   );
 }

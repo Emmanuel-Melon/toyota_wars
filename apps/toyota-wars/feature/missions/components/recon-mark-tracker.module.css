@@ -1,51 +1,203 @@
-.tracker {
+.wrap {
   position: absolute;
-  left: 50%;
+  inset-inline: 0;
   top: 250px;
   z-index: 16;
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
-  border: 1px solid rgb(var(--ui-primary-rgb) / 0.35);
-  background: rgb(0 0 0 / 0.45);
-  color: rgb(var(--ui-text-rgb) / 0.96);
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  text-shadow: 0 1px 8px rgb(0 0 0 / 0.8);
+  width: max-content;
+  margin-inline: auto;
   pointer-events: none;
+  user-select: none;
+  display: inline-flex;
   white-space: nowrap;
 }
 
-.label {
+.panel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: rgb(var(--ui-text-rgb) / 0.96);
+}
+
+.panelArrived {
+  /* Handled via .compassArrived and .kicker accents */
+}
+
+.compassSlot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
+}
+
+.compassSvg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
   color: rgb(var(--ui-primary-rgb) / 0.96);
 }
 
-.arrowWrap {
-  width: 16px;
-  height: 16px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.compassArrived {
+  color: #fbbf24;
 }
 
-.arrow {
-  width: 0;
-  height: 0;
-  border-left: 5px solid transparent;
-  border-right: 5px solid transparent;
-  border-bottom: 10px solid rgb(var(--ui-primary-rgb) / 0.96);
-  filter: drop-shadow(0 0 4px rgb(0 0 0 / 0.8));
-  transform-origin: 50% 60%;
+.ringTrack {
+  fill: rgba(0, 0, 0, 0.32);
+  stroke: rgba(255, 255, 255, 0.16);
+  stroke-width: 1.4;
+}
+
+.ringArc {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  opacity: 0.82;
+  filter: drop-shadow(0 0 4px currentColor);
+}
+
+.ticks {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.42);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+
+.rotor {
+  transform-box: view-box;
+  transform-origin: 22px 22px;
+  will-change: transform;
+  filter: drop-shadow(0 0 5px currentColor);
+}
+
+.arrivedReticle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  transform-origin: 22px 22px;
+  animation: targetPulse 1.4s ease-in-out infinite;
+  filter: drop-shadow(0 0 6px currentColor);
+}
+
+.divider {
+  width: 1px;
+  height: 1.6rem;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(255, 255, 255, 0.35),
+    transparent
+  );
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.9));
+  flex-shrink: 0;
+}
+
+.telemetry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 4.5rem;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.95),
+    0 2px 10px rgba(0, 0, 0, 0.85);
+}
+
+.kickerRow {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.kicker {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgb(var(--ui-primary-rgb) / 0.95);
+  line-height: 1;
+}
+
+.panelArrived .kicker {
+  color: #fde047;
+}
+
+.countBadge {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 0.58rem;
+  font-weight: 700;
+  padding: 0.08rem 0.28rem;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.45);
+  color: rgb(var(--ui-text-rgb) / 0.92);
+  line-height: 1.1;
+}
+
+.distanceRow {
+  display: flex;
+  align-items: baseline;
+  gap: 0.24rem;
+  line-height: 1.05;
+}
+
+.distanceValue {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: rgb(var(--ui-text-rgb) / 0.98);
+}
+
+.distanceUnit {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgb(var(--ui-text-rgb) / 0.72);
+}
+
+@keyframes targetPulse {
+  0%,
+  100% {
+    transform: scale(0.94);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
 }
 
 @media (max-width: 920px), (pointer: coarse) {
-  .tracker {
+  .wrap {
     top: 56px;
-    font-size: 10px;
+  }
+
+  .panel {
+    gap: 0.5rem;
+  }
+
+  .compassSlot {
+    width: 1.95rem;
+    height: 1.95rem;
+  }
+
+  .divider {
+    height: 1.35rem;
+  }
+
+  .kicker {
+    font-size: 0.56rem;
+  }
+
+  .distanceValue {
+    font-size: 0.92rem;
+  }
+
+  .distanceUnit {
+    font-size: 0.6rem;
   }
 }
