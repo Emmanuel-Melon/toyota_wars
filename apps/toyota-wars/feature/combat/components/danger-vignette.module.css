@@ -1,32 +1,106 @@
-.vignette {
+.root {
   position: fixed;
   inset: 0;
-  z-index: 3;
+  z-index: 6;
   pointer-events: none;
-  background: radial-gradient(
-    ellipse at center,
-    transparent 38%,
-    rgba(150, 15, 15, var(--danger-inner-alpha)) 68%,
-    rgba(200, 0, 0, var(--danger-edge-alpha)) 100%
-  );
-  box-shadow: inset 0 0 clamp(48px, 12vw, 180px)
-    rgba(160, 0, 0, var(--danger-inner-alpha));
-  animation: danger-pulse var(--danger-pulse-duration) ease-in-out infinite;
+  user-select: none;
+  overflow: hidden;
+  transition: opacity 0.28s ease-out;
 }
 
-@keyframes danger-pulse {
+.tunnel {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 74% 70% at 50% 50%,
+    transparent 44%,
+    rgba(112, 8, 12, var(--blood-tunnel-inner)) 74%,
+    rgba(62, 3, 6, var(--blood-tunnel-edge)) 92%,
+    rgba(26, 1, 3, var(--blood-tunnel-edge)) 100%
+  );
+  box-shadow:
+    inset 0 0 clamp(60px, 13vw, 200px) rgba(125, 6, 10, var(--blood-tunnel-inner)),
+    inset 0 0 clamp(24px, 5vw, 72px) rgba(36, 1, 3, var(--blood-tunnel-edge));
+  mix-blend-mode: multiply;
+  animation: cardiac-pulse var(--blood-pulse-duration) ease-in-out infinite;
+}
+
+.bloodRim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: var(--blood-rim-opacity);
+  mix-blend-mode: multiply;
+  animation: cardiac-pulse var(--blood-pulse-duration) ease-in-out infinite;
+}
+
+.splatters {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: var(--blood-splatter-opacity);
+  filter: drop-shadow(0 0 10px rgba(95, 4, 8, 0.55));
+  transition:
+    opacity 0.25s ease-out,
+    transform 0.22s ease-out;
+  animation: splatter-breathe var(--blood-pulse-duration) ease-in-out infinite;
+}
+
+.criticalSplatters {
+  opacity: var(--blood-critical-opacity);
+  transition: opacity 0.3s ease-out;
+}
+
+.root[data-surge="true"] .splatters {
+  transform: scale(0.985);
+}
+
+/* Realistic double-beat ("lub-dub") cardiac throb */
+@keyframes cardiac-pulse {
   0%,
   100% {
-    opacity: 0.72;
+    opacity: calc(var(--blood-rim-opacity, 0.7) * 0.72);
   }
-  50% {
-    opacity: 1;
+  14% {
+    opacity: var(--blood-rim-opacity, 1);
+  }
+  28% {
+    opacity: calc(var(--blood-rim-opacity, 0.7) * 0.8);
+  }
+  42% {
+    opacity: calc(var(--blood-rim-opacity, 1) * 0.94);
+  }
+  65% {
+    opacity: calc(var(--blood-rim-opacity, 0.7) * 0.74);
+  }
+}
+
+@keyframes splatter-breathe {
+  0%,
+  100% {
+    opacity: calc(var(--blood-splatter-opacity, 0.7) * 0.82);
+    transform: scale(1.015);
+  }
+  16% {
+    opacity: var(--blood-splatter-opacity, 1);
+    transform: scale(0.992);
+  }
+  30% {
+    opacity: calc(var(--blood-splatter-opacity, 0.7) * 0.88);
+    transform: scale(1.005);
+  }
+  44% {
+    opacity: calc(var(--blood-splatter-opacity, 1) * 0.96);
+    transform: scale(0.996);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vignette {
+  .tunnel,
+  .bloodRim,
+  .splatters {
     animation: none;
-    opacity: 0.9;
   }
 }

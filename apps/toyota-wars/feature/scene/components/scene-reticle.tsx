@@ -4,10 +4,7 @@ import { useThree } from "@react-three/fiber";
 import { useRef, type RefObject } from "react";
 import { useGameFrame } from "@/render-loop";
 import { projectWorldToScreen, type ScreenPosition } from "@toyota/combat";
-import {
-  usePlayerAim,
-  usePlayerFrameRefs,
-} from "@/store/player/player-selectors";
+import { usePlayerFrameRefs } from "@/store/player/player-selectors";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { useAimControls } from "@/hooks/use-aim-controls";
 import { SalvageMarkerLayer } from "../../combat/components/wreck-markers";
@@ -53,7 +50,7 @@ function VehicleReticleSvg() {
         <path d="M48 61 V75 M44.5 65 H51.5 M45.5 70 H50.5 M46.5 75 H49.5" />
       </g>
 
-      {/* Inner lock-on brackets (snap inward when tracking target) */}
+      {/* Inner framing brackets */}
       <g className={styles.lockBrackets}>
         <path d="M36 41 V36 H41" />
         <path d="M60 41 V36 H55" />
@@ -73,11 +70,8 @@ export function SceneReticle({
   containerRef: RefObject<HTMLElement | null>;
 }) {
   const { aimRef } = usePlayerFrameRefs();
-  const { aimMode } = usePlayerAim();
   const reticleRef = useRef<HTMLDivElement>(null);
   useAimControls(aimRef, containerRef);
-
-  const isAuto = aimMode === "auto";
 
   return (
     <>
@@ -87,13 +81,11 @@ export function SceneReticle({
           reticleRef.current = element;
           reticleElement = element;
         }}
-        data-locked={isAuto ? "true" : "false"}
         className={styles.root}
         aria-hidden="true"
       >
         <div className={styles.anchor}>
           <VehicleReticleSvg />
-          <span className={styles.lockTag}>TRK</span>
         </div>
       </div>
       <SalvageMarkerLayer />
@@ -106,8 +98,7 @@ export function ReticleUpdater() {
   const playerApi = usePlayerStoreApi();
 
   useGameFrame(() => {
-    const { aimTargetRef, aimMode, playerAimController, destroyed } =
-      playerApi.getState();
+    const { aimTargetRef, destroyed } = playerApi.getState();
 
     // Fall back to DOM lookup so R3F/DOM Fast Refresh never desyncs the ref
     const element =
@@ -145,13 +136,6 @@ export function ReticleUpdater() {
       screenPosition.visible = false;
       element.style.display = "none";
       return;
-    }
-
-    const hasTargetLock =
-      aimMode === "auto" || playerAimController.current.getTargetId() !== null;
-    const nextLocked = hasTargetLock ? "true" : "false";
-    if (element.dataset.locked !== nextLocked) {
-      element.dataset.locked = nextLocked;
     }
 
     element.style.display = "block";

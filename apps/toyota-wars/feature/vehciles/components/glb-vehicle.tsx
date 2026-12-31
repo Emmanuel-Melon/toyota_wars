@@ -20,7 +20,7 @@ import { hashUnitId } from "@/feature/vehciles/hooks/use-wreck-visual";
 import { getWreckProfile } from "@/lib/vehicles/wreck-profile";
 import { useVehicleEffects } from "@/feature/vehciles/hooks/use-vehicle-effects";
 import { useTurretAim } from "@/feature/vehciles/hooks/use-turret-aim";
-import { PlayerDamageSmokeFx } from "@/feature/effects/components/vehicle-damage-smoke.fx";
+import { VehicleDamageSmokeFx } from "@/feature/effects/components/vehicle-damage-smoke.fx";
 import { MuzzleCluster } from "./bed-weapon/muzzle-cluster";
 import { TankPart } from "./tank-part";
 
@@ -259,7 +259,7 @@ function GlbVehicleInner({
             barPosition={[0, 2.35, 0]}
             showHealthBar={showHealthBar && !wrecked}
           >
-            <PlayerDamageSmokeFx />
+            <VehicleDamageSmokeFx />
           </TankPart>
         </group>
       </group>

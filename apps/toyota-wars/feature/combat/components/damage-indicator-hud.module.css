@@ -1,0 +1,79 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  z-index: 14;
+  overflow: hidden;
+}
+
+.origin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+
+.indicator {
+  position: absolute;
+  left: -60px;
+  top: -22px;
+  width: 120px;
+  height: 44px;
+  opacity: 0;
+  will-change: transform, opacity;
+  transform-origin: center center;
+}
+
+.arcSvg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 8px rgba(255, 76, 36, 0.7))
+    drop-shadow(0 2px 4px rgba(0, 0, 0, 0.75));
+}
+
+.indicator[data-hit="true"] .arcSvg {
+  filter: drop-shadow(0 0 12px rgba(235, 18, 28, 0.92))
+    drop-shadow(0 0 24px rgba(190, 8, 16, 0.55))
+    drop-shadow(0 2px 5px rgba(0, 0, 0, 0.85));
+}
+
+.crescentFill {
+  fill: url(#threat-arc-grad-warn);
+}
+
+.indicator[data-hit="true"] .crescentFill {
+  fill: url(#threat-arc-grad-hit);
+}
+
+.coreHighlight {
+  fill: none;
+  stroke: rgba(255, 224, 175, 0.85);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.indicator[data-hit="true"] .coreHighlight {
+  stroke: rgba(255, 195, 182, 0.95);
+  stroke-width: 2;
+}
+
+.chevronTip {
+  fill: #ffaa52;
+  opacity: 0.95;
+}
+
+.indicator[data-hit="true"] .chevronTip {
+  fill: #ff3838;
+}
+
+@media (max-width: 920px), (pointer: coarse) {
+  .indicator {
+    left: -46px;
+    top: -17px;
+    width: 92px;
+    height: 34px;
+  }
+}

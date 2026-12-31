@@ -90,6 +90,8 @@ export class AimController {
       availableEnemies,
       designatedTargetId,
       fireRange,
+      vehicleHeading,
+      this.resolvedTargetId,
     );
 
     if (bestTarget) {

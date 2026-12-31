@@ -5,9 +5,7 @@ import {
   useCombatEvents,
   useSquadOrders,
 } from "@/store/combat/combat-selectors";
-import { usePlayerVitals } from "@/store/player/player-selectors";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
-import { COMBAT_CONFIG } from "@toyota/combat";
 import type { RadioTransmission } from "@/lib/radio/radio.types";
 import {
   dismissRadio,
@@ -19,19 +17,16 @@ import type { ObjectiveStatus } from "@toyota/missions";
 import {
   allyDownTransmission,
   directiveTransmission,
-  enemyDownTransmission,
   flowOutcomeTransmission,
   flowStepTransmission,
   formationTransmission,
-  hullCriticalTransmission,
   missionBriefingTransmission,
   missionNoticeTransmission,
   objectiveTransmission,
   playerDownTransmission,
-  takingFireTransmission,
   tutorialStepTransmission,
 } from "../radio-copy";
-import { useRisingEdge, useRoundReset } from "./use-trigger-helpers";
+import { useRoundReset } from "./use-trigger-helpers";
 
 export type UseRadioBridgeParams = {
   active: boolean;
@@ -42,7 +37,6 @@ export type UseRadioBridgeParams = {
 };
 
 const ROUTINE_CHATTER_COOLDOWN_MS = 4000;
-const HEALTH_RESET_FRACTION = 0.45;
 const BRIEFING_HIDE_MS = 12000;
 
 export function useRadioBridge({
@@ -56,7 +50,6 @@ export function useRadioBridge({
   const flow = useMissionFlow();
   const { allyDirective, allyFormation } = useSquadOrders();
   const { events } = useCombatEvents();
-  const { playerHealth, playerMaxHealth } = usePlayerVitals();
 
   const lastNoticeRef = useRef<string | null>(null);
   const lastTutorialRef = useRef<string | null>(null);
@@ -75,7 +68,6 @@ export function useRadioBridge({
     round: number;
     formation: string;
   } | null>(null);
-  const lowHealthLatchedRef = useRef(false);
   const lastRoutineChatterAtRef = useRef(0);
   const briefingSentRef = useRef(false);
 
@@ -102,7 +94,6 @@ export function useRadioBridge({
     objectiveStatusesRef.current = {};
     directiveStateRef.current = null;
     formationStateRef.current = null;
-    lowHealthLatchedRef.current = false;
     briefingSentRef.current = false;
     resetRadio();
   });
@@ -223,22 +214,20 @@ export function useRadioBridge({
     sendAllyChatter(formationTransmission(round, allyFormation, Date.now()));
   }, [active, allyFormation, round, sendAllyChatter]);
 
+  // Radio is reserved for high-importance command & squad casualty events;
+  // taking fire, enemy kills, and low-health warnings are already handled by
+  // squad/radio barks and the directional/vignette HUD.
   useEffect(() => {
     if (!active) return;
 
     const unsubscribe = [
-      events.on("unitDestroyed", ({ unitId, killerTeam, victimTeam }) => {
+      events.on("unitDestroyed", ({ unitId, victimTeam }) => {
         if (victimTeam === "ally") {
           sendAllyChatter(allyDownTransmission(round, unitId));
-        } else if (victimTeam === "enemy" && killerTeam === "ally") {
-          sendAllyChatter(enemyDownTransmission(round, unitId));
         }
       }),
       events.on("playerDestroyed", () => {
         sendAllyChatter(playerDownTransmission(round));
-      }),
-      events.on("takingFire", () => {
-        sendAllyChatter(takingFireTransmission(round));
       }),
     ];
 
@@ -246,26 +235,4 @@ export function useRadioBridge({
       for (const off of unsubscribe) off();
     };
   }, [active, events, round, sendAllyChatter]);
-
-  const healthRatio = playerMaxHealth > 0 ? playerHealth / playerMaxHealth : 1;
-
-  useEffect(() => {
-    if (!active || playerMaxHealth <= 0) return;
-    if (healthRatio >= HEALTH_RESET_FRACTION) {
-      lowHealthLatchedRef.current = false;
-    }
-  }, [active, healthRatio, playerMaxHealth]);
-
-  useRisingEdge({
-    active,
-    resetKey: round,
-    condition:
-      playerMaxHealth > 0 &&
-      healthRatio <= COMBAT_CONFIG.PLAYER_DANGER_HEALTH_FRACTION &&
-      !lowHealthLatchedRef.current,
-    onEnter: () => {
-      lowHealthLatchedRef.current = true;
-      sendAllyChatter(hullCriticalTransmission(round));
-    },
-  });
 }
