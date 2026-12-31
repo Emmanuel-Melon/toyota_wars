@@ -1,5 +1,5 @@
 // packages/models/src/environment/components/arena-structures.tsx
-import { useMemo, type ComponentType } from "react";
+import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { StaticBatch } from "../../static-batch";
 import { worldToChunk } from "../chunks";
 import type { StructureVisual } from "../types";
@@ -7,6 +7,11 @@ import type { StructurePartProps } from "./structures/structure.types";
 import { colorFor, useStructureAssets } from "./structures/structure-assets";
 import { BASE_PART_COMPONENTS } from "./structures/structure-parts";
 import { Base } from "./structures/base";
+import {
+  DEFAULT_STRUCTURES_MODEL_URL,
+  loadStructurePackGltf,
+  type LoadedStructurePack,
+} from "./structures/structure-gltf";
 
 const STRUCTURE_PARTS: Record<
   StructureVisual["structure"],
@@ -22,6 +27,8 @@ type ArenaStructuresProps = {
   structures: readonly StructureVisual[];
   focus?: { readonly x: number; readonly z: number };
   visibleRadius?: number;
+  /** Path to the modular Blender outpost & checkpoint pack (`structures.glb`). */
+  structuresModelUrl?: string;
 };
 
 type StructureChunk = {
@@ -34,8 +41,29 @@ export function ArenaStructures({
   structures,
   focus,
   visibleRadius,
+  structuresModelUrl = DEFAULT_STRUCTURES_MODEL_URL,
 }: ArenaStructuresProps) {
   const { unitBox, sharedAssets } = useStructureAssets();
+  const [structurePack, setStructurePack] =
+    useState<LoadedStructurePack | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setStructurePack(null);
+    if (!structuresModelUrl) return undefined;
+
+    loadStructurePackGltf(structuresModelUrl)
+      .then((loaded) => {
+        if (!cancelled) setStructurePack(loaded);
+      })
+      .catch(() => {
+        if (!cancelled) setStructurePack(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [structuresModelUrl]);
 
   const visibleChunks = useMemo(() => {
     const byKey = new Map<string, StructureChunk>();
@@ -72,10 +100,12 @@ export function ArenaStructures({
     return [...byKey.values()];
   }, [structures, focus?.x, focus?.z, visibleRadius]);
 
+  const packKey = structurePack ? "glb" : "proc";
+
   return (
     <group name="arena-structures">
       {visibleChunks.map((chunk) => (
-        <StaticBatch key={chunk.key} batchKey={chunk.batchKey}>
+        <StaticBatch key={chunk.key} batchKey={`${chunk.batchKey}:${packKey}`}>
           <group>
             {chunk.structures.map((structure) => {
               const wallHex = colorFor(structure.id);
@@ -105,6 +135,7 @@ export function ArenaStructures({
                     structure={structure}
                     materials={materials}
                     unitBox={unitBox}
+                    structurePack={structurePack}
                   />
                 </group>
               );

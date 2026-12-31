@@ -1,5 +1,5 @@
 // structures/base-layout.ts
-import type { StructureVisual } from "../../types";
+import type { BasePresetId, StructureVisual } from "../../types";
 import type { BasePart, BasePartKind, StructureSlot } from "./structure.types";
 import { slotToWorld } from "./structure-transform";
 
@@ -12,7 +12,7 @@ export const BASE = {
   checkpoint: { width: 20, depth: 16, height: 3 },
 } as const;
 
-type Footprint = Pick<StructureVisual, "width" | "depth">;
+type Footprint = Pick<StructureVisual, "width" | "depth" | "preset">;
 type Vec3 = [number, number, number];
 
 export type BaseWall = { id: string; position: Vec3; size: Vec3 };
@@ -166,11 +166,100 @@ export function getBaseLayout({ width, depth }: Footprint): BaseLayout {
   return { walls, parts, motorPoolPad, slots };
 }
 
+/** Vehicle & guard slots matching Blender `src/models/bases/presets.py` (z_three = -y_blender). */
+function getPresetBaseSlots(preset: BasePresetId): StructureSlot[] {
+  switch (preset) {
+    case "fob":
+      return [
+        // Spacious 56x48 FOB rear marshalling bays facing the 16 m front gate (+Z)
+        {
+          id: "fob-bay-0",
+          role: "vehicle",
+          position: { x: -9.5, y: 0, z: 0.0 },
+          yaw: 0,
+        },
+        {
+          id: "fob-bay-1",
+          role: "vehicle",
+          position: { x: 9.5, y: 0, z: 0.0 },
+          yaw: 0,
+        },
+        // Forward courtyard parking bays behind the 16 m gate
+        {
+          id: "fob-bay-2",
+          role: "vehicle",
+          position: { x: -6.0, y: 0, z: 15.0 },
+          yaw: 0,
+        },
+        {
+          id: "fob-bay-3",
+          role: "vehicle",
+          position: { x: 6.0, y: 0, z: 15.0 },
+          yaw: 0,
+        },
+      ];
+    case "hq":
+      return [
+        {
+          id: "hq-bay-0",
+          role: "vehicle",
+          position: { x: -7.5, y: 0, z: 2.0 },
+          yaw: 0,
+        },
+        {
+          id: "hq-bay-1",
+          role: "vehicle",
+          position: { x: 7.5, y: 0, z: 2.0 },
+          yaw: 0,
+        },
+        {
+          id: "hq-bay-2",
+          role: "vehicle",
+          position: { x: 0.0, y: 0, z: 2.0 },
+          yaw: 0,
+        },
+      ];
+    case "outpost":
+      return [
+        {
+          id: "outpost-bay-0",
+          role: "vehicle",
+          position: { x: -5.5, y: 0, z: 5.0 },
+          yaw: 0,
+        },
+        {
+          id: "outpost-bay-1",
+          role: "vehicle",
+          position: { x: 5.5, y: 0, z: 5.0 },
+          yaw: 0,
+        },
+      ];
+    case "checkpoint":
+      return [
+        {
+          id: "checkpoint-bay-0",
+          role: "vehicle",
+          position: { x: -6.0, y: 0, z: -4.5 },
+          yaw: 0,
+        },
+        {
+          id: "checkpoint-bay-1",
+          role: "vehicle",
+          position: { x: 6.0, y: 0, z: -4.5 },
+          yaw: 0,
+        },
+      ];
+  }
+}
+
 /** Base slots plus every child's slots, mapped into base-local space. */
 export function getBaseSlots(
   structure: Footprint,
   slotsFor: (part: BasePart) => StructureSlot[],
 ): StructureSlot[] {
+  if (structure.preset) {
+    return getPresetBaseSlots(structure.preset);
+  }
   const layout = getBaseLayout(structure);
   const childSlots = layout.parts.flatMap((p) =>
     slotsFor(p).map((slot) => {

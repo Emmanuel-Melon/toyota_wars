@@ -1,5 +1,5 @@
 // packages/models/src/environment/components/location-site.tsx
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Box3,
   BoxGeometry,
@@ -11,6 +11,11 @@ import {
   Vector3,
 } from "three";
 import type { LocationSiteVisual } from "../types";
+import {
+  DEFAULT_STRUCTURES_MODEL_URL,
+  loadStructurePackGltf,
+  type LoadedStructurePack,
+} from "./structures/structure-gltf";
 
 const WOOD = "#5a4632";
 const PLANK_COLOR = "#c9b58a";
@@ -64,15 +69,40 @@ function setInstance(
 
 export function LocationSites({
   locations,
+  structuresModelUrl = DEFAULT_STRUCTURES_MODEL_URL,
 }: {
   locations: readonly LocationSiteVisual[];
+  structuresModelUrl?: string;
 }) {
+  const [structurePack, setStructurePack] =
+    useState<LoadedStructurePack | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setStructurePack(null);
+    if (!structuresModelUrl) return undefined;
+
+    loadStructurePackGltf(structuresModelUrl)
+      .then((loaded) => {
+        if (!cancelled) setStructurePack(loaded);
+      })
+      .catch(() => {
+        if (!cancelled) setStructurePack(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [structuresModelUrl]);
+
   const crossroads = useMemo(
     () => locations.filter((loc) => loc.kind === "crossroads"),
     [locations],
   );
   const siteCount = crossroads.length;
   const boardCount = siteCount * SIGN_BOARDS.length;
+  const glbSignpost = structurePack?.meshes.Signpost_Crossroads;
+  const useGlbSignpost = Boolean(structurePack && glbSignpost);
 
   const geometries = useMemo(
     () => ({
@@ -116,6 +146,7 @@ export function LocationSites({
     [],
   );
 
+  const glbRef = useRef<InstancedMesh | null>(null);
   const baseRef = useRef<InstancedMesh | null>(null);
   const postRef = useRef<InstancedMesh | null>(null);
   const capRef = useRef<InstancedMesh | null>(null);
@@ -125,6 +156,33 @@ export function LocationSites({
   useLayoutEffect(() => {
     const bounds = new Box3();
     const point = new Vector3();
+
+    if (useGlbSignpost) {
+      const mesh = glbRef.current;
+      if (!mesh) return;
+      for (let i = 0; i < crossroads.length; i += 1) {
+        const location = crossroads[i];
+        const [offsetX, offsetZ] = location.siteOffset ?? [0, 0];
+        const x = location.x + offsetX;
+        const z = location.z + offsetZ;
+        bounds.expandByPoint(point.set(x, location.y, z));
+        bounds.expandByPoint(point.set(x, location.y + 3.5, z));
+        setInstance(mesh, i, x, location.y, z);
+      }
+      mesh.count = crossroads.length;
+      if (mesh.count > 0) {
+        mesh.instanceMatrix.needsUpdate = true;
+        const sphere = bounds.expandByScalar(2).getBoundingSphere(new Sphere());
+        if (!mesh.boundingSphere) {
+          mesh.boundingSphere = sphere;
+        } else {
+          mesh.boundingSphere.copy(sphere);
+        }
+      }
+      mesh.frustumCulled = true;
+      return;
+    }
+
     let boardIndex = 0;
     for (let i = 0; i < crossroads.length; i += 1) {
       const location = crossroads[i];
@@ -188,7 +246,7 @@ export function LocationSites({
         mesh.frustumCulled = true;
       }
     });
-  }, [crossroads]);
+  }, [crossroads, useGlbSignpost]);
 
   useEffect(
     () => () => {
@@ -199,6 +257,18 @@ export function LocationSites({
   );
 
   if (siteCount === 0) return null;
+
+  if (structurePack && glbSignpost) {
+    return (
+      <instancedMesh
+        key={`signpost-glb:${siteCount}`}
+        ref={glbRef}
+        args={[glbSignpost, structurePack.material, siteCount]}
+        castShadow
+        receiveShadow
+      />
+    );
+  }
 
   return (
     <group>

@@ -158,8 +158,23 @@ export function Watchtower({
   structure,
   materials,
   unitBox,
+  structurePack,
 }: StructurePartProps) {
   const { width, depth, height } = structure;
+
+  const glbWatchtower = structurePack?.meshes.Watchtower;
+  if (structurePack && glbWatchtower) {
+    return (
+      <mesh
+        geometry={glbWatchtower}
+        material={structurePack.material}
+        scale={[width / 4, height / 8, depth / 4]}
+        castShadow
+        receiveShadow
+      />
+    );
+  }
+
   const legHeight = height * 0.58;
   const deckThickness = 0.22;
   const railingHeight = 0.55;

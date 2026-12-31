@@ -1,6 +1,7 @@
 // structures/structure.types.ts
 import type { BoxGeometry, MeshStandardMaterial } from "three";
 import type { StructureVisual } from "../../types";
+import type { LoadedStructurePack } from "./structure-gltf";
 
 export type StructureMaterials = {
   trim: MeshStandardMaterial;
@@ -17,6 +18,7 @@ export type StructurePartProps = {
   structure: StructureVisual;
   materials: StructureMaterials;
   unitBox: BoxGeometry;
+  structurePack?: LoadedStructurePack | null;
 };
 
 export type BasePartKind = "building" | "watchtower" | "checkpoint";

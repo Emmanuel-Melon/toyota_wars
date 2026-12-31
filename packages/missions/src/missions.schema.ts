@@ -266,10 +266,12 @@ export const StructureTypeSchema = z.enum([
   "base",
 ]);
 export const StructureAnchorSchema = z.enum(["world", "spawn"]);
+export const BasePresetSchema = z.enum(["outpost", "checkpoint", "fob", "hq"]);
 
 export const ArenaStructureSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   structure: StructureTypeSchema.default("building"),
+  preset: BasePresetSchema.optional(),
   anchor: StructureAnchorSchema.default("world"),
   position: Vec2Schema,
   yaw: z.number().default(0),

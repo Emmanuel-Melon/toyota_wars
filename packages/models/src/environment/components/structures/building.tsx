@@ -6,8 +6,56 @@ export function Building({
   structure,
   materials,
   unitBox,
+  structurePack,
 }: StructurePartProps) {
-  const { width, depth, height } = structure;
+  const { id, width, depth, height } = structure;
+
+  if (structurePack) {
+    const lowerId = id.toLowerCase();
+    const variant = lowerId.includes("command")
+      ? {
+          geo: structurePack.meshes.Building_Command,
+          nomW: 14,
+          nomH: 5,
+          nomD: 9,
+        }
+      : lowerId.includes("barracks") || width / Math.max(1, depth) >= 2
+        ? {
+            geo: structurePack.meshes.Building_Barracks,
+            nomW: 16,
+            nomH: 3.5,
+            nomD: 6,
+          }
+        : {
+            geo: structurePack.meshes.Building_Small,
+            nomW: 12,
+            nomH: 5,
+            nomD: 10,
+          };
+
+    const geo =
+      variant.geo ??
+      structurePack.meshes.Building_Small ??
+      structurePack.meshes.Building_Command ??
+      structurePack.meshes.Building_Barracks;
+
+    if (geo) {
+      return (
+        <mesh
+          geometry={geo}
+          material={structurePack.material}
+          scale={[
+            width / variant.nomW,
+            height / variant.nomH,
+            depth / variant.nomD,
+          ]}
+          castShadow
+          receiveShadow
+        />
+      );
+    }
+  }
+
   const plinthHeight = Math.min(0.25, height * 0.08);
   const wallHeight = Math.max(0.5, height - plinthHeight);
   const corniceHeight = Math.max(0.1, height * 0.04);

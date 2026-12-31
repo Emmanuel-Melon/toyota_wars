@@ -93,28 +93,53 @@ function validateBounds(m: MissionDraft, report: ReportIssue): void {
   });
 }
 
+function insideBaseStructure(
+  point: Vec2,
+  structures: MissionDraft["arena"]["structures"],
+): string | null {
+  if (!structures) return null;
+  for (const s of structures) {
+    if (s.structure !== "base") continue;
+    const halfW = (s.width ?? 36) / 2 + 2;
+    const halfD = (s.depth ?? 32) / 2 + 2;
+    if (
+      Math.abs(point.x - s.position.x) <= halfW &&
+      Math.abs(point.z - s.position.z) <= halfD
+    ) {
+      return s.id;
+    }
+  }
+  return null;
+}
+
 function validateSpawnLayout(m: MissionDraft, report: ReportIssue): void {
   const spawns: {
     point: Vec2;
     path: IssuePath;
     squadIndex: number;
+    team: string;
     spawnLayout: "generated" | "authored";
     spacing: number;
+    baseId: string | null;
   }[] = [
     {
       point: m.arena.playerSpawn,
       path: ["arena", "playerSpawn"],
       squadIndex: -1,
+      team: TEAM.ALLY,
       spawnLayout: "generated",
       spacing: MIN_SPAWN_SEPARATION,
+      baseId: insideBaseStructure(m.arena.playerSpawn, m.arena.structures),
     },
     ...m.squads.flatMap((squad, squadIndex) =>
       squad.spawnPoints.map((point, pointIndex) => ({
         point,
         path: ["squads", squadIndex, "spawnPoints", pointIndex] as IssuePath,
         squadIndex,
+        team: squad.team,
         spawnLayout: squad.spawnLayout,
         spacing: squad.spacing,
+        baseId: insideBaseStructure(point, m.arena.structures),
       })),
     ),
   ];
@@ -128,9 +153,13 @@ function validateSpawnLayout(m: MissionDraft, report: ReportIssue): void {
         a.squadIndex === b.squadIndex &&
         a.spawnLayout === "authored" &&
         b.spawnLayout === "authored";
+      const sameFriendlyBase =
+        a.baseId !== null && a.baseId === b.baseId && a.team === b.team;
       const minimum = sameAuthoredSquad
         ? Math.max(6, a.spacing, b.spacing)
-        : MIN_SPAWN_SEPARATION;
+        : sameFriendlyBase
+          ? 6
+          : MIN_SPAWN_SEPARATION;
       if (
         Math.hypot(a.point.x - b.point.x, a.point.z - b.point.z) <
         minimum - 0.01
@@ -205,8 +234,8 @@ function validateSpawnAnchors(m: MissionDraft, report: ReportIssue): void {
       );
       return;
     }
-    if (structure.structure !== "checkpoint") {
-      report("spawnAnchor requires a checkpoint structure", [
+    if (structure.structure !== "checkpoint" && structure.structure !== "base") {
+      report("spawnAnchor requires a base or checkpoint structure", [
         "squads",
         squadIndex,
         "spawnAnchor",

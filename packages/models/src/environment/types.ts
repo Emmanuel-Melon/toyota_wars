@@ -45,9 +45,12 @@ export type RockObstacleVisual = ObstacleVisual & {
   readonly radius: number;
 };
 
+export type BasePresetId = "outpost" | "checkpoint" | "fob" | "hq";
+
 export type StructureVisual = {
   readonly id: string;
   readonly structure: "building" | "watchtower" | "checkpoint" | "base";
+  readonly preset?: BasePresetId;
   readonly position: {
     readonly x: number;
     readonly y: number;

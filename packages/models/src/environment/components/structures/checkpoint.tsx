@@ -73,12 +73,13 @@ export function Checkpoint({
   structure,
   materials,
   unitBox,
+  structurePack,
 }: StructurePartProps) {
   const { width, depth } = structure;
   const lane = CHECKPOINT.laneWidth;
   const gateZ = depth / 2 - 1.5;
   const boothX = lane / 2 + 1.5;
-  const shared = { materials, unitBox };
+  const shared = { materials, unitBox, structurePack };
 
   const slots = useMemo(() => getCheckpointSlots(structure), [structure]);
   const bays = useMemo(
@@ -89,6 +90,72 @@ export function Checkpoint({
     () => slots.filter((slot) => slot.role === "guard"),
     [slots],
   );
+
+  const glbCheckpoint = structurePack?.meshes.Checkpoint;
+  if (structurePack && glbCheckpoint) {
+    const glbSandbag = structurePack.meshes.Sandbag_Wall;
+    return (
+      <group>
+        <mesh
+          geometry={glbCheckpoint}
+          material={structurePack.material}
+          scale={[width / 20, 1, depth / 16]}
+          castShadow
+          receiveShadow
+        />
+
+        {/* Sandbag revetment behind each vehicle bay */}
+        {bays.map((bay) =>
+          glbSandbag ? (
+            <mesh
+              key={bay.id}
+              geometry={glbSandbag}
+              material={structurePack.material}
+              position={[bay.position.x, 0, bay.position.z - 3.4]}
+              scale={[5.5 / 3, 1, 1]}
+              castShadow
+              receiveShadow
+            />
+          ) : (
+            <SandbagWall
+              key={bay.id}
+              x={bay.position.x}
+              z={bay.position.z - 3.4}
+              length={5.5}
+              {...shared}
+            />
+          ),
+        )}
+
+        {guards.map((guard) => (
+          <group
+            key={guard.id}
+            position={[
+              guard.position.x,
+              guard.position.y + Soldier.poses.standing.pelvisHeight,
+              guard.position.z,
+            ]}
+            rotation={[0, guard.yaw, 0]}
+          >
+            <Soldier.Soldier
+              pose={Soldier.poses.standing}
+              palette={Soldier.DEFAULT_SOLDIER_PALETTE}
+              staticPose
+              batch={false}
+            />
+          </group>
+        ))}
+
+        {/* Corner watchtower reusing the shared Blender Watchtower */}
+        <group position={[width / 2 - 2.5, 0, -depth / 2 + 2.5]}>
+          <Watchtower
+            structure={{ ...structure, width: 4, depth: 4, height: 8 }}
+            {...shared}
+          />
+        </group>
+      </group>
+    );
+  }
 
   // Boom arm: alternating red/white segments
   const segments = 6;
