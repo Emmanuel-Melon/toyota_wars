@@ -20,12 +20,11 @@ import {
   TREE_DEFAULTS,
   TREE_FIELD_CLEARANCE,
 } from "./tree-placement";
-import { TREE_SPECIES, TREE_SPECIES_IDS } from "./tree-species";
+import { TREE_SPECIES_IDS } from "./tree-species";
 import type { TreeSpeciesId } from "./tree-species";
-import { createTreeTextures } from "./tree-textures";
 import { loadTreePackGltf, type LoadedTreePack } from "./tree-gltf";
-import { TreeGeometry } from "../../geometry/tree/tree.types";
 
+const DEFAULT_TREES_MODEL_URL = "/models/trees/trees.glb";
 const EMPTY: readonly never[] = [];
 const MAX_TREE_CELL_CACHE = 4096;
 /**
@@ -35,16 +34,6 @@ const MAX_TREE_CELL_CACHE = 4096;
  * while cutting out ~73% of distant trunk shadow instances.
  */
 const SHADOW_CELL_RADIUS = 5;
-
-// Tints multiply the textures, so keep them light. Tune CANOPY_TINTS to your lighting/season.
-const TRUNK_TINTS = [
-  new THREE.Color("#cfc4b6"),
-  new THREE.Color("#f2ece4"),
-] as const;
-const CANOPY_TINTS = [
-  new THREE.Color("#7f8f48"),
-  new THREE.Color("#b3aa66"),
-] as const;
 
 // Subtle near-white tints for Blender GLB trees that already carry authored color textures.
 const GLB_TRUNK_TINTS = [
@@ -77,7 +66,7 @@ type TreeFieldProps = {
   cellRadius?: number;
   density?: number;
   seed?: number;
-  /** Optional URL to the 5-species Blender tree pack `.glb` (e.g. `"/models/trees/trees.glb"`). */
+  /** URL to the 5-species Blender tree pack `.glb` (`Acacia_A/B/C` + `Shade_A/B`). */
   treesModelUrl?: string;
 };
 
@@ -92,8 +81,6 @@ type CachedTreeCell = {
   matrix: THREE.Matrix4;
   trunkColor: THREE.Color;
   canopyColor: THREE.Color;
-  glbTrunkColor: THREE.Color;
-  glbCanopyColor: THREE.Color;
 };
 
 type TreeCacheContext = {
@@ -148,7 +135,7 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
       cellRadius = TREE_DEFAULTS.cellRadius,
       density = TREE_DEFAULTS.density,
       seed = TREE_DEFAULTS.seed,
-      treesModelUrl,
+      treesModelUrl = DEFAULT_TREES_MODEL_URL,
     },
     ref,
   ) {
@@ -189,47 +176,13 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
     const nearCapacity = (2 * nearRadius + 1) ** 2;
     const farCapacity = Math.max(1, capacity - nearCapacity);
 
-    const assets = useMemo(
-      () =>
-        Object.fromEntries(
-          TREE_SPECIES_IDS.map((id) => [id, TREE_SPECIES[id].create()]),
-        ) as Record<TreeSpeciesId, TreeGeometry>,
-      [],
-    );
-    const textures = useMemo(() => createTreeTextures(), []);
-
-    const trunkMaterial = useMemo(
-      () =>
-        new THREE.MeshStandardMaterial({
-          map: textures.barkMap,
-          bumpMap: textures.barkBump,
-          bumpScale: 1.6,
-          roughness: 1,
-          metalness: 0,
-        }),
-      [textures],
-    );
-    const canopyMaterial = useMemo(
-      () =>
-        new THREE.MeshStandardMaterial({
-          map: textures.leafMap,
-          alphaMap: textures.leafAlpha,
-          alphaTest: 0.45,
-          vertexColors: true, // baked underside/interior darkening
-          roughness: 0.85,
-          metalness: 0,
-          side: THREE.DoubleSide,
-        }),
-      [textures],
-    );
-
     const blockers = useMemo(() => {
       const fromObstacles = obstacles
         .map(getObstacleXZRadius)
         .filter((c): c is CircleXZ => c !== null);
       return [...fromObstacles, ...clearings];
     }, [obstacles, clearings]);
-    
+
     const blockerKey = useMemo(
       () =>
         blockers
@@ -245,10 +198,9 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
       TREE_FIELD_CLEARANCE.roadEdgeMargin +
       TREE_FIELD_CLEARANCE.roadCanopyMargin;
 
-    const activeSpeciesIds = TREE_SPECIES_IDS;
-
     const scatterAround = (centerX: number, centerZ: number) => {
       centerRef.current = { x: centerX, z: centerZ };
+      if (!treePack) return;
 
       const prev = cacheContextRef.current;
       if (
@@ -338,16 +290,10 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
               entry = {
                 species: p.species,
                 matrix: TREE_DUMMY.matrix.clone(),
-                trunkColor: TRUNK_TINTS[0]
-                  .clone()
-                  .lerp(TRUNK_TINTS[1], p.tint),
-                canopyColor: CANOPY_TINTS[0]
-                  .clone()
-                  .lerp(CANOPY_TINTS[1], p.tint),
-                glbTrunkColor: GLB_TRUNK_TINTS[0]
+                trunkColor: GLB_TRUNK_TINTS[0]
                   .clone()
                   .lerp(GLB_TRUNK_TINTS[1], p.tint),
-                glbCanopyColor: GLB_CANOPY_TINTS[0]
+                canopyColor: GLB_CANOPY_TINTS[0]
                   .clone()
                   .lerp(GLB_CANOPY_TINTS[1], p.tint),
               };
@@ -363,20 +309,14 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
 
           if (!entry) continue;
           const targetId: TreeSpeciesId = entry.species;
-          const useGlbSpecies = Boolean(treePack?.species[targetId]);
-          const trunkTint = useGlbSpecies
-            ? entry.glbTrunkColor
-            : entry.trunkColor;
-          const canopyTint = useGlbSpecies
-            ? entry.glbCanopyColor
-            : entry.canopyColor;
+          if (!treePack.species[targetId]) continue;
 
           const slot = meshes.current[targetId];
           const canopyIndex = canopyCounts[targetId];
           if (slot.canopy && canopyIndex < capacity) {
             canopyCounts[targetId] += 1;
             slot.canopy.setMatrixAt(canopyIndex, entry.matrix);
-            slot.canopy.setColorAt(canopyIndex, canopyTint);
+            slot.canopy.setColorAt(canopyIndex, entry.canopyColor);
           }
 
           const ring = Math.max(Math.abs(ix - baseX), dz);
@@ -385,14 +325,14 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
             if (slot.trunkNear && idx < nearCapacity) {
               nearCounts[targetId] += 1;
               slot.trunkNear.setMatrixAt(idx, entry.matrix);
-              slot.trunkNear.setColorAt(idx, trunkTint);
+              slot.trunkNear.setColorAt(idx, entry.trunkColor);
             }
           } else {
             const idx = farCounts[targetId];
             if (slot.trunkFar && idx < farCapacity) {
               farCounts[targetId] += 1;
               slot.trunkFar.setMatrixAt(idx, entry.matrix);
-              slot.trunkFar.setColorAt(idx, trunkTint);
+              slot.trunkFar.setColorAt(idx, entry.trunkColor);
             }
           }
         }
@@ -401,7 +341,7 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
       const nearFieldRadius = (nearRadius + 0.5) * cellSize * Math.SQRT2 + 12;
       const fieldRadius = (cellRadius + 0.5) * cellSize * Math.SQRT2 + 12;
       const centerY = terrain.getHeight(centerX, centerZ) + 10;
-      for (const id of activeSpeciesIds) {
+      for (const id of TREE_SPECIES_IDS) {
         const { trunkNear, trunkFar, canopy } = meshes.current[id];
         updateInstancedMeshBounds(
           trunkNear,
@@ -452,15 +392,8 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
     useEffect(() => {
       return () => {
         cellCacheRef.current.clear();
-        TREE_SPECIES_IDS.forEach((id) => {
-          assets[id].trunk.dispose();
-          assets[id].canopy.dispose();
-        });
-        trunkMaterial.dispose();
-        canopyMaterial.dispose();
-        Object.values(textures).forEach((t) => t.dispose());
       };
-    }, [assets, trunkMaterial, canopyMaterial, textures]);
+    }, []);
 
     const bind =
       (id: TreeSpeciesId, part: keyof SpeciesMeshes) =>
@@ -468,25 +401,21 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
         meshes.current[id][part] = mesh;
       };
 
+    if (!treePack) {
+      return <group name="tree-field" />;
+    }
+
     return (
       <group name="tree-field">
-        {activeSpeciesIds.map((id) => {
-          const glbSpecies = treePack?.species[id];
-          const useGlb = Boolean(treePack && glbSpecies);
-          const trunkGeo =
-            useGlb && glbSpecies ? glbSpecies.trunk : assets[id].trunk;
-          const canopyGeo =
-            useGlb && glbSpecies ? glbSpecies.canopy : assets[id].canopy;
-          const trunkMat =
-            useGlb && treePack ? treePack.trunkMaterial : trunkMaterial;
-          const canopyMat =
-            useGlb && treePack ? treePack.canopyMaterial : canopyMaterial;
+        {TREE_SPECIES_IDS.map((id) => {
+          const glbSpecies = treePack.species[id];
+          if (!glbSpecies) return null;
 
           return (
-            <group key={`${id}:${useGlb ? "glb" : "proc"}`}>
+            <group key={id}>
               <instancedMesh
                 ref={bind(id, "trunkNear")}
-                args={[trunkGeo, trunkMat, nearCapacity]}
+                args={[glbSpecies.trunk, treePack.trunkMaterial, nearCapacity]}
                 frustumCulled={false}
                 castShadow
                 receiveShadow
@@ -494,14 +423,14 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
               {cellRadius > nearRadius && (
                 <instancedMesh
                   ref={bind(id, "trunkFar")}
-                  args={[trunkGeo, trunkMat, farCapacity]}
+                  args={[glbSpecies.trunk, treePack.trunkMaterial, farCapacity]}
                   frustumCulled={false}
                   receiveShadow
                 />
               )}
               <instancedMesh
                 ref={bind(id, "canopy")}
-                args={[canopyGeo, canopyMat, capacity]}
+                args={[glbSpecies.canopy, treePack.canopyMaterial, capacity]}
                 frustumCulled={false}
                 receiveShadow
               />

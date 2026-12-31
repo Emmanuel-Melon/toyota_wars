@@ -1,40 +1,36 @@
-// trees/tree-species.ts
-import {
-  createAcaciaGeometry,
-  createShadeTreeGeometry,
-} from "../../geometry/tree/tree.core";
-import { TreeGeometry } from "../../geometry/tree/tree.types";
-
+// packages/models/src/environment/components/trees/tree-species.ts
 type SpeciesDef = {
   weight: number;
   minScale: number;
   maxScale: number;
   trunkRadius: number;
-  create: () => TreeGeometry;
 };
 
-const acacia = (seed: number): SpeciesDef => ({
+const acacia = (): SpeciesDef => ({
   weight: 1.2,
   minScale: 0.9,
   maxScale: 1.6,
   trunkRadius: 0.3,
-  create: () => createAcaciaGeometry(seed),
 });
-const shade = (seed: number): SpeciesDef => ({
+
+const shade = (): SpeciesDef => ({
   weight: 1,
   minScale: 0.8,
   maxScale: 1.3,
   trunkRadius: 0.38,
-  create: () => createShadeTreeGeometry(seed),
 });
 
-/** Each entry is one shared geometry; more variants = less visible repetition. */
+/**
+ * All 5 tree species rendered from the Blender `trees.glb` pack
+ * (`Acacia_A/B/C` + `Shade_A/B`). Trunk radii & scales are shared with
+ * `createTreeObstacles` so colliders match rendered trunks exactly.
+ */
 export const TREE_SPECIES = {
-  acaciaA: acacia(11),
-  acaciaB: acacia(23),
-  acaciaC: acacia(37),
-  shadeA: shade(5),
-  shadeB: shade(19),
+  acaciaA: acacia(),
+  acaciaB: acacia(),
+  acaciaC: acacia(),
+  shadeA: shade(),
+  shadeB: shade(),
 } as const satisfies Record<string, SpeciesDef>;
 
 export type TreeSpeciesId = keyof typeof TREE_SPECIES;
