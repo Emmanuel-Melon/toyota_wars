@@ -150,11 +150,13 @@ export function GameView({
     (health[playerCompanionId] ?? 0) > 0;
   const canSwitchVehicle = vehicleSwitchGates && hasSwitchTarget;
 
+  const screen = useGameScreen(game.mode, flow);
+
   useGameShortcuts({
     disabled:
       !game.graphicsReady ||
       flow.phase !== "gameplay" ||
-      screen.kind !== "playing",
+      screen.kind === "failing",
     hasActiveRound: game.hasActiveRound,
     canCommand,
     canFormation,
@@ -172,7 +174,6 @@ export function GameView({
   });
   useCameraModeToggle("KeyV");
 
-  const screen = useGameScreen(game.mode, flow);
   const radioActive = game.hasActiveRound && screen.kind === "playing";
   const introCutsceneDone = !flow.sequenceId || flow.phase === "gameplay";
   const showRadioUi = radioActive && introCutsceneDone && !roamActive;
