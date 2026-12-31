@@ -382,15 +382,20 @@ export function AIVehicle({
   const steerFrameRef = useRef(0);
   const steerAccumDtRef = useRef(0);
   const lastOrderTypeRef = useRef<string | null>(null);
+  const lastLeaderStoppedRef = useRef(true);
   const cachedCommandRef = useRef<DriveCommand>({
     throttle: 0,
     desiredHeading: null,
     steer: 0,
+    targetSpeed: null,
+    brake: false,
   });
   const smoothedCommandRef = useRef<DriveCommand>({
     throttle: 0,
     desiredHeading: null,
     steer: 0,
+    targetSpeed: null,
+    brake: false,
   });
   const ammo = useRef<number>(Number.POSITIVE_INFINITY);
   const { registry, wrecks, engagementDirector } = useBattle();
@@ -684,6 +689,8 @@ export function AIVehicle({
       runtime.leaderState.current.heading =
         runtime.leaderTracker.current.heading;
       runtime.leaderState.current.speed = runtime.leaderTracker.current.speed;
+      runtime.leaderState.current.hasMoved =
+        runtime.leaderTracker.current.hasMoved;
     }
     runtime.world.current.obstacles = obstacles;
     runtime.weaponExecutor.tick(delta);
@@ -892,8 +899,14 @@ export function AIVehicle({
     steerAccumDtRef.current += delta;
     const movementOrder = runtime.decision.current.movement;
     const orderChanged = movementOrder.type !== lastOrderTypeRef.current;
+    const leaderStoppedNow = leader
+      ? Math.abs(runtime.leaderState.current.speed ?? 0) < 0.8
+      : true;
+    const leaderStopChanged = leaderStoppedNow !== lastLeaderStoppedRef.current;
+    lastLeaderStoppedRef.current = leaderStoppedNow;
     const shouldEvaluateSteering =
       orderChanged ||
+      leaderStopChanged ||
       steerFrameRef.current === 1 ||
       (steerFrameRef.current + slotIndex) % 3 === 0;
 
@@ -966,25 +979,42 @@ export function AIVehicle({
       steerAccumDtRef.current = 0;
       lastOrderTypeRef.current = movementOrder.type;
 
-      if (!combatActive && Math.abs(resolved.throttle) <= 0.01) {
+      if (
+        !combatActive &&
+        !resolved.brake &&
+        Math.abs(resolved.throttle) <= 0.01 &&
+        (resolved.targetSpeed ?? 0) <= 0.01
+      ) {
         resolved = IDLE_DRIVE;
       }
       cachedCommandRef.current.throttle = resolved.throttle;
       cachedCommandRef.current.desiredHeading = resolved.desiredHeading;
       cachedCommandRef.current.steer = resolved.steer;
+      cachedCommandRef.current.targetSpeed = resolved.targetSpeed ?? null;
+      cachedCommandRef.current.brake = resolved.brake === true;
     }
 
     const cached = cachedCommandRef.current;
     const smoothed = smoothedCommandRef.current;
-    if (
+    if (cached.brake) {
+      smoothed.throttle = 0;
+      smoothed.desiredHeading = null;
+      smoothed.steer = 0;
+      smoothed.targetSpeed = 0;
+      smoothed.brake = true;
+    } else if (
       cached.throttle === 0 &&
       cached.desiredHeading === null &&
-      cached.steer === 0
+      cached.steer === 0 &&
+      (cached.targetSpeed ?? 0) === 0
     ) {
       smoothed.throttle = 0;
       smoothed.desiredHeading = null;
       smoothed.steer = 0;
+      smoothed.targetSpeed = null;
+      smoothed.brake = false;
     } else {
+      smoothed.brake = false;
       smoothed.throttle = THREE.MathUtils.damp(
         smoothed.throttle,
         cached.throttle,
@@ -997,6 +1027,17 @@ export function AIVehicle({
         12,
         delta,
       );
+      if (cached.targetSpeed !== null && cached.targetSpeed !== undefined) {
+        const baseSpeed = smoothed.targetSpeed ?? runtime.body.speed;
+        smoothed.targetSpeed = THREE.MathUtils.damp(
+          baseSpeed,
+          cached.targetSpeed,
+          12,
+          delta,
+        );
+      } else {
+        smoothed.targetSpeed = null;
+      }
       if (cached.desiredHeading !== null) {
         const baseHeading = smoothed.desiredHeading ?? runtime.body.heading;
         const diff = shortestAngleDiff(baseHeading, cached.desiredHeading);

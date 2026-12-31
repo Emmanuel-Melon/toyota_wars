@@ -17,6 +17,7 @@ import { useVehicleContext } from "@/store/vehicle/vehicle-selectors";
 import { RIDE_HEIGHT } from "@/lib/vehicles/ride-height";
 import type { VehicleModelId } from "@/lib/vehicles/vehicle.types";
 import { hashUnitId } from "@/feature/vehciles/hooks/use-wreck-visual";
+import { getWreckProfile } from "@/lib/vehicles/wreck-profile";
 import { useVehicleEffects } from "@/feature/vehciles/hooks/use-vehicle-effects";
 import { useTurretAim } from "@/feature/vehciles/hooks/use-turret-aim";
 import { PlayerDamageSmokeFx } from "@/feature/effects/components/vehicle-damage-smoke.fx";
@@ -105,7 +106,9 @@ function GlbVehicleInner({
   } = useVehicleContext();
 
   const resolvedScale = scale ?? glbScaleForModel(model);
+  const wreckProfile = useMemo(() => getWreckProfile(unitId), [unitId]);
 
+  const wreckGroupRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
   const yawRef = useRef<THREE.Group | null>(null);
   const pitchRef = useRef<THREE.Group | null>(null);
@@ -122,8 +125,29 @@ function GlbVehicleInner({
 
   // Swap cached faction palette or charred wreck materials in-place (zero allocations)
   useEffect(() => {
-    rig.applyPalette(palette, wrecked);
-  }, [palette, rig, wrecked]);
+    rig.applyPalette(palette, wrecked, {
+      tone: wreckProfile.wreckTone,
+      keepWeapon: wreckProfile.weaponMode !== "hidden",
+    });
+  }, [palette, rig, wreckProfile, wrecked]);
+
+  // Hide variation-blown wheels once the wreck chars
+  useEffect(() => {
+    for (let i = 0; i < rig.wheels.length; i += 1) {
+      const w = rig.wheels[i];
+      if (wrecked) {
+        const blown = wreckProfile.detachedWheels.includes(w.key);
+        w.steerGroup.visible = !blown;
+      } else {
+        const part = WHEEL_PART_FOR_CORNER[w.key];
+        w.steerGroup.visible = !isPartDestroyed(
+          partHealth?.[part],
+          part,
+          maxHealth,
+        );
+      }
+    }
+  }, [maxHealth, partHealth, rig.wheels, wreckProfile, wrecked]);
 
   // Bind merged Blender turret pivots & muzzle anchor to gameplay hooks
   useEffect(() => {
@@ -142,6 +166,7 @@ function GlbVehicleInner({
 
   useVehicleEffects({
     bodyRef,
+    wreckGroupRef,
     vehicleRef,
     muzzleRef,
     recoilRef,
@@ -151,6 +176,11 @@ function GlbVehicleInner({
     model,
     destructionActive,
     destructionSeed: hashUnitId(unitId),
+    wreckProfile,
+    weaponRoot: rig.weaponRoot,
+    mountSocketPosition: rig.mountSocketPosition,
+    turretYaw: rig.turretYaw,
+    turretPitch: rig.turretPitch,
   });
 
   const mount = weapon?.visual.mount ?? "autocannon";
@@ -208,27 +238,30 @@ function GlbVehicleInner({
 
   return (
     <group ref={vehicleRef} position={position} rotation={[0, rotationY, 0]}>
-      {/* Unsprung wheels stay planted on terrain at y = -RIDE_HEIGHT */}
-      <group position={[0, -RIDE_HEIGHT, 0]} scale={resolvedScale}>
-        <primitive object={rig.wheelsRoot} />
-      </group>
-
-      {/* Sprung hull + turret rock on firing recoil & suspension */}
-      <group ref={bodyRef}>
+      {/* Rollover/flip wrecks rotate chassis + axles together; normal driving keeps wheels unsprung */}
+      <group ref={wreckGroupRef}>
+        {/* Unsprung wheels stay planted on terrain at y = -RIDE_HEIGHT */}
         <group position={[0, -RIDE_HEIGHT, 0]} scale={resolvedScale}>
-          <primitive object={rig.bodyGroup} />
+          <primitive object={rig.wheelsRoot} />
         </group>
 
-        <TankPart
-          position={[0, Vehicle.PICKUP.baseY, 0]}
-          health={wrecked ? 0 : health}
-          maxHealth={maxHealth}
-          team={team}
-          barPosition={[0, 2.35, 0]}
-          showHealthBar={showHealthBar && !wrecked}
-        >
-          <PlayerDamageSmokeFx />
-        </TankPart>
+        {/* Sprung hull + turret rock on firing recoil & suspension */}
+        <group ref={bodyRef}>
+          <group position={[0, -RIDE_HEIGHT, 0]} scale={resolvedScale}>
+            <primitive object={rig.bodyGroup} />
+          </group>
+
+          <TankPart
+            position={[0, Vehicle.PICKUP.baseY, 0]}
+            health={wrecked ? 0 : health}
+            maxHealth={maxHealth}
+            team={team}
+            barPosition={[0, 2.35, 0]}
+            showHealthBar={showHealthBar && !wrecked}
+          >
+            <PlayerDamageSmokeFx />
+          </TankPart>
+        </group>
       </group>
 
       {/* Muzzle flash & smoke portaled straight onto merged Barrel_Slide */}

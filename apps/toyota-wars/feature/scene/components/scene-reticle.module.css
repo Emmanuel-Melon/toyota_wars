@@ -2,7 +2,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 10;
+  z-index: 12;
   pointer-events: none;
   user-select: none;
   will-change: transform;

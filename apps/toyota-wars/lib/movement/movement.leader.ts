@@ -2,21 +2,22 @@
 import * as THREE from "three";
 import { shortestAngleDiff, wrapAngle } from "./movement.math";
 
-const HEADING_UPDATE_MIN_SPEED = 2.5;
-const ANCHOR_FREEZE_MAX_SPEED = 1.5;
-const HEADING_SMOOTH_RATE = 2.4;
+const HEADING_UPDATE_MIN_SPEED = 1.8;
+const ANCHOR_FREEZE_MAX_SPEED = 1.0;
+const HEADING_SMOOTH_RATE = 3.8;
 
 /**
  * Tracks a smoothed formation anchor for a squad leader.
  *
  * Prevents whip-around: never rigidly snaps formation slots to the player's
- * instantaneous yaw. Only low-pass filters `heading` when leader speed > 2.5 m/s,
- * and freezes the world-space anchor while the leader is stopped (<= 1.5 m/s).
+ * instantaneous yaw. Low-pass filters `heading` when leader speed > 1.8 m/s,
+ * and freezes the world-space anchor while the leader is stopped (<= 1.0 m/s).
  */
 export class LeaderTracker {
   heading: number;
   readonly anchorPosition = new THREE.Vector3();
   speed = 0;
+  hasMoved = false;
   private readonly lastPos = new THREE.Vector3();
   private hasLast = false;
   private frozen = false;
@@ -42,6 +43,9 @@ export class LeaderTracker {
       }
     }
     this.speed = Math.abs(measuredSpeed);
+    if (this.speed > ANCHOR_FREEZE_MAX_SPEED) {
+      this.hasMoved = true;
+    }
 
     if (!this.hasLast) {
       this.anchorPosition.copy(pos);
@@ -77,7 +81,7 @@ export class LeaderTracker {
       !this.frozen ||
       pos.distanceToSquared(this.anchorPosition) > 100
     ) {
-      // Intermediate band (1.5 - 2.5 m/s): track position smoothly without whipping heading.
+      // Intermediate band (1.0 - 1.8 m/s): track position smoothly without whipping heading.
       this.frozen = false;
       this.anchorPosition.copy(pos);
     }

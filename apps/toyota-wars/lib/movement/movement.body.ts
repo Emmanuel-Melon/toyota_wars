@@ -157,48 +157,88 @@ export class KinematicTankBody implements MovementBody {
     // 2. Speed / throttle
     const speedFactor =
       cfg.minTurnSpeedFactor + (1 - cfg.minTurnSpeedFactor) * align * align;
-    const forwardInput = Math.max(0, command.throttle);
+    const explicitSpeed = command.targetSpeed;
+    const braking = command.brake === true;
 
-    if (forwardInput > 0.01) {
-      this._throttleHold = Math.min(
-        1,
-        this._throttleHold + dt / cfg.accelerationRampTime,
-      );
-    } else {
+    let targetSpeed: number;
+    let rate: number;
+
+    if (braking) {
       this._throttleHold = 0;
+      targetSpeed = 0;
+      rate = cfg.brakingDeceleration ?? cfg.deceleration * 3;
+    } else if (explicitSpeed !== undefined && explicitSpeed !== null) {
+      // Exact speed-matching mode (used by escort follow): bypasses the manual
+      // minForwardSpeed floor and 10s ramp so allies match any player pace.
+      const clampedTarget = THREE.MathUtils.clamp(
+        explicitSpeed,
+        0,
+        effectiveMaxSpeed,
+      );
+      targetSpeed = clampedTarget * speedFactor;
+      if (targetSpeed > 0.2) {
+        this._throttleHold = Math.min(
+          1,
+          this._throttleHold + dt / cfg.accelerationRampTime,
+        );
+      } else {
+        this._throttleHold = 0;
+      }
+      if (targetSpeed < this._speed - 1.2) {
+        rate = cfg.brakingDeceleration ?? cfg.deceleration * 3;
+      } else if (targetSpeed > this._speed) {
+        rate = Math.max(cfg.acceleration * 2.4, 3.6);
+      } else {
+        rate = cfg.deceleration * 2;
+      }
+    } else {
+      const forwardInput = Math.max(0, command.throttle);
+
+      if (forwardInput > 0.01) {
+        this._throttleHold = Math.min(
+          1,
+          this._throttleHold + dt / cfg.accelerationRampTime,
+        );
+      } else {
+        this._throttleHold = 0;
+      }
+
+      const forwardLimit =
+        cfg.minForwardSpeed +
+        (effectiveMaxSpeed - cfg.minForwardSpeed) * this._throttleHold;
+      targetSpeed =
+        command.throttle > 0
+          ? Math.max(
+              cfg.minForwardSpeed,
+              forwardInput * forwardLimit * speedFactor,
+            )
+          : command.throttle < 0
+            ? command.throttle *
+              cfg.maxReverseSpeed *
+              damage.maxSpeedFactor *
+              speedFactor
+            : 0;
+
+      const slowing = Math.abs(targetSpeed) < Math.abs(this._speed);
+      const reversing =
+        this._speed !== 0 &&
+        targetSpeed !== 0 &&
+        Math.sign(targetSpeed) !== Math.sign(this._speed);
+
+      rate = cfg.acceleration;
+      if (reversing) {
+        rate = cfg.brakingDeceleration ?? cfg.deceleration * 1.8;
+      } else if (slowing) {
+        rate = cfg.deceleration;
+      }
     }
 
-    const forwardLimit =
-      cfg.minForwardSpeed +
-      (effectiveMaxSpeed - cfg.minForwardSpeed) * this._throttleHold;
-    const targetSpeed =
-      command.throttle > 0
-        ? Math.max(
-            cfg.minForwardSpeed,
-            forwardInput * forwardLimit * speedFactor,
-          )
-        : command.throttle < 0
-          ? command.throttle *
-            cfg.maxReverseSpeed *
-            damage.maxSpeedFactor *
-            speedFactor
-          : 0;
-
-    const slowing = Math.abs(targetSpeed) < Math.abs(this._speed);
-    const reversing =
-      this._speed !== 0 &&
-      targetSpeed !== 0 &&
-      Math.sign(targetSpeed) !== Math.sign(this._speed);
-
-    let rate = cfg.acceleration;
-    if (reversing) {
-      rate = cfg.brakingDeceleration ?? cfg.deceleration * 1.8;
-    } else if (slowing) {
-      rate = cfg.deceleration;
-    }
     rate *= damage.accelerationFactor * damage.tractionFactor * boost;
 
     this._speed = THREE.MathUtils.damp(this._speed, targetSpeed, rate, dt);
+    if (braking && Math.abs(this._speed) < 0.15) {
+      this._speed = 0;
+    }
 
     // 3. Integrate horizontal position
     const previousX = this._position.x;

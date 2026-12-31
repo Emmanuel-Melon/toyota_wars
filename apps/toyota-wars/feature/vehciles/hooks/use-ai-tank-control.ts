@@ -5,8 +5,10 @@ import { type Team, type WreckRegistry } from "@toyota/combat";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
 import type { useAITankRuntime } from "@/hooks/use-ai-tank-runtime";
 import { useDropDirector } from "@/store/battle/battle-selectors";
+import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { useCombatStoreApi } from "@/store/combat/combat-store-provider";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
+import { getWreckProfile } from "@/lib/vehicles/wreck-profile";
 
 type AITankRuntime = ReturnType<typeof useAITankRuntime>;
 
@@ -30,6 +32,7 @@ export function useAITankControl({
   wrecks,
 }: UseAITankControlParams) {
   const dropDirector = useDropDirector();
+  const arena = useArenaRuntime();
   const combatApi = useCombatStoreApi();
   const playerApi = usePlayerStoreApi();
   const bodyGroupRef = useRef<THREE.Group>(null);
@@ -69,7 +72,6 @@ export function useAITankControl({
     if (!destroyed || team !== "enemy") return;
 
     const position = runtime.body.position;
-    const groundY = terrain.getHeight(position.x, position.z);
 
     wrecks.register({
       id: unitId,
@@ -97,15 +99,40 @@ export function useAITankControl({
     const unitMeta = combatState.units.find((u) => u.id === unitId);
     const isLightTarget = unitMeta?.template === "light";
 
+    // Offset salvage drops to the clear side of the burning wreck (away from
+    // flames, rollover side, or blown-off weapon) so the player can scoop them
+    // cleanly without driving through the fire.
+    const profile = getWreckProfile(unitId);
+    const heading = runtime.body.heading;
+    const rightX = Math.cos(heading);
+    const rightZ = -Math.sin(heading);
+    const fwdX = Math.sin(heading);
+    const fwdZ = Math.cos(heading);
+    const sideDist = profile.salvageSide * profile.salvageOffsetMeters;
+    const fwdDist = profile.salvageForwardMeters;
+    const maxCoord = Math.max(20, arena.bound - 8);
+    const dropX = THREE.MathUtils.clamp(
+      position.x + rightX * sideDist + fwdX * fwdDist,
+      -maxCoord,
+      maxCoord,
+    );
+    const dropZ = THREE.MathUtils.clamp(
+      position.z + rightZ * sideDist + fwdZ * fwdDist,
+      -maxCoord,
+      maxCoord,
+    );
+    const dropY = terrain.getHeight(dropX, dropZ);
+
     dropDirector.onEnemyKill(
-      position.x,
-      groundY,
-      position.z,
+      dropX,
+      dropY,
+      dropZ,
       { hpRatio, ammoRatio, isLightTarget },
       playerState.playerMaxHealth,
       performance.now() / 1000,
     );
   }, [
+    arena.bound,
     combatApi,
     destroyed,
     dropDirector,

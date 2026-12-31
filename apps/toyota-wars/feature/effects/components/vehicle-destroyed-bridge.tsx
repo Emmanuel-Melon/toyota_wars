@@ -20,6 +20,7 @@ export function VehicleDestroyedFxBridge() {
         position: unit.position.clone(),
         unitId: event.unitId,
         team: event.victimTeam ?? "enemy",
+        heading: unit.body.heading,
       });
     });
     const offPlayer = events.on("playerDestroyed", () => {
@@ -29,6 +30,7 @@ export function VehicleDestroyedFxBridge() {
         position: unit.position.clone(),
         unitId: controlledUnitId,
         team: "ally",
+        heading: unit.body.heading,
       });
     });
 

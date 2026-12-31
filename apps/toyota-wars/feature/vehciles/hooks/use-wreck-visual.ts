@@ -22,11 +22,12 @@ export const kickRecoil = (ref: RecoilRef, strength = 1, barrelIndex = 0) => {
 
 export { hashUnitId } from "@/lib/vehicle-identity";
 
-export const DESTRUCTION_DURATION = 3.2;
+export const DESTRUCTION_DURATION = 1.8;
+const CHAR_SWITCH_DELAY_SEC = 0.35;
 
 export function useWreckVisual(
   destructionActive: boolean,
-  duration = DESTRUCTION_DURATION,
+  duration = CHAR_SWITCH_DELAY_SEC,
 ): boolean {
   const [wrecked, setWrecked] = useState(false);
 

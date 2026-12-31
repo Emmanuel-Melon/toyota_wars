@@ -50,12 +50,26 @@ export interface DriveCommand {
   throttle: number;
   desiredHeading: number | null;
   steer: number;
+  /** Optional explicit forward speed (m/s) for exact leader speed-matching. */
+  targetSpeed?: number | null;
+  /** Apply active braking deceleration instead of gentle coasting. */
+  brake?: boolean;
 }
 
 export const IDLE_DRIVE: DriveCommand = Object.freeze({
   throttle: 0,
   desiredHeading: null,
   steer: 0,
+  targetSpeed: null,
+  brake: false,
+});
+
+export const BRAKE_DRIVE: DriveCommand = Object.freeze({
+  throttle: 0,
+  desiredHeading: null,
+  steer: 0,
+  targetSpeed: 0,
+  brake: true,
 });
 
 export interface MovementBody extends VehicleState {
@@ -86,6 +100,7 @@ export type TankLeader = {
   position: Readonly<THREE.Vector3>;
   heading: number;
   speed?: number;
+  hasMoved?: boolean;
 };
 
 /** 2D avoidance circle representing another vehicle or wreck (zero raycasts). */

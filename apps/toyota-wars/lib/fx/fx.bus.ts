@@ -43,6 +43,7 @@ export type VehicleDestroyedEvent = {
   position: THREE.Vector3;
   unitId: string;
   team: Team;
+  heading?: number;
 };
 
 export type FxEventMap = {

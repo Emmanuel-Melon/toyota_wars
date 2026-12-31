@@ -1,16 +1,26 @@
 // lib/movement/operations/follow.ts
+import * as THREE from "three";
 import { MOVEMENT_CONFIG } from "../movement.config";
 import { distanceXZ, offsetFromHeading } from "../movement.math";
 import {
-  IDLE_DRIVE,
+  BRAKE_DRIVE,
+  type DriveCommand,
   type MovementHandler,
   type MovementOrders,
 } from "../movement.types";
 
-const PARK_ENTER_DIST = 6;
-const PARK_ENTER_LEADER_SPEED = 1.5;
-const PARK_EXIT_DIST = 14;
-const PARK_EXIT_LEADER_SPEED = 3.0;
+const LEADER_STOPPED_SPEED = 0.8;
+const STOP_IMMEDIATE_DIST = 35;
+const STRAGGLER_PARK_DIST = 10;
+
+const aimScratch = new THREE.Vector3();
+const cmdOut: DriveCommand = {
+  throttle: 0,
+  desiredHeading: null,
+  steer: 0,
+  targetSpeed: null,
+  brake: false,
+};
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -33,39 +43,96 @@ export const handleFollow: MovementHandler<typeof MovementOrders.Follow> = (
 
   const distToSlot = distanceXZ(target, state.position);
   const leaderSpeed = Math.abs(order.leader.speed ?? 0);
-
-  // Two-state PARKED hysteresis deadband prevents start-stop jittering and orbiting
-  if (parking.parked) {
-    if (distToSlot > PARK_EXIT_DIST || leaderSpeed > PARK_EXIT_LEADER_SPEED) {
-      parking.parked = false;
-    } else {
-      return IDLE_DRIVE;
-    }
-  } else if (
-    distToSlot < PARK_ENTER_DIST &&
-    leaderSpeed < PARK_ENTER_LEADER_SPEED
-  ) {
-    parking.parked = true;
-    return IDLE_DRIVE;
-  }
-
-  // Proportional speed matching while moving:
-  // allies match player pace smoothly and brake in sync when slowing down.
-  const targetSpeed = leaderSpeed + clamp((distToSlot - 4) * 0.6, -8, 12);
-  if (targetSpeed <= 0.6 && distToSlot < PARK_ENTER_DIST + 2) {
-    return IDLE_DRIVE;
-  }
-
+  const leaderStopped = leaderSpeed < LEADER_STOPPED_SPEED;
   const maxSpeed = Math.max(1, MOVEMENT_CONFIG.body.maxSpeed);
-  const throttle =
-    targetSpeed <= 0.4 ? 0 : clamp(targetSpeed / maxSpeed, 0.14, 1.0);
-  const allowTightPark = leaderSpeed < PARK_ENTER_LEADER_SPEED;
 
-  return ctx.steering.steerToward(
-    target,
+  // 1. Player is stopped -> match halt immediately ("If I stop, they stop").
+  // Before the player first moves (e.g. mission start / opening cutscene at base),
+  // every ally holds station cleanly at its spawn without wandering into walls.
+  if (leaderStopped) {
+    if (
+      order.leader.hasMoved === false ||
+      parking.parked ||
+      distToSlot < STOP_IMMEDIATE_DIST
+    ) {
+      parking.parked = true;
+      return BRAKE_DRIVE;
+    }
+
+    // Far straggler (>35m away after player stopped): roll in gently then park.
+    if (distToSlot <= STRAGGLER_PARK_DIST) {
+      parking.parked = true;
+      return BRAKE_DRIVE;
+    }
+    const approachSpeed = clamp((distToSlot - 4) * 0.75, 2.5, 14);
+    const steered = ctx.steering.steerToward(
+      target,
+      ctx,
+      clamp(approachSpeed / maxSpeed, 0.1, 1.0),
+      STRAGGLER_PARK_DIST * 0.5,
+      true,
+    );
+    if (steered.throttle === 0 && steered.desiredHeading === null && steered.steer === 0) {
+      parking.parked = true;
+      return BRAKE_DRIVE;
+    }
+    cmdOut.throttle = steered.throttle;
+    cmdOut.desiredHeading = steered.desiredHeading;
+    cmdOut.steer = steered.steer;
+    cmdOut.targetSpeed = steered.throttle < 0 ? null : approachSpeed;
+    cmdOut.brake = false;
+    return cmdOut;
+  }
+
+  // 2. Player is moving -> match player speed & movement along parallel escort lanes.
+  parking.parked = false;
+
+  const fwdX = Math.sin(order.leader.heading);
+  const fwdZ = Math.cos(order.leader.heading);
+  const dx = target.x - state.position.x;
+  const dz = target.z - state.position.z;
+  const alongError = dx * fwdX + dz * fwdZ;
+
+  // Catch up crisply when behind slot (+alongError) so flankers pull 2m ahead;
+  // ease off smoothly when too far ahead (-alongError) so they lock to the player.
+  let desiredSpeed: number;
+  if (alongError >= -1.0) {
+    const catchup = Math.max(alongError * 1.4, distToSlot * 0.45);
+    desiredSpeed = leaderSpeed + clamp(catchup, 0, 14);
+  } else {
+    desiredSpeed = Math.max(0, leaderSpeed + clamp(alongError * 1.8, -leaderSpeed, 0));
+  }
+  desiredSpeed = clamp(desiredSpeed, 0, maxSpeed);
+
+  if (desiredSpeed <= 0.35) {
+    return BRAKE_DRIVE;
+  }
+
+  // Project a velocity-lead aim point ahead of the slot along the player's heading
+  // so flankers drive steadily parallel to the player instead of jittering around
+  // a 1-2m target point.
+  const lead =
+    distToSlot < 12 && alongError < 8
+      ? clamp(leaderSpeed * 0.6, 6, 16)
+      : clamp(leaderSpeed * 0.25, 2, 6);
+  aimScratch.set(target.x + fwdX * lead, target.y, target.z + fwdZ * lead);
+
+  const steered = ctx.steering.steerToward(
+    aimScratch,
     ctx,
-    throttle,
-    PARK_ENTER_DIST * 0.65,
-    allowTightPark,
+    clamp(desiredSpeed / maxSpeed, 0.08, 1.0),
+    0.5,
+    false,
   );
+  if (steered.throttle === 0 && steered.desiredHeading === null && steered.steer === 0) {
+    return BRAKE_DRIVE;
+  }
+
+  cmdOut.throttle = steered.throttle;
+  cmdOut.desiredHeading = steered.desiredHeading;
+  cmdOut.steer = steered.steer;
+  // Preserve 3-point reverse throttle if Context Steering triggered a reverse guard.
+  cmdOut.targetSpeed = steered.throttle < 0 ? null : desiredSpeed;
+  cmdOut.brake = false;
+  return cmdOut;
 };

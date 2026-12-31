@@ -6,6 +6,7 @@ import {
   DESTRUCTION_DURATION,
   type RecoilRef,
 } from "@/feature/vehciles/hooks/use-wreck-visual";
+import type { WreckProfile } from "@/lib/vehicles/wreck-profile";
 import type { VehiclePartHealth } from "@/store/vehicle/vehicle-store";
 import { isPartDestroyed, type VehiclePart } from "@toyota/combat";
 import { VEHICLE_MODELS } from "@/lib/vehicles/vehicle.config";
@@ -28,6 +29,7 @@ const _up = new THREE.Vector3(0, 1, 0);
 
 export function useVehicleEffects({
   bodyRef,
+  wreckGroupRef,
   vehicleRef,
   muzzleRef,
   recoilRef,
@@ -37,8 +39,14 @@ export function useVehicleEffects({
   model,
   destructionActive = false,
   destructionSeed = 0.5,
+  wreckProfile,
+  weaponRoot,
+  mountSocketPosition,
+  turretYaw,
+  turretPitch,
 }: {
   bodyRef: RefObject<THREE.Group | null>;
+  wreckGroupRef?: RefObject<THREE.Group | null>;
   vehicleRef?: RefObject<THREE.Group | null>;
   muzzleRef?: RefObject<THREE.Object3D | null>;
   recoilRef?: RecoilRef;
@@ -48,6 +56,11 @@ export function useVehicleEffects({
   model: VehicleModelId;
   destructionActive?: boolean;
   destructionSeed?: number;
+  wreckProfile?: WreckProfile;
+  weaponRoot?: THREE.Group | null;
+  mountSocketPosition?: readonly [number, number, number];
+  turretYaw?: THREE.Group | null;
+  turretPitch?: THREE.Group | null;
 }) {
   const dust = useDust();
   const frame = VEHICLE_MODELS[model].frame;
@@ -57,23 +70,41 @@ export function useVehicleEffects({
   const shake = useRef(0);
   const trail = useRef(0);
   const destruction = useRef(0);
-  const wreckPose = useMemo(() => {
+
+  const fallbackPose = useMemo(() => {
     const flip = destructionSeed < 0.5 ? -1 : 1;
     const phase = destructionSeed * Math.PI * 2;
     return {
+      rollWholeChassis: false,
       pitch: 0.26 + destructionSeed * 0.46,
       roll: flip * (0.4 + ((destructionSeed * 7) % 1) * 0.52),
       yaw: flip * (0.1 + destructionSeed * 0.22),
-      sink: 0.3 + ((destructionSeed * 13) % 1) * 0.2,
+      offsetY: -(0.3 + ((destructionSeed * 13) % 1) * 0.2),
       driftX: Math.sin(phase) * 0.45,
       driftZ: Math.cos(phase * 2) * 0.5,
+      blastHop: 0.35,
       phase,
     };
   }, [destructionSeed]);
 
   useEffect(() => {
-    if (!destructionActive) destruction.current = 0;
-  }, [destructionActive]);
+    if (!destructionActive) {
+      destruction.current = 0;
+      const wg = wreckGroupRef?.current;
+      if (wg) {
+        wg.position.set(0, 0, 0);
+        wg.rotation.set(0, 0, 0);
+      }
+      if (weaponRoot && mountSocketPosition) {
+        weaponRoot.position.set(
+          mountSocketPosition[0],
+          mountSocketPosition[1],
+          mountSocketPosition[2],
+        );
+        weaponRoot.rotation.set(0, 0, 0);
+      }
+    }
+  }, [destructionActive, mountSocketPosition, weaponRoot, wreckGroupRef]);
 
   const wheelPart = (z: number, side: number): VehiclePart =>
     `${z === (frame.axles.find((a) => a.steers) ?? frame.axles[0]).z ? "wheelF" : "wheelR"}${side > 0 ? "L" : "R"}` as VehiclePart;
@@ -167,26 +198,71 @@ export function useVehicleEffects({
       const t = destruction.current / DESTRUCTION_DURATION;
       const settle = 1 - Math.pow(1 - t, 3);
       const wobble = 1 - t;
-      const j = shake.current * 0.02;
-      body.rotation.set(
-        -pitch.current.x +
-          Math.sin(t * Math.PI * 3.2 + wreckPose.phase) * 0.18 * wobble +
-          settle * wreckPose.pitch +
-          (Math.random() - 0.5) * j,
-        Math.sin(t * Math.PI * 1.6 + wreckPose.phase) * wreckPose.yaw * settle +
-          Math.sin(t * Math.PI * 2.4) * 0.12 * wobble +
-          (Math.random() - 0.5) * j,
-        roll.current.x +
-          Math.cos(t * Math.PI * 2.8 + wreckPose.phase) * 0.22 * wobble +
-          settle * wreckPose.roll +
-          (Math.random() - 0.5) * j,
-      );
-      body.position.set(
-        wreckPose.driftX * settle + (Math.random() - 0.5) * j * 0.5,
-        -settle * wreckPose.sink +
-          Math.sin(t * Math.PI * 5 + wreckPose.phase) * 0.05 * wobble,
-        -back.current.x + wreckPose.driftZ * settle,
-      );
+      const pose = wreckProfile ?? fallbackPose;
+      const hopPhase = Math.min(1, t * 2.1);
+      const hopY = Math.sin(hopPhase * Math.PI) * pose.blastHop;
+      const bounce =
+        t > 0.55 ? Math.sin((t - 0.55) * Math.PI * 5) * 0.045 * wobble : 0;
+
+      const targetRx =
+        Math.sin(t * Math.PI * 3.0 + pose.phase) * 0.14 * wobble +
+        settle * pose.pitch;
+      const targetRy =
+        settle * pose.yaw + Math.sin(t * Math.PI * 2.2) * 0.08 * wobble;
+      const targetRz =
+        Math.cos(t * Math.PI * 2.6 + pose.phase) * 0.16 * wobble +
+        settle * pose.roll;
+      const targetX = pose.driftX * settle;
+      const targetY = pose.offsetY * settle + hopY + bounce;
+      const targetZ = pose.driftZ * settle;
+
+      const wg = wreckGroupRef?.current;
+      if (pose.rollWholeChassis && wg) {
+        // Rollover / turtle flip rotates the whole chassis + axles together
+        wg.rotation.set(targetRx, targetRy, targetRz);
+        wg.position.set(targetX, targetY, targetZ);
+        body.rotation.set(0, 0, 0);
+        body.position.set(0, 0, 0);
+      } else {
+        if (wg) {
+          wg.rotation.set(0, 0, 0);
+          wg.position.set(0, 0, 0);
+        }
+        body.rotation.set(targetRx, targetRy, targetRz);
+        body.position.set(targetX, targetY, targetZ);
+      }
+
+      // Variation-specific bed weapon aftermath (popped onto sand vs slumped crooked)
+      if (wreckProfile && weaponRoot && mountSocketPosition) {
+        if (wreckProfile.weaponMode === "detached") {
+          const wt = Math.min(1, t * 1.35);
+          const wEase = 1 - Math.pow(1 - wt, 2.4);
+          const arcY = Math.sin(wt * Math.PI) * 2.15;
+          const [ox, oy, oz] = wreckProfile.weaponDetachOffset;
+          const [rx, ry, rz] = wreckProfile.weaponDetachRotation;
+          weaponRoot.position.set(
+            mountSocketPosition[0] + ox * wEase,
+            mountSocketPosition[1] + oy * wEase + arcY,
+            mountSocketPosition[2] + oz * wEase,
+          );
+          weaponRoot.rotation.set(rx * wEase, ry * wEase, rz * wEase);
+        } else if (wreckProfile.weaponMode === "crooked") {
+          if (turretYaw) {
+            turretYaw.rotation.y = THREE.MathUtils.lerp(
+              turretYaw.rotation.y,
+              wreckProfile.crookedTurretYaw,
+              Math.min(1, dt * 3.5),
+            );
+          }
+          if (turretPitch) {
+            turretPitch.rotation.x = THREE.MathUtils.lerp(
+              turretPitch.rotation.x,
+              wreckProfile.crookedTurretPitch,
+              Math.min(1, dt * 3.5),
+            );
+          }
+        }
+      }
       return;
     }
 

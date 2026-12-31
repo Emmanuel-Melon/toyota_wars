@@ -49,18 +49,30 @@ export type InstantiatedWheelRig = {
   readonly spinGroup: THREE.Group;
 };
 
+export type WreckVisualOptions = {
+  /** Charred tone index (0 = soot-black, 1 = charcoal, 2 = scorched-rust). */
+  readonly tone?: number;
+  /** Keep the bed weapon visible on the wreck (e.g. crooked or blown off beside bed). */
+  readonly keepWeapon?: boolean;
+};
+
 export type InstantiatedVehicleRig = {
   readonly bodyGroup: THREE.Group;
   readonly crewGroup: THREE.Group;
   readonly wheelsRoot: THREE.Group;
   readonly wheels: readonly InstantiatedWheelRig[];
   readonly weaponRoot: THREE.Group | null;
+  readonly mountSocketPosition: readonly [number, number, number];
   readonly turretYaw: THREE.Group | null;
   readonly turretPitch: THREE.Group | null;
   readonly barrelSlide: THREE.Group | null;
   readonly muzzleAnchor: THREE.Object3D | null;
   readonly muzzles: readonly (readonly [number, number, number])[];
-  readonly applyPalette: (palette: VehiclePalette, wrecked: boolean) => void;
+  readonly applyPalette: (
+    palette: VehiclePalette,
+    wrecked: boolean,
+    wreckOptions?: WreckVisualOptions,
+  ) => void;
 };
 
 const WHEEL_CORNERS: readonly {
@@ -74,17 +86,31 @@ const WHEEL_CORNERS: readonly {
   { key: "RR", steers: false, side: "R" },
 ];
 
-const CHARRED_HULL_MATERIAL = new THREE.MeshStandardMaterial({
-  name: "GLB_Charred_Hull",
-  color: "#4a4238",
-  roughness: 0.94,
-  metalness: 0.08,
-});
+const CHARRED_HULL_MATERIALS = [
+  new THREE.MeshStandardMaterial({
+    name: "GLB_Charred_Soot",
+    color: "#221e1b",
+    roughness: 0.96,
+    metalness: 0.08,
+  }),
+  new THREE.MeshStandardMaterial({
+    name: "GLB_Charred_Ash",
+    color: "#3a332d",
+    roughness: 0.94,
+    metalness: 0.1,
+  }),
+  new THREE.MeshStandardMaterial({
+    name: "GLB_Charred_Scorched",
+    color: "#4a3325",
+    roughness: 0.92,
+    metalness: 0.14,
+  }),
+] as const;
 
 const CHARRED_GLASS_MATERIAL = new THREE.MeshStandardMaterial({
   name: "GLB_Charred_Glass",
-  color: "#1b1916",
-  roughness: 0.82,
+  color: "#151311",
+  roughness: 0.84,
   metalness: 0.15,
 });
 
@@ -575,13 +601,17 @@ function resolveFactionMaterial(
   part: MergedMeshPart,
   palette: VehiclePalette,
   wrecked: boolean,
+  wreckTone = 0,
 ): THREE.Material {
   const name = part.materialKey.toLowerCase();
 
   if (wrecked) {
-    return name.includes("visor")
-      ? CHARRED_GLASS_MATERIAL
-      : CHARRED_HULL_MATERIAL;
+    if (name.includes("visor")) return CHARRED_GLASS_MATERIAL;
+    const idx =
+      ((wreckTone % CHARRED_HULL_MATERIALS.length) +
+        CHARRED_HULL_MATERIALS.length) %
+      CHARRED_HULL_MATERIALS.length;
+    return CHARRED_HULL_MATERIALS[idx];
   }
 
   let role: "body" | "cabin" | "accent" | null = null;
@@ -812,15 +842,19 @@ export function instantiateMergedVehicle(
   const applyPalette = (
     nextPalette: VehiclePalette,
     nextWrecked: boolean,
+    wreckOptions?: WreckVisualOptions,
   ) => {
+    const keepWeapon = wreckOptions?.keepWeapon === true;
+    const tone = wreckOptions?.tone ?? 0;
     crewGroup.visible = !nextWrecked;
-    if (weaponRoot) weaponRoot.visible = !nextWrecked;
+    if (weaponRoot) weaponRoot.visible = !nextWrecked || keepWeapon;
     for (let i = 0; i < materialBindings.length; i += 1) {
       const binding = materialBindings[i];
       binding.mesh.material = resolveFactionMaterial(
         binding.part,
         nextPalette,
         nextWrecked,
+        tone,
       );
     }
   };
@@ -831,6 +865,7 @@ export function instantiateMergedVehicle(
     wheelsRoot,
     wheels,
     weaponRoot,
+    mountSocketPosition: chassis.mountSocketPosition,
     turretYaw,
     turretPitch,
     barrelSlide,

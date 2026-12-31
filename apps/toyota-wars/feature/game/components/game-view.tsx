@@ -220,7 +220,11 @@ export function GameView({
       <MissionObjectiveOverlay hidden={screen.kind !== "playing"} />
       <DroneReconPrompt hidden={screen.kind !== "playing"} />
       <DroneBarkBridge hidden={screen.kind !== "playing"} round={game.round} />
-      <ReconMarkTracker hidden={screen.kind !== "playing"} />
+      <ReconMarkTracker
+        hidden={
+          screen.kind !== "playing" || flow.phase !== "gameplay" || roamActive
+        }
+      />
       <RadioBridge
         active={radioActive}
         round={game.round}

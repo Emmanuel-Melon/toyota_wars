@@ -39,6 +39,7 @@ import { PlayerController } from "@/feature/controls/components/player-controlle
 import { FlowCameraController } from "@/feature/qte/components/flow-camera-controller";
 import { MissionObjectiveMarker } from "@/feature/missions/components/mission-objective-marker";
 import { MissionPositionBridge } from "@/feature/missions/components/mission-position-bridge";
+import { ReconMarkTrackerUpdater } from "@/feature/missions/components/recon-mark-tracker";
 import { AllyVehicles } from "@/feature/vehciles/components/ally-vehicles";
 import { OpponentVehicles } from "@/feature/vehciles/components/opponent-vehicles";
 import {
@@ -165,6 +166,7 @@ export function SceneContent() {
       <PlayerController />
       <PlayerWeapon />
       <ReticleUpdater />
+      <ReconMarkTrackerUpdater />
     </PerfScope>
   );
 }

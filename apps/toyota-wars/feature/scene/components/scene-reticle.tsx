@@ -17,6 +17,10 @@ const RETICLE_DOM_ID = "scene-reticle-root";
 let reticleElement: HTMLDivElement | null = null;
 const screenPosition: ScreenPosition = { x: 0, y: 0, visible: false };
 
+export function getReticleScreenPosition(): Readonly<ScreenPosition> {
+  return screenPosition;
+}
+
 function VehicleReticleSvg() {
   return (
     <svg viewBox="0 0 96 96" className={styles.svg} aria-hidden="true">
@@ -115,6 +119,7 @@ export function ReticleUpdater() {
 
     const aimTarget = aimTargetRef.current;
     if (destroyed || !aimTarget) {
+      screenPosition.visible = false;
       element.style.display = "none";
       return;
     }
@@ -137,6 +142,7 @@ export function ReticleUpdater() {
       screenPosition.y <= size.height + margin;
 
     if (!onScreen) {
+      screenPosition.visible = false;
       element.style.display = "none";
       return;
     }
