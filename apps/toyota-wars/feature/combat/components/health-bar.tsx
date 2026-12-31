@@ -76,7 +76,8 @@ function createArcGeometry(): THREE.BufferGeometry {
       const b = vOuter;
       const c = vInner + 2;
       const d = vOuter + 2;
-      indices.push(a, b, c, c, b, d);
+      // Counter-clockwise winding facing +Z (toward the billboard camera)
+      indices.push(a, c, b, b, c, d);
     }
   }
 
@@ -235,6 +236,7 @@ export function HealthBar({
       transparent: true,
       depthWrite: false,
       depthTest: false,
+      side: THREE.DoubleSide,
       toneMapped: false,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps

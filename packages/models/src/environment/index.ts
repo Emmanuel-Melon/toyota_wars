@@ -8,6 +8,7 @@ export * from "./components/terrain-chunk";
 export * from "./components/grass-patch-field";
 export * from "./components/ground-clutter-field";
 export * from "./components/arena-obstacles";
+export * from "./components/rock-gltf";
 export * from "./components/arena-structures";
 export { getStructureSlots } from "./components/structures/structure-slots";
 export { slotToWorld } from "./components/structures/structure-transform";
