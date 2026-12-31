@@ -506,10 +506,19 @@ export function createPlayerStore({
         }
 
         let nextBinding = get().binding;
-        if (bindingLoadoutChanged && inputs.loadout) {
+        if (arenaChanged) {
+          nextBinding = {
+            unitId: combatApi.getState().controlledUnitId,
+            loadout: currentLoadout,
+            maxHealth: COMBAT_CONFIG.PLAYER_MAX_HEALTH,
+            position: [arena.playerSpawn[0], arena.playerSpawn[1]],
+            heading: arena.playerHeading,
+          };
+        } else if (bindingLoadoutChanged && inputs.loadout) {
           nextBinding = { ...nextBinding, loadout: inputs.loadout };
         }
 
+        const bindingChanged = arenaChanged || bindingLoadoutChanged;
         const weaponChanged =
           bindingLoadoutChanged &&
           inputs.loadout !== undefined &&
@@ -523,7 +532,7 @@ export function createPlayerStore({
           paused,
           roamActive,
           flowInputLocked,
-          ...(bindingLoadoutChanged ? { binding: nextBinding } : {}),
+          ...(bindingChanged ? { binding: nextBinding } : {}),
           ...(bodyChanged ? { playerBody: buildBody(nextBinding, arena) } : {}),
         });
 

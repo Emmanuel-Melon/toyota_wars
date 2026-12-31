@@ -120,10 +120,20 @@ export function MissionSessionProvider({ children }: { children: ReactNode }) {
           (arena.playerSpawn.x === 0 && arena.playerSpawn.z === 0
             ? 0
             : Math.atan2(-arena.playerSpawn.x, -arena.playerSpawn.z));
+        const spawnsInsideBase = (arena.structures ?? []).some((s) => {
+          if (s.structure !== "base") return false;
+          const halfW = (s.width ?? 36) / 2 + 2;
+          const halfD = (s.depth ?? 32) / 2 + 2;
+          return (
+            Math.abs(arena.playerSpawn.x - s.position.x) <= halfW &&
+            Math.abs(arena.playerSpawn.z - s.position.z) <= halfD
+          );
+        });
         roster.addSquad(
           createPlayerSupportSquad(
             { x: arena.playerSpawn.x, z: arena.playerSpawn.z },
             playerHeading,
+            { compact: spawnsInsideBase },
           ),
         );
       },

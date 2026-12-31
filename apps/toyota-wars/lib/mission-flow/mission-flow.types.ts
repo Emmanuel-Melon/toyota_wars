@@ -30,12 +30,6 @@ export type FlowCameraContext = {
 
 export type FlowCameraResolver = (context: FlowCameraContext) => FlowCameraShot;
 
-export type FlowActorAnchor =
-  | { at: "relative"; side: number; forward: number }
-  | { at: "world"; position: FlowVec3 };
-
-export type FlowActorPalette = "ally" | "enemy";
-
 export type FlowDialogueLine = {
   id?: string;
   speaker: string;

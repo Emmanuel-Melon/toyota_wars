@@ -1,7 +1,5 @@
 // apps/toyota-wars/lib/cutscenes/cutscene.types.ts
 import type {
-  FlowActorAnchor,
-  FlowActorPalette,
   FlowDialogueLine,
   FlowQteStep,
   FlowStepBase,
@@ -9,29 +7,11 @@ import type {
 } from "../mission-flow/mission-flow.types";
 import type { CameraShotSpec } from "../mission-flow/camera/camera.types";
 import type { QteOutcome } from "../mission-flow/mission-flow.types";
-import type { VehiclePalette } from "../palettes";
-import type { VehicleModelId } from "../vehicles/vehicle.types";
 
 export type DialogueLine = FlowDialogueLine;
 
-export type FlowCutsceneActor = {
-  id: string;
-  from: FlowActorAnchor;
-  to: FlowActorAnchor;
-  palette: FlowActorPalette;
-  /** Facing override in radians. Defaults to the from→to movement direction;
-   *  set it for parked actors (e.g. vehicles) whose anchors coincide. */
-  heading?: number;
-  /** When set, the actor renders as a vehicle instead of a soldier. */
-  vehicle?: {
-    model: VehicleModelId;
-    palette?: VehiclePalette;
-  };
-};
-
 export type FlowCutsceneStep = FlowStepBase & {
   type: "cutscene";
-  actors?: readonly FlowCutsceneActor[];
   dialogue?: readonly DialogueLine[];
 };
 
@@ -49,7 +29,6 @@ export interface CutsceneSpec {
   /** Fallback duration when the cutscene has no dialogue. */
   durationMs?: number;
   shot: CameraShotSpec;
-  actors?: readonly FlowCutsceneActor[];
   dialogue?: readonly DialogueLine[];
 }
 

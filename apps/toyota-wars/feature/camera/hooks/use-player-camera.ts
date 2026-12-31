@@ -66,6 +66,11 @@ export function usePlayerCamera() {
   });
 
   useEffect(() => {
+    initialized.current = false;
+    handoffPending.current = false;
+  }, [arena]);
+
+  useEffect(() => {
     if (lastFlowEpoch.current === cameraEpoch) return;
     lastFlowEpoch.current = cameraEpoch;
     // Defer handoff until the player camera resumes so we can blend from the

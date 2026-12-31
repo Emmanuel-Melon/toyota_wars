@@ -11,12 +11,12 @@
       }
     },
     {
-      "id": "return-to-checkpoint",
-      "title": "Return to the checkpoint",
+      "id": "return-to-base",
+      "title": "Return to base",
       "type": "reach",
       "params": {
         "squadId": "player",
-        "zoneId": "checkpoint"
+        "zoneId": "base"
       }
     },
     {

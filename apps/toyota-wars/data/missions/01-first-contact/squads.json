@@ -6,8 +6,8 @@
       "team": "ally",
       "units": [{ "template": "medium" }, { "template": "medium" }],
       "spawnPoints": [
-        { "x": -40, "z": 270 },
-        { "x": 40, "z": 270 }
+        { "x": -34, "z": 232, "yaw": 3.141592653589793 },
+        { "x": 34, "z": 232, "yaw": 3.141592653589793 }
       ],
       "personality": {
         "aggression": 0.5,
@@ -18,16 +18,16 @@
       "onDestroyed": []
     },
     {
-      "id": "checkpoint-garrison",
+      "id": "base-garrison",
       "team": "ally",
       "units": [{ "template": "medium" }, { "template": "medium" }],
       "spawnPoints": [
-        { "x": -6.5, "z": -1.6, "yaw": 0.3 },
-        { "x": 6.5, "z": -1.6, "yaw": -0.3 }
+        { "x": 9.5, "z": 276, "yaw": 3.141592653589793 },
+        { "x": -9.5, "z": 276, "yaw": 3.141592653589793 }
       ],
       "spawnLayout": "authored",
       "spawnAnchor": {
-        "structureId": "first-contact-checkpoint",
+        "structureId": "first-contact-base",
         "role": "vehicle",
         "holdPosition": true
       },
@@ -46,7 +46,7 @@
       "id": "intel",
       "team": "ally",
       "units": [{ "template": "radar" }],
-      "spawnPoints": [{ "x": 0, "z": 290 }],
+      "spawnPoints": [{ "x": 0, "z": 218, "yaw": 3.141592653589793 }],
       "personality": {
         "aggression": 0.2,
         "caution": 0.9
@@ -55,7 +55,7 @@
       "onSpawned": [],
       "onDestroyed": [],
       "route": [
-        { "x": 0, "z": 290 },
+        { "x": 0, "z": 218 },
         { "x": 0, "z": 40 },
         { "x": 0, "z": -120 },
         { "x": 0, "z": -360 }

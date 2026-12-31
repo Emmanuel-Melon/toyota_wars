@@ -36,8 +36,6 @@ import { WreckMarkers } from "@/feature/combat/components/wreck-markers";
 import { WreckPickupSystem } from "@/feature/combat/components/wreck-pickup-system";
 import { KeyboardNavigator } from "@/feature/controls/components/keyboard-navigator";
 import { PlayerController } from "@/feature/controls/components/player-controller";
-import { CutsceneSoldiers } from "@/feature/cutscene/components/cutscene-soldiers";
-import { CutsceneVehicles } from "@/feature/cutscene/components/cutscene-vehicles";
 import { FlowCameraController } from "@/feature/qte/components/flow-camera-controller";
 import { MissionObjectiveMarker } from "@/feature/missions/components/mission-objective-marker";
 import { MissionPositionBridge } from "@/feature/missions/components/mission-position-bridge";
@@ -162,10 +160,6 @@ export function SceneContent() {
       </VehicleStoreProvider>
       <PlayerCamera />
       <DroneRoamController />
-      <group name="cutscene">
-        <CutsceneSoldiers />
-        <CutsceneVehicles />
-      </group>
       <FlowCameraController />
       {!isMobile && <KeyboardNavigator />}
       <PlayerController />

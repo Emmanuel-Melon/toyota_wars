@@ -9,6 +9,7 @@ import { createArenaWorld } from "./map.world";
 import { createSpawns } from "./map.spawns";
 import { createTerrainSampler, type TerrainSampler } from "./map.terrain";
 import { createCheckpointObstacles } from "./checkpoint.collision";
+import { createBaseObstacles } from "./base.collision";
 import { createTreeObstacles } from "./tree-obstacles";
 import type {
   MapChunkConfig,
@@ -369,10 +370,15 @@ export function createArenaRuntime(source: ArenaSource): ArenaRuntime {
     structures,
   );
   const structureObstacles: ArenaObstacle[] = structures.flatMap(
-    (structure): ArenaObstacle[] =>
-      structure.structure === "checkpoint"
-        ? createCheckpointObstacles(structure, terrain)
-        : [structure],
+    (structure): ArenaObstacle[] => {
+      if (structure.structure === "checkpoint") {
+        return createCheckpointObstacles(structure, terrain);
+      }
+      if (structure.structure === "base") {
+        return createBaseObstacles(structure, terrain);
+      }
+      return [structure];
+    },
   );
   const solidObstacles = [...structureObstacles, ...obstacles];
   const treeObstacles = createTreeObstacles(

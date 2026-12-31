@@ -97,11 +97,17 @@ function resolveAnchoredSquadSpawns(
     if (!anchor) return squad;
 
     const structure = structureById.get(anchor.structureId);
-    if (!structure || structure.structure !== "checkpoint") return squad;
+    if (
+      !structure ||
+      (structure.structure !== "checkpoint" && structure.structure !== "base")
+    ) {
+      return squad;
+    }
 
     const visual = {
       id: structure.id,
       structure: structure.structure ?? "building",
+      preset: structure.preset,
       position: { x: structure.position.x, y: 0, z: structure.position.z },
       yaw: structure.yaw ?? 0,
       width: structure.width ?? 12,

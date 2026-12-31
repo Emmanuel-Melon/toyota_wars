@@ -8,16 +8,11 @@ import {
   CROSSROADS_OUTRO_IDS,
 } from "./ids";
 import { createDialogueResolver } from "@/lib/cutscenes/dialog.resolver";
-import { createStandbySquad, relativeActor } from "@/lib/cutscenes/actors";
-import { ALLY_PALETTES } from "@/lib/palettes";
-import type { FlowCutsceneActor } from "@/lib/cutscenes/cutscene.types";
 import { secureTheCrossroadsShots } from "./camera";
 
 const dialogue = createDialogueResolver({
   data: dialogueData,
 });
-
-const standbyActors = createStandbySquad();
 
 /* ============================================================================
 - Briefing & Squad Orders
@@ -28,7 +23,6 @@ export const briefingCutscene = createCutscene({
   id: CROSSROADS_BRIEFING_IDS.briefing,
   title: "MISSION BRIEFING",
   shot: secureTheCrossroadsShots.briefing,
-  actors: standbyActors,
   dialogue: dialogue.beat("briefing"),
 });
 
@@ -37,39 +31,11 @@ export const briefingCutscene = createCutscene({
 - The Guard section secures the junction; a counterattack closes in.
 - ========================================================================== */
 
-const counterattackActors = [
-  relativeActor(
-    "counterattack-1",
-    "enemy",
-    { side: 110, forward: -270 },
-    { side: 75, forward: -180 },
-  ),
-  relativeActor(
-    "counterattack-2",
-    "enemy",
-    { side: 135, forward: -290 },
-    { side: 95, forward: -195 },
-  ),
-  relativeActor(
-    "counterattack-3",
-    "enemy",
-    { side: 85, forward: -300 },
-    { side: 55, forward: -205 },
-  ),
-  relativeActor(
-    "counterattack-4",
-    "enemy",
-    { side: 160, forward: -260 },
-    { side: 115, forward: -175 },
-  ),
-];
-
 export const junctionTakenCutscene = createCutscene({
   id: CROSSROADS_ENGAGEMENT_IDS.junctionTaken,
   title: "JUNCTION SECURED",
   caption: "Counterattack inbound. Hold the crossroads.",
   shot: secureTheCrossroadsShots.junctionTaken,
-  actors: counterattackActors,
   dialogue: dialogue.beat("engagement"),
 });
 
@@ -83,7 +49,6 @@ export const missionCompleteCutscene = createCutscene({
   title: "CROSSROADS HELD",
   caption: "Junction secured. Enemy depot recovered intact.",
   shot: secureTheCrossroadsShots.missionComplete,
-  actors: standbyActors,
   dialogue: dialogue.beat("debrief"),
 });
 
@@ -93,33 +58,11 @@ export const missionCompleteCutscene = createCutscene({
 - Plays on mission success, then the campaign advances.
 - ========================================================================== */
 
-// Parked at the crossroads (0, -120), facing north (-z) toward the track the
-// counterattack used. Flip the headings if the models face the wrong way.
-const extractionVehicles: FlowCutsceneActor[] = [
-  {
-    id: "extraction-vehicle-west",
-    from: { at: "world", position: [-14, 0, -104] },
-    to: { at: "world", position: [-14, 0, -104] },
-    palette: "ally",
-    heading: Math.PI,
-    vehicle: { model: "land-cruiser", palette: ALLY_PALETTES.tan },
-  },
-  {
-    id: "extraction-vehicle-east",
-    from: { at: "world", position: [14, 0, -104] },
-    to: { at: "world", position: [14, 0, -104] },
-    palette: "ally",
-    heading: Math.PI,
-    vehicle: { model: "land-cruiser", palette: ALLY_PALETTES.terracotta },
-  },
-];
-
 export const extractionCutscene = createCutscene({
   id: CROSSROADS_OUTRO_IDS.extraction,
   title: "THE CROSSROADS",
   durationMs: 4200,
   shot: secureTheCrossroadsShots.extraction,
-  actors: extractionVehicles,
   dialogue: dialogue.beat("extraction"),
 });
 

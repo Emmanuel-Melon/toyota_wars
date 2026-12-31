@@ -5,31 +5,33 @@
   "obstacleDensity": 0.35,
   "playerSpawn": {
     "x": 0,
-    "z": 260
+    "z": 252
   },
+  "heading": 3.141592653589793,
   "zones": [
     {
-      "id": "checkpoint",
+      "id": "base",
       "position": {
-        "x": 28,
-        "z": 235
+        "x": 0,
+        "z": 276
       },
-      "radius": 24
+      "radius": 32
     }
   ],
   "structures": [
     {
-      "id": "first-contact-checkpoint",
-      "structure": "checkpoint",
-      "anchor": "spawn",
+      "id": "first-contact-base",
+      "structure": "base",
+      "preset": "fob",
+      "anchor": "world",
       "position": {
-        "x": 28,
-        "z": 235
+        "x": 0,
+        "z": 276
       },
       "yaw": 3.141592653589793,
-      "width": 20,
-      "depth": 16,
-      "height": 3
+      "width": 56,
+      "depth": 48,
+      "height": 8
     }
   ],
   "levelId": "checkpoint-07",
@@ -37,7 +39,7 @@
   "roads": {
     "width": 24,
     "waypoints": [
-      { "x": 0, "z": 280 },
+      { "x": 0, "z": 252 },
       { "x": 0, "z": 0 },
       { "x": 0, "z": -400 },
       { "x": 0, "z": -800 }

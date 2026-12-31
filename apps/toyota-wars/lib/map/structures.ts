@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { MissionArena } from "@toyota/missions";
+import type { Environment } from "@toyota/models";
 import type { PlacedLocation, RoadNetwork } from "./map.network";
 import { createRng } from "./map.spawns";
 import type { TerrainSampler } from "./map.terrain";
@@ -10,6 +11,7 @@ export type ArenaStructure = {
   id: string;
   locationId: LocationId;
   structure: "building" | "watchtower" | "checkpoint" | "base";
+  preset?: Environment.BasePresetId;
   position: THREE.Vector3;
   shape: "box";
   width: number;
@@ -290,6 +292,7 @@ export function createAuthoredStructures(
       id: entry.id,
       locationId: nearestLocationId(x, z, roads),
       structure: entry.structure,
+      preset: entry.preset,
       position: new THREE.Vector3(x, terrain.getHeight(x, z), z),
       shape: "box",
       width: entry.width,

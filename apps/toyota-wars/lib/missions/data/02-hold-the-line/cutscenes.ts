@@ -2,7 +2,6 @@
 import { createCutscene } from "@/lib/cutscenes/createCutscene";
 import dialogueData from "@/data/missions/02-hold-the-line/dialogue.json";
 import { createDialogueResolver } from "@/lib/cutscenes/dialog.resolver";
-import { createStandbySquad } from "@/lib/cutscenes/actors";
 import {
   FLANK_CUTSCENE_ID,
   HOLD_THE_LINE_BRIEFING_IDS,
@@ -14,8 +13,6 @@ const dialogue = createDialogueResolver({
   data: dialogueData,
 });
 
-const standbyActors = createStandbySquad();
-
 /* ============================================================================
 - Mission Briefing
 - The southern scout line has gone silent; the band is saturated.
@@ -25,7 +22,6 @@ export const briefingCutscene = createCutscene({
   id: HOLD_THE_LINE_BRIEFING_IDS.briefing,
   title: "MISSION BRIEFING",
   shot: holdTheLineShots.briefing,
-  actors: standbyActors,
   dialogue: dialogue.beat("briefing"),
 });
 
@@ -53,7 +49,6 @@ export const missionCompleteCutscene = createCutscene({
   title: "LINE HELD",
   caption: "Waves repelled. Debriefing the last contact.",
   shot: holdTheLineShots.missionComplete,
-  actors: standbyActors,
   dialogue: dialogue.beat("debrief"),
 });
 

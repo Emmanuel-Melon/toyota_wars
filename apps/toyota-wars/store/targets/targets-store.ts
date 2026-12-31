@@ -164,8 +164,19 @@ export function createTargetsStore({
 
       setInputs: (nextArena, nextPlayerModel) => {
         if (nextArena === arena && nextPlayerModel === playerModel) return;
+        const arenaChanged = nextArena !== arena;
         arena = nextArena;
         playerModel = nextPlayerModel;
+        if (arenaChanged) {
+          const [x, z] = arena.playerSpawn;
+          playerTarget.current.position[0] = x;
+          playerTarget.current.position[1] = arena.terrain.getVehicleHeight(
+            x,
+            z,
+          );
+          playerTarget.current.position[2] = z;
+          playerTarget.current.heading = arena.playerHeading;
+        }
         get().recompute();
       },
 

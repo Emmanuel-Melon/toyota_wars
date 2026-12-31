@@ -43,6 +43,8 @@ export type SquadShared = {
   retreatOnDamage?: boolean;
   formationType?: FormationType;
   formationSpacing?: number;
+  /** Optional global slot assignments keyed by unitId so multiple ally squads share one formation. */
+  formationSlotOverrides?: ReadonlyMap<string, number>;
   holdFormation?: boolean;
   holdPosition?: boolean;
   fireMode?: SquadFireMode;
@@ -179,9 +181,11 @@ export function SquadVehicles({
 
           const id = unit.id;
           const value = health[id] ?? unit.maxHealth;
+          const slotIndex =
+            shared?.formationSlotOverrides?.get(id) ?? formationSlots[i];
           const formationOffset = shared?.formationType
             ? getFormationOffset(
-                formationSlots[i],
+                slotIndex,
                 shared.formationType,
                 shared.formationSpacing ?? 14,
               )
@@ -201,7 +205,7 @@ export function SquadVehicles({
             <AIVehicle
               key={id}
               unitId={id}
-              slotIndex={formationSlots[i]}
+              slotIndex={slotIndex}
               spawn={vehicleSpawn}
               isSquadLeader={leaderId !== null && id === leaderId}
               leader={leader}

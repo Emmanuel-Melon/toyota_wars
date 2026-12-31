@@ -44,11 +44,18 @@ export const PLAYER_SUPPORT_UNIT_IDS = SUPPORT_MEMBERS.map((_, index) =>
 
 export const PLAYER_CONTROLLABLE_UNIT_COUNT = 1 + SUPPORT_MEMBERS.length;
 
-// Offset in the player's local frame: +x right, -z behind (matches Wedge formation).
+// Offset in the player's local frame: +x right, +z ahead (matches Wedge escort formation).
 const SUPPORT_LOCAL_OFFSETS: readonly (readonly [number, number])[] = [
-  [-18, -14],
-  [18, -14],
-  [0, -28],
+  [-14, 2],
+  [14, 2],
+  [0, -14],
+];
+
+// Spacious courtyard marshalling offsets behind the player at the base gate.
+const BASE_COURTYARD_OFFSETS: readonly (readonly [number, number])[] = [
+  [-6.0, -9.0],
+  [6.0, -9.0],
+  [0.0, -17.0],
 ];
 
 export function playerSupportUnitId(index: number): string {
@@ -113,17 +120,21 @@ export function unitIdForCharacterId(
 export function createPlayerSupportSquad(
   spawn: { x: number; z: number },
   heading: number,
+  options?: { compact?: boolean },
 ): RosterSquadSpawn {
   const forwardX = Math.sin(heading);
   const forwardZ = Math.cos(heading);
   const rightX = Math.cos(heading);
   const rightZ = -Math.sin(heading);
+  const offsets = options?.compact
+    ? BASE_COURTYARD_OFFSETS
+    : SUPPORT_LOCAL_OFFSETS;
 
   const units = SUPPORT_MEMBERS.map((member, index) => {
     const template = (member.vehicle.template ?? "medium") as UnitTemplateId;
     const model = (member.vehicle.model ??
       UNIT_TEMPLATES[template].model) as VehicleModelId;
-    const offset = SUPPORT_LOCAL_OFFSETS[index] ?? [0, -10];
+    const offset = offsets[index] ?? [0, -10];
     const position: [number, number] = [
       spawn.x + rightX * offset[0] + forwardX * offset[1],
       spawn.z + rightZ * offset[0] + forwardZ * offset[1],
