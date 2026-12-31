@@ -17,6 +17,7 @@ import { usePlayerGates } from "./store/player/player-selectors";
 import { useViewport } from "@/context/viewport-context";
 import { useMissionSession } from "@/feature/missions/components/mission-session";
 import { SceneContent } from "@/feature/scene/components/scene";
+import { BloomComposer } from "@/feature/scene/components/bloom-composer";
 import { SceneProviders } from "@/feature/scene/scene-providers";
 
 export function Render({ onSceneReady }: { onSceneReady: () => void }) {
@@ -85,6 +86,7 @@ export function Render({ onSceneReady }: { onSceneReady: () => void }) {
             onReady={onSceneReady}
           >
             <SceneContent />
+            <BloomComposer />
           </SceneProviders>
         </PerfScope>
       </Canvas>

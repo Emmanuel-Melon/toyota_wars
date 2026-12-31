@@ -1,9 +1,10 @@
 // apps/toyota-wars/feature/vehciles/hooks/use-turret-aim.ts
 import { useFrame } from "@react-three/fiber";
 import { useRef, type RefObject } from "react";
-import type * as THREE from "three";
+import * as THREE from "three";
 import {
   applyTurretAim,
+  dampAngle,
   isMuzzleAimedAt,
   type TurretAimLimits,
   type WeaponMountKind,
@@ -78,9 +79,18 @@ export function useTurretAim({
     wasCelebrating.current = false;
     const aimTarget = aimTargetRef?.current ?? null;
     if (!aimTarget) {
-      const k = Math.min(1, delta * 6);
-      yaw.rotation.y += (0 - yaw.rotation.y) * k;
-      pitch.rotation.x += (0 - pitch.rotation.x) * k;
+      yaw.rotation.y = dampAngle(
+        yaw.rotation.y,
+        0,
+        aimLimits.yawSmoothing,
+        delta,
+      );
+      pitch.rotation.x = THREE.MathUtils.damp(
+        pitch.rotation.x,
+        -resolvedPitchOffset,
+        aimLimits.pitchSmoothing,
+        delta,
+      );
       if (aimAlignedRef) aimAlignedRef.current = false;
       if (slideRef.current && recoilRef) {
         slideRef.current.position.z = allowsBarrelKick

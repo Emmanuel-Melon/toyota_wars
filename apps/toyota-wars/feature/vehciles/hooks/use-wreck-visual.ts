@@ -5,16 +5,19 @@ export type RecoilState = {
   pending: number;
   barrel: number;
   barrelIndex: number;
+  shotCount: number;
 };
 export type RecoilRef = { current: RecoilState };
 export const createRecoilState = (): RecoilState => ({
   pending: 0,
   barrel: 0,
   barrelIndex: 0,
+  shotCount: 0,
 });
 export const kickRecoil = (ref: RecoilRef, strength = 1, barrelIndex = 0) => {
   ref.current.pending += strength;
   ref.current.barrelIndex = barrelIndex;
+  ref.current.shotCount += 1;
 };
 
 export { hashUnitId } from "@/lib/vehicle-identity";

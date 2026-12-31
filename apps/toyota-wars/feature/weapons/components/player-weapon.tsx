@@ -23,10 +23,7 @@ import { AGENT_CONFIG } from "@/lib/agents/agent-runtime.config";
 import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import type { Obstacle } from "@/lib/movement/movement.types";
 
-import {
-  useCombatStore,
-  useCombatStoreApi,
-} from "@/store/combat/combat-store-provider";
+import { useCombatStoreApi } from "@/store/combat/combat-store-provider";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import {
@@ -47,6 +44,9 @@ import { FIRE_KEY_CODE } from "@/feature/controls/keyboard-bindings";
 import { useTutorialFireGate } from "@/store/tutorial/tutorial-gates-selectors";
 import { useRoamActive } from "@/store/camera-mode/camera-mode-selectors";
 
+/** Brief hold after destroying a locked target so the turret centers forward before switching. */
+const TARGET_SWITCH_COOLDOWN_SEC = 0.75;
+
 export function PlayerWeapon() {
   const { playerWeapon } = usePlayerIdentity();
   const {
@@ -66,9 +66,6 @@ export function PlayerWeapon() {
   const playerApi = usePlayerStoreApi();
 
   const { phase } = useMissionFlow();
-  const enemiesDestroyed = useCombatStore(
-    (state) => state.stats.enemiesDestroyed,
-  );
   const combatApi = useCombatStoreApi();
   const enemies = useEnemies();
   const arena = useArenaRuntime();
@@ -102,7 +99,8 @@ export function PlayerWeapon() {
   const muzzleDirection = useRef(new THREE.Vector3());
   const enemyProbe = useRef(new THREE.Vector3());
   const visibleEnemiesRef = useRef<EnemyTarget[]>([]);
-  const lastKillCount = useRef(enemiesDestroyed);
+  const lastLockedTargetIdRef = useRef<string | null>(null);
+  const targetSwitchCooldownRef = useRef(0);
   const nextBarrelRef = useRef(0);
 
   useEffect(() => {
@@ -137,32 +135,15 @@ export function PlayerWeapon() {
       new AutoAimingStrategy(),
     );
     nextBarrelRef.current = 0;
+    lastLockedTargetIdRef.current = null;
+    targetSwitchCooldownRef.current = 0;
+    celebrationRef.current.reset();
   }, [
     arena,
+    celebrationRef,
     playerWeapon.cooldown,
     playerWeapon.engagementRange,
     playerWeapon.id,
-  ]);
-
-  useEffect(() => {
-    if (enemiesDestroyed < lastKillCount.current) {
-      lastKillCount.current = enemiesDestroyed;
-      return;
-    }
-    if (enemiesDestroyed > lastKillCount.current && !destroyed) {
-      const maxShots = playerWeapon.mechanism === "rocket" ? 3 : 5;
-      celebrationRef.current.triggerCelebration(
-        playerWeapon.cooldown,
-        maxShots,
-      );
-    }
-    lastKillCount.current = enemiesDestroyed;
-  }, [
-    celebrationRef,
-    destroyed,
-    enemiesDestroyed,
-    playerWeapon.cooldown,
-    playerWeapon.mechanism,
   ]);
 
   useEffect(() => {
@@ -226,7 +207,6 @@ export function PlayerWeapon() {
       !playerControlsLocked &&
       !playerDamageEffects.weaponDisabled &&
       !contactLocked;
-    const celebrating = canAct && celebrationRef.current.active;
 
     if (!canAct) {
       firingRef.current = false;
@@ -234,11 +214,49 @@ export function PlayerWeapon() {
       if (contactLocked) {
         playerAimController.current.clearTarget();
         aimTargetRef.current = null;
+        lastLockedTargetIdRef.current = null;
+        targetSwitchCooldownRef.current = 0;
       }
       return;
     }
 
-    state.tickWeaponState(delta, firingRef.current && !celebrating);
+    // Detect when the currently locked target is destroyed: drop lock, return
+    // turret smoothly toward the front, and pause briefly before switching.
+    if (aimMode === "auto") {
+      const prevLockedId = lastLockedTargetIdRef.current;
+      if (prevLockedId !== null) {
+        const stillAlive =
+          registry.get(prevLockedId) !== undefined &&
+          enemies.some((enemy) => enemy.id === prevLockedId);
+        if (!stillAlive) {
+          lastLockedTargetIdRef.current = null;
+          targetSwitchCooldownRef.current = TARGET_SWITCH_COOLDOWN_SEC;
+          playerAimController.current.clearTarget();
+          aimTargetRef.current = null;
+        }
+      }
+
+      if (targetSwitchCooldownRef.current > 0) {
+        targetSwitchCooldownRef.current = Math.max(
+          0,
+          targetSwitchCooldownRef.current - delta,
+        );
+        state.tickWeaponState(delta, false);
+        const ws = playerApi.getState();
+        if (playerAmmo.current <= 0 && !ws.reloading) {
+          state.startReload();
+        }
+        bloom.current.update(delta, false);
+        playerAimController.current.clearTarget();
+        aimTargetRef.current = null;
+        return;
+      }
+    } else {
+      lastLockedTargetIdRef.current = null;
+      targetSwitchCooldownRef.current = 0;
+    }
+
+    state.tickWeaponState(delta, firingRef.current);
     const weaponState = playerApi.getState();
     if (weaponState.reloading || weaponState.overheated) {
       firingRef.current = false;
@@ -247,7 +265,7 @@ export function PlayerWeapon() {
       state.startReload();
     }
 
-    bloom.current.update(delta, firingRef.current && !celebrating);
+    bloom.current.update(delta, firingRef.current);
 
     const origin = shotOrigin.current.copy(body.position);
     const takeBarrel = () => {
@@ -370,29 +388,6 @@ export function PlayerWeapon() {
       return true;
     };
 
-    if (celebrating) {
-      const fired = celebrationRef.current.update(
-        delta,
-        body.position,
-        body.heading,
-        weapon.current,
-        targetPoint.current,
-      );
-      aimTargetRef.current = aimPoint.current;
-      const ws = playerApi.getState();
-      if (
-        fired &&
-        !ws.reloading &&
-        !ws.overheated &&
-        playerAmmo.current >= playerWeapon.ammoCost
-      ) {
-        bloom.current.registerShot();
-        fireAtTarget(0, 0.35, takeBarrel());
-        if (spendAmmo(playerWeapon.ammoCost)) reportShot();
-      }
-      return;
-    }
-
     const { fireDesignation } = combatApi.getState();
     const range = executor.current.getRange();
     const canSeePoint = (point: THREE.Vector3): boolean => {
@@ -457,6 +452,8 @@ export function PlayerWeapon() {
     const targetId =
       playerAimController.current.getTargetId() ?? designatedTargetId;
     const targetUnit = targetId ? registry.get(targetId) : undefined;
+    lastLockedTargetIdRef.current =
+      aimMode === "auto" && targetUnit ? targetId : null;
     if (targetUnit) {
       targetVelocity.current.set(
         Math.sin(targetUnit.body.heading) * targetUnit.body.speed,

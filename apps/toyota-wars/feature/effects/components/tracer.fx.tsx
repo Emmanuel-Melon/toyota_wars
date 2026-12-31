@@ -1,69 +1,101 @@
-// apps/toyota-wars/feature/effects/tracer.fx.tsx
+// apps/toyota-wars/feature/effects/components/tracer.fx.tsx
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import {
-  ConeEmitter,
-  ConstantColor,
-  ConstantValue,
-  IntervalValue,
-  ParticleSystem,
-  RenderMode,
-  Vector4,
-} from "three.quarks";
-import { useQuarksSystemPool } from "@/store/quarks/quarks-selectors";
-import { fadeOverLife, placeSystem, setStartColor } from "../fx-utils";
-import { useAdditiveFxMaterial } from "../fx-materials";
+import { TIME_OF_DAY } from "@toyota/missions";
 import { useFxEvent } from "@/store/fx/fx-selectors";
 import { useGameFrame } from "@/render-loop";
+import { useMission } from "@/store/missions/mission-selectors";
 import { getWeaponFx } from "@/lib/fx/fx.config";
 import type { EffectProps } from "../effects.types";
 
-const POOL_SIZE = 48;
-const ALLY_TRACER = "#ffd27a";
-const ENEMY_TRACER = "#ff6b4a";
-const SUPPRESSION_TRACER = "#ff451a";
-const PRIMARY_TRACER = "#ff9c38";
-const STEP = new THREE.Vector3();
+const MAX_TRACERS = 64;
 
-type TracerAssignment = {
+// HDR linear RGB multipliers (> 1.0 triggers selective UnrealBloomPass)
+const HDR_ALLY_DAY = new THREE.Color(4.5, 2.4, 0.65);
+const HDR_ALLY_NIGHT = new THREE.Color(5.4, 2.9, 0.85);
+const HDR_ENEMY_DAY = new THREE.Color(4.2, 1.3, 0.45);
+const HDR_ENEMY_NIGHT = new THREE.Color(5.2, 1.6, 0.55);
+const HDR_PRIMARY_DAY = new THREE.Color(4.8, 2.1, 0.55);
+const HDR_PRIMARY_NIGHT = new THREE.Color(5.8, 2.5, 0.7);
+const HDR_SUPPRESSION_DAY = new THREE.Color(5.5, 1.35, 0.35);
+const HDR_SUPPRESSION_NIGHT = new THREE.Color(6.4, 1.6, 0.42);
+
+const FORWARD_Z = new THREE.Vector3(0, 0, 1);
+const _dir = new THREE.Vector3();
+const _step = new THREE.Vector3();
+const _quat = new THREE.Quaternion();
+const _scale = new THREE.Vector3();
+const _matrix = new THREE.Matrix4();
+
+type ActiveTracer = {
+  active: boolean;
   slot: number;
   previous: THREE.Vector3;
   travel: number;
   age: number;
   igniteDist: number;
   burnTime: number;
-  started: boolean;
+  width: number;
+  length: number;
+  color: THREE.Color;
 };
 
+/**
+ * Single-draw-call pooled HDR tracer renderer (`InstancedMesh` of tapered
+ * unlit cylinders). Tracks active ballistic projectiles 1:1 and scales length
+ * & HDR intensity automatically for day vs. night missions.
+ */
 export function TracerFx({ projectiles, paused }: EffectProps) {
-  const cursor = useRef(0);
-  const shotCounts = useRef(new Map<string, number>());
-  const assignments = useRef(new Map<ParticleSystem, TracerAssignment>());
-  const material = useAdditiveFxMaterial();
-
-  const createSystem = useCallback(
-    () =>
-      new ParticleSystem({
-        duration: 4,
-        looping: false,
-        worldSpace: true,
-        shape: new ConeEmitter({ radius: 0.01, angle: 0.02, thickness: 0.5 }),
-        emissionOverTime: new ConstantValue(140),
-        startLife: new IntervalValue(0.04, 0.08),
-        startSpeed: new IntervalValue(4, 4),
-        startSize: new IntervalValue(0.12, 0.12),
-        startColor: new ConstantColor(new Vector4(1, 0.82, 0.4, 1)),
-        renderMode: RenderMode.StretchedBillBoard,
-        rendererEmitterSettings: { speedFactor: 0.005, lengthFactor: 1 },
-        material,
-        behaviors: [fadeOverLife()],
-      }),
-    [material],
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const cursorRef = useRef(0);
+  const shotCountsRef = useRef(new Map<string, number>());
+  const poolRef = useRef<ActiveTracer[]>(
+    Array.from({ length: MAX_TRACERS }, () => ({
+      active: false,
+      slot: -1,
+      previous: new THREE.Vector3(),
+      travel: 0,
+      age: 0,
+      igniteDist: 0,
+      burnTime: 0,
+      width: 1,
+      length: 3,
+      color: new THREE.Color(4.5, 2.4, 0.65),
+    })),
   );
 
-  const systems = useQuarksSystemPool(POOL_SIZE, createSystem, [createSystem]);
+  const { mission } = useMission();
+  const isNightRef = useRef(mission?.timeOfDay === TIME_OF_DAY.NIGHT);
+  isNightRef.current = mission?.timeOfDay === TIME_OF_DAY.NIGHT;
+
+  const { geometry, material } = useMemo(() => {
+    // Tapered glowing streak: bright tip at z=0, trailing backward to z=-1 along -velocity
+    const geo = new THREE.CylinderGeometry(0.016, 0.036, 1.0, 6, 1, true);
+    geo.rotateX(Math.PI / 2);
+    geo.translate(0, 0, -0.5);
+
+    const mat = new THREE.MeshBasicMaterial({
+      color: "#ffffff",
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    return { geometry: geo, material: mat };
+  }, []);
+
+  useEffect(() => {
+    const mesh = meshRef.current;
+    if (mesh) {
+      mesh.count = 0;
+    }
+    return () => {
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [geometry, material]);
 
   useFxEvent("shot", (event) => {
     const tracer = getWeaponFx(event.weapon).tracer;
@@ -72,82 +104,113 @@ export function TracerFx({ projectiles, paused }: EffectProps) {
     const isSuppression = event.fireRole === "suppression";
     const isPrimary = event.fireRole === "primary";
     const key = `${event.weapon}:${event.barrel}`;
-    const count = (shotCounts.current.get(key) ?? 0) + 1;
-    shotCounts.current.set(key, count);
+    const count = (shotCountsRef.current.get(key) ?? 0) + 1;
+    shotCountsRef.current.set(key, count);
     const every = isSuppression || isPrimary ? 1 : tracer.every;
     if (count % every !== 0) return;
 
-    const system = systems[cursor.current++ % systems.length];
-    const speedFactor = 0.005;
-    const speed = 4;
-    const widthScale = isSuppression ? 1.8 : isPrimary ? 1.25 : 1;
-    const lengthScale = isSuppression ? 1.6 : isPrimary ? 1.2 : 1;
-    const burnTime = tracer.burnTime * (isSuppression ? 1.35 : 1);
-    const width = tracer.width * widthScale;
-    const length = tracer.length * lengthScale;
-    const igniteDist = isSuppression
-      ? Math.min(tracer.igniteDist, 2)
-      : isPrimary
-        ? Math.min(tracer.igniteDist, 3)
-        : tracer.igniteDist;
+    const isNight = isNightRef.current;
+    const widthScale =
+      (isNight ? 1.4 : 1.0) *
+      (isSuppression ? 1.45 : isPrimary ? 1.18 : 1.0);
+    const baseLength = isNight ? 5.5 : 3.0;
+    const weaponLengthFactor = THREE.MathUtils.clamp(tracer.length / 4, 0.75, 1.8);
+    const lengthScale =
+      baseLength *
+      weaponLengthFactor *
+      (isSuppression ? 1.45 : isPrimary ? 1.2 : 1.0);
 
-    system.stop();
-    system.duration = Math.max(0.12, burnTime);
-    const sizeGen = system.startSize as IntervalValue;
-    sizeGen.a = width;
-    sizeGen.b = width;
-    system.rendererEmitterSettings.speedFactor = speedFactor;
-    system.rendererEmitterSettings.lengthFactor =
-      (length / Math.max(width, 0.02)) * speed * speedFactor;
-    const color = isSuppression
-      ? SUPPRESSION_TRACER
+    const entry = poolRef.current[cursorRef.current++ % MAX_TRACERS];
+    entry.active = true;
+    entry.slot = event.slot;
+    entry.previous.copy(event.origin);
+    entry.travel = 0;
+    entry.age = 0;
+    entry.igniteDist = isSuppression
+      ? Math.min(tracer.igniteDist, 1.5)
       : isPrimary
-        ? PRIMARY_TRACER
-        : (tracer.color ??
-          (event.team === "ally" ? ALLY_TRACER : ENEMY_TRACER));
-    setStartColor(system, color);
-    placeSystem(system, event.origin, event.direction);
-    assignments.current.set(system, {
-      slot: event.slot,
-      previous: event.origin.clone(),
-      travel: 0,
-      age: 0,
-      igniteDist,
-      burnTime,
-      started: false,
-    });
+        ? Math.min(tracer.igniteDist, 2.0)
+        : Math.min(tracer.igniteDist, 2.5);
+    entry.burnTime = tracer.burnTime * (isSuppression ? 1.35 : 1.0);
+    entry.width = widthScale;
+    entry.length = lengthScale;
+
+    if (isSuppression) {
+      entry.color.copy(isNight ? HDR_SUPPRESSION_NIGHT : HDR_SUPPRESSION_DAY);
+    } else if (isPrimary) {
+      entry.color.copy(isNight ? HDR_PRIMARY_NIGHT : HDR_PRIMARY_DAY);
+    } else if (event.team === "ally") {
+      entry.color.copy(isNight ? HDR_ALLY_NIGHT : HDR_ALLY_DAY);
+    } else {
+      entry.color.copy(isNight ? HDR_ENEMY_NIGHT : HDR_ENEMY_DAY);
+    }
   });
 
   useFxEvent("clear", () => {
-    assignments.current.clear();
-    for (const system of systems) system.stop();
+    const pool = poolRef.current;
+    for (let i = 0; i < pool.length; i += 1) {
+      pool[i].active = false;
+    }
+    if (meshRef.current) {
+      meshRef.current.count = 0;
+    }
   });
 
   useGameFrame((_, delta) => {
     if (paused) return;
-    for (const [system, assignment] of assignments.current) {
-      const projectile = projectiles[assignment.slot];
-      if (!projectile?.active || assignment.age >= assignment.burnTime) {
-        system.stop();
-        assignments.current.delete(system);
+    const mesh = meshRef.current;
+    if (!mesh) return;
+
+    const pool = poolRef.current;
+    let visibleCount = 0;
+
+    for (let i = 0; i < pool.length; i += 1) {
+      const entry = pool[i];
+      if (!entry.active) continue;
+
+      const projectile = projectiles[entry.slot];
+      if (!projectile?.active || entry.age >= entry.burnTime) {
+        entry.active = false;
         continue;
       }
 
-      assignment.travel += STEP.subVectors(
-        projectile.position,
-        assignment.previous,
-      ).length();
-      assignment.previous.copy(projectile.position);
-      assignment.age += delta;
-      if (assignment.travel < assignment.igniteDist) continue;
+      entry.travel += _step
+        .subVectors(projectile.position, entry.previous)
+        .length();
+      entry.previous.copy(projectile.position);
+      entry.age += delta;
+      if (entry.travel < entry.igniteDist) continue;
 
-      placeSystem(system, projectile.position, projectile.velocity);
-      if (!assignment.started) {
-        system.restart();
-        assignment.started = true;
-      }
+      const speedSq = projectile.velocity.lengthSq();
+      if (speedSq < 1e-6) continue;
+      _dir.copy(projectile.velocity).multiplyScalar(1 / Math.sqrt(speedSq));
+      _quat.setFromUnitVectors(FORWARD_Z, _dir);
+
+      // Don't stretch behind the muzzle right after leaving the barrel
+      const visibleLength = Math.min(entry.length, Math.max(0.6, entry.travel));
+      _scale.set(entry.width, entry.width, visibleLength);
+      _matrix.compose(projectile.position, _quat, _scale);
+
+      mesh.setMatrixAt(visibleCount, _matrix);
+      mesh.setColorAt(visibleCount, entry.color);
+      visibleCount += 1;
+    }
+
+    mesh.count = visibleCount;
+    if (visibleCount > 0) {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
   }, "projectiles");
 
-  return null;
+  return (
+    <instancedMesh
+      ref={meshRef}
+      args={[geometry, material, MAX_TRACERS]}
+      frustumCulled={false}
+      castShadow={false}
+      receiveShadow={false}
+      renderOrder={4}
+    />
+  );
 }
