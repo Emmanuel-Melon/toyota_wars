@@ -4,8 +4,7 @@
 
 Toyota Wars is a browser-based tactical combat game where you lead a squad of improvised armored vehicles through mission-based warfare. Every unit fights with its own weapon, personality, and role — and the squad's survival depends on how well you orchestrate them.
 
-<img width="1920" height="1080" alt="Screenshot 2026-12-08 at 19 50 53" src="https://github.com/user-attachments/assets/0e0f7c36-7040-45e4-8651-223430ad6915" />
-
+<img width="1920" height="1080" alt="Screenshot 2026-12-31 at 14 59 42" src="https://github.com/user-attachments/assets/890630f7-a735-444a-a9a0-e3656ab64568" />
 
 ## Features
 
