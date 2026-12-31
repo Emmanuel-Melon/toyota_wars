@@ -47,9 +47,7 @@ import { OpponentVehicles } from "@/feature/vehciles/components/opponent-vehicle
 import {
   GlbVehicle,
   preloadAllVehicleGlbs,
-  supportsGlbVehicle,
 } from "@/feature/vehciles/components/glb-vehicle";
-import { Vehicle } from "@/feature/vehciles/components/vehicle";
 import { PlayerWeapon } from "@/feature/weapons/components/player-weapon";
 import { ProjectileSystemLayer } from "@/feature/weapons/components/projectile-system-layer";
 
@@ -90,8 +88,6 @@ export function SceneContent() {
   useEffect(() => {
     preloadAllVehicleGlbs();
   }, []);
-
-  const usePlayerGlb = supportsGlbVehicle(playerModel, playerWeapon.id);
 
   return (
     <PerfScope id="SceneContent">
@@ -148,33 +144,18 @@ export function SceneContent() {
       >
         <PerfScope id="PlayerVehicle">
           <group name="units:player">
-            {usePlayerGlb ? (
-              <GlbVehicle
-                position={[
+            <GlbVehicle
+              position={[
+                arena.playerSpawn[0],
+                arena.terrain.getVehicleHeight(
                   arena.playerSpawn[0],
-                  arena.terrain.getVehicleHeight(
-                    arena.playerSpawn[0],
-                    arena.playerSpawn[1],
-                  ),
                   arena.playerSpawn[1],
-                ]}
-                rotationY={arena.playerHeading}
-                showHealthBar={false}
-              />
-            ) : (
-              <Vehicle
-                position={[
-                  arena.playerSpawn[0],
-                  arena.terrain.getVehicleHeight(
-                    arena.playerSpawn[0],
-                    arena.playerSpawn[1],
-                  ),
-                  arena.playerSpawn[1],
-                ]}
-                rotationY={arena.playerHeading}
-                showHealthBar={false}
-              />
-            )}
+                ),
+                arena.playerSpawn[1],
+              ]}
+              rotationY={arena.playerHeading}
+              showHealthBar={false}
+            />
           </group>
         </PerfScope>
       </VehicleStoreProvider>

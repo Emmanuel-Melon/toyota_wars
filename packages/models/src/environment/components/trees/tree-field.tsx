@@ -23,7 +23,7 @@ import {
 import { TREE_SPECIES, TREE_SPECIES_IDS } from "./tree-species";
 import type { TreeSpeciesId } from "./tree-species";
 import { createTreeTextures } from "./tree-textures";
-import { loadTreeGltf, type LoadedTreeModel } from "./tree-gltf";
+import { loadTreePackGltf, type LoadedTreePack } from "./tree-gltf";
 import { TreeGeometry } from "../../geometry/tree/tree.types";
 
 const EMPTY: readonly never[] = [];
@@ -59,10 +59,6 @@ const GLB_CANOPY_TINTS = [
 const TREE_NORMAL = new THREE.Vector3();
 const TREE_DUMMY = new THREE.Object3D();
 
-function isAcaciaSpecies(id: TreeSpeciesId): boolean {
-  return id === "acaciaA" || id === "acaciaB" || id === "acaciaC";
-}
-
 export type TreeFieldHandle = {
   scatter: (centerX: number, centerZ: number) => void;
 };
@@ -81,8 +77,8 @@ type TreeFieldProps = {
   cellRadius?: number;
   density?: number;
   seed?: number;
-  /** Optional URL to a Blender-authored `.glb` acacia model (e.g. `"/acacia.glb"`). */
-  acaciaModelUrl?: string;
+  /** Optional URL to the 5-species Blender tree pack `.glb` (e.g. `"/models/trees/trees.glb"`). */
+  treesModelUrl?: string;
 };
 
 type SpeciesMeshes = {
@@ -152,32 +148,32 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
       cellRadius = TREE_DEFAULTS.cellRadius,
       density = TREE_DEFAULTS.density,
       seed = TREE_DEFAULTS.seed,
-      acaciaModelUrl,
+      treesModelUrl,
     },
     ref,
   ) {
     const centerRef = useRef({ x: initialCenterX, z: initialCenterZ });
     const cellCacheRef = useRef<Map<string, CachedTreeCell | null>>(new Map());
     const cacheContextRef = useRef<TreeCacheContext | null>(null);
-    const [acaciaModel, setAcaciaModel] = useState<LoadedTreeModel | null>(null);
+    const [treePack, setTreePack] = useState<LoadedTreePack | null>(null);
 
     useEffect(() => {
-      if (!acaciaModelUrl) {
-        setAcaciaModel(null);
+      if (!treesModelUrl) {
+        setTreePack(null);
         return;
       }
       let cancelled = false;
-      loadTreeGltf(acaciaModelUrl)
+      loadTreePackGltf(treesModelUrl)
         .then((loaded) => {
-          if (!cancelled) setAcaciaModel(loaded);
+          if (!cancelled) setTreePack(loaded);
         })
         .catch((error) => {
-          console.warn(`[TreeField] Failed to load ${acaciaModelUrl}:`, error);
+          console.warn(`[TreeField] Failed to load ${treesModelUrl}:`, error);
         });
       return () => {
         cancelled = true;
       };
-    }, [acaciaModelUrl]);
+    }, [treesModelUrl]);
 
     const meshes = useRef(
       Object.fromEntries(
@@ -249,15 +245,7 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
       TREE_FIELD_CLEARANCE.roadEdgeMargin +
       TREE_FIELD_CLEARANCE.roadCanopyMargin;
 
-    const activeSpeciesIds = useMemo<readonly TreeSpeciesId[]>(
-      () =>
-        acaciaModel
-          ? TREE_SPECIES_IDS.filter(
-              (id) => !isAcaciaSpecies(id) || id === "acaciaA",
-            )
-          : TREE_SPECIES_IDS,
-      [acaciaModel],
-    );
+    const activeSpeciesIds = TREE_SPECIES_IDS;
 
     const scatterAround = (centerX: number, centerZ: number) => {
       centerRef.current = { x: centerX, z: centerZ };
@@ -374,15 +362,12 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
           }
 
           if (!entry) continue;
-          const useGlbAcacia =
-            acaciaModel !== null && isAcaciaSpecies(entry.species);
-          const targetId: TreeSpeciesId = useGlbAcacia
-            ? "acaciaA"
-            : entry.species;
-          const trunkTint = useGlbAcacia
+          const targetId: TreeSpeciesId = entry.species;
+          const useGlbSpecies = Boolean(treePack?.species[targetId]);
+          const trunkTint = useGlbSpecies
             ? entry.glbTrunkColor
             : entry.trunkColor;
-          const canopyTint = useGlbAcacia
+          const canopyTint = useGlbSpecies
             ? entry.glbCanopyColor
             : entry.canopyColor;
 
@@ -461,7 +446,7 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
       cellRadius,
       density,
       seed,
-      acaciaModel,
+      treePack,
     ]);
 
     useEffect(() => {
@@ -486,13 +471,16 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
     return (
       <group name="tree-field">
         {activeSpeciesIds.map((id) => {
-          const useGlb = acaciaModel !== null && id === "acaciaA";
-          const trunkGeo = useGlb ? acaciaModel.trunk : assets[id].trunk;
-          const canopyGeo = useGlb ? acaciaModel.canopy : assets[id].canopy;
-          const trunkMat = useGlb ? acaciaModel.trunkMaterial : trunkMaterial;
-          const canopyMat = useGlb
-            ? acaciaModel.canopyMaterial
-            : canopyMaterial;
+          const glbSpecies = treePack?.species[id];
+          const useGlb = Boolean(treePack && glbSpecies);
+          const trunkGeo =
+            useGlb && glbSpecies ? glbSpecies.trunk : assets[id].trunk;
+          const canopyGeo =
+            useGlb && glbSpecies ? glbSpecies.canopy : assets[id].canopy;
+          const trunkMat =
+            useGlb && treePack ? treePack.trunkMaterial : trunkMaterial;
+          const canopyMat =
+            useGlb && treePack ? treePack.canopyMaterial : canopyMaterial;
 
           return (
             <group key={`${id}:${useGlb ? "glb" : "proc"}`}>

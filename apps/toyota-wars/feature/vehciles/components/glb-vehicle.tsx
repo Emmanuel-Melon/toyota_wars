@@ -22,7 +22,6 @@ import { useTurretAim } from "@/feature/vehciles/hooks/use-turret-aim";
 import { PlayerDamageSmokeFx } from "@/feature/effects/components/vehicle-damage-smoke.fx";
 import { MuzzleCluster } from "./bed-weapon/muzzle-cluster";
 import { TankPart } from "./tank-part";
-import { Vehicle as ProceduralVehicle } from "./vehicle";
 
 export const GLB_LANDCRUISER_CHASSIS_URL =
   "/models/vehicles/landcruiser_zu23_military.glb";
@@ -38,7 +37,7 @@ const GLB_WEAPON_URLS: Partial<Record<WeaponId, string>> = {
 };
 
 /** Visual scale applied to the true-scale Blender 70-series Land Cruiser. */
-const GLB_SCALE_BY_MODEL: Partial<Record<VehicleModelId, number>> = {
+const GLB_SCALE_BY_MODEL: Record<VehicleModelId, number> = {
   "land-cruiser": 1.15,
   hilux: 1.06,
   hiace: 1.15,
@@ -52,39 +51,12 @@ const WHEEL_PART_FOR_CORNER: Record<Vehicle.VehicleWheelCorner, VehiclePart> = {
   RR: "wheelRR",
 };
 
-export function isGlbDisabledByUrl(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    new URLSearchParams(window.location.search).get("glb") === "0"
-  );
+export function glbWeaponUrlFor(weaponId?: WeaponId): string | undefined {
+  return weaponId ? GLB_WEAPON_URLS[weaponId] : undefined;
 }
 
-/**
- * Returns true when this chassis + weapon loadout has a merged Blender GLB
- * available (Land Cruiser ZU-23, Hilux DShK, and Hiace/Support Type-63).
- */
-export function supportsGlbVehicle(
-  model: VehicleModelId,
-  weaponId?: WeaponId,
-): boolean {
-  if (isGlbDisabledByUrl()) return false;
-  if (
-    model !== "land-cruiser" &&
-    model !== "hilux" &&
-    model !== "hiace" &&
-    model !== "radar"
-  ) {
-    return false;
-  }
-  if (
-    weaponId &&
-    weaponId !== "zu23" &&
-    weaponId !== "dshk" &&
-    weaponId !== "type63"
-  ) {
-    return false;
-  }
-  return true;
+export function glbScaleForModel(model: VehicleModelId): number {
+  return GLB_SCALE_BY_MODEL[model] ?? 1.15;
 }
 
 export function preloadAllVehicleGlbs(): void {
@@ -131,7 +103,7 @@ function GlbVehicleInner({
     recoilRef,
   } = useVehicleContext();
 
-  const resolvedScale = scale ?? GLB_SCALE_BY_MODEL[model] ?? 1.15;
+  const resolvedScale = scale ?? glbScaleForModel(model);
 
   const bodyRef = useRef<THREE.Group>(null);
   const yawRef = useRef<THREE.Group | null>(null);
@@ -272,13 +244,12 @@ function GlbVehicleInner({
 }
 
 /**
- * Production merged Blender GLB vehicle renderer (Pass 2).
- * Uses shared merged geometries and cached faction materials from @toyota/models,
- * falling back seamlessly to procedural <Vehicle /> while assets finish loading.
+ * Production merged Blender GLB vehicle renderer.
+ * Uses shared merged geometries and cached faction materials from @toyota/models.
  */
 export function GlbVehicle(props: GlbVehicleProps) {
   const { weapon } = useVehicleContext();
-  const weaponUrl = weapon?.id ? GLB_WEAPON_URLS[weapon.id] : undefined;
+  const weaponUrl = glbWeaponUrlFor(weapon?.id);
 
   const [chassis, setChassis] = useState<Vehicle.MergedVehicleChassis | null>(
     null,
@@ -315,7 +286,10 @@ export function GlbVehicle(props: GlbVehicleProps) {
       })
       .catch((err) => {
         if (process.env.NODE_ENV !== "production") {
-          console.warn(`[GlbVehicle] Failed to load weapon GLB (${weaponUrl}):`, err);
+          console.warn(
+            `[GlbVehicle] Failed to load weapon GLB (${weaponUrl}):`,
+            err,
+          );
         }
       });
     return () => {
@@ -324,7 +298,7 @@ export function GlbVehicle(props: GlbVehicleProps) {
   }, [weaponUrl]);
 
   if (!chassis || (weaponUrl && !weaponRig)) {
-    return <ProceduralVehicle {...props} />;
+    return null;
   }
 
   return (

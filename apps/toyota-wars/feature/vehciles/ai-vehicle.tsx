@@ -73,7 +73,7 @@ import {
   type SuppressionAimOffset,
 } from "@toyota/ai";
 import { useFx } from "@/store/fx/fx-selectors";
-import type { VehiclePartHealth } from "./components/vehicle";
+import type { VehiclePartHealth } from "@/store/vehicle/vehicle-store";
 import type { VehicleSpawn } from "@/lib/map/map.types";
 import { VehicleVisuals } from "./components/vehicle-visuals";
 import { useAITankControl } from "./hooks/use-ai-tank-control";

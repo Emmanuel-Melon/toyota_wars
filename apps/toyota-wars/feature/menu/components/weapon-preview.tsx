@@ -1,9 +1,8 @@
 "use client";
 
 import { Canvas, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useRef } from "react";
-import { Weapons } from "@toyota/models";
-import { VehicleStoreProvider } from "@/store/vehicle/vehicle-store-provider";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Vehicle } from "@toyota/models";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
 import {
   clearUnexpectedContextLoss,
@@ -12,23 +11,80 @@ import {
   markUnexpectedContextLoss,
   wasUnexpectedContextLoss,
 } from "@/feature/debug/webgl-context-loss";
-import { VehicleBody } from "@/feature/vehciles/components/vehicle-body";
+import {
+  GLB_LANDCRUISER_CHASSIS_URL,
+  glbScaleForModel,
+  glbWeaponUrlFor,
+} from "@/feature/vehciles/components/glb-vehicle";
 import { PLAYER_PALETTE } from "@/lib/palettes";
+import { RIDE_HEIGHT } from "@/lib/vehicles/ride-height";
 import type { VehicleModel } from "@/lib/vehicles/vehicle.types";
-import { WEAPONS } from "@toyota/combat";
 
-function PreviewInvalidator({ modelId }: { modelId: string }) {
+function PreviewVehicleGlb({ model }: { model: VehicleModel }) {
   const invalidate = useThree((state) => state.invalidate);
+  const weaponUrl = glbWeaponUrlFor(model.weapon);
+  const scale = glbScaleForModel(model.id);
+
+  const [chassis, setChassis] = useState<Vehicle.MergedVehicleChassis | null>(
+    null,
+  );
+  const [weaponRig, setWeaponRig] = useState<Vehicle.MergedWeaponRig | null>(
+    null,
+  );
+
+  useEffect(() => {
+    let active = true;
+    Vehicle.loadMergedVehicleChassis(GLB_LANDCRUISER_CHASSIS_URL)
+      .then((loaded) => {
+        if (active) setChassis(loaded);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!weaponUrl) {
+      setWeaponRig(null);
+      return;
+    }
+    let active = true;
+    Vehicle.loadMergedWeaponRig(weaponUrl)
+      .then((loaded) => {
+        if (active) setWeaponRig(loaded);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [weaponUrl]);
+
+  const rig = useMemo(() => {
+    if (!chassis || (weaponUrl && !weaponRig)) return null;
+    return Vehicle.instantiateMergedVehicle(
+      chassis,
+      weaponRig,
+      PLAYER_PALETTE,
+      false,
+    );
+  }, [chassis, weaponRig, weaponUrl]);
 
   useEffect(() => {
     invalidate();
-  }, [invalidate, modelId]);
+  }, [invalidate, model.id, rig]);
 
-  return null;
+  if (!rig) return null;
+
+  return (
+    <group rotation={[0, -0.45, 0]} position={[0, -RIDE_HEIGHT, 0]} scale={scale}>
+      <primitive object={rig.wheelsRoot} />
+      <primitive object={rig.bodyGroup} />
+    </group>
+  );
 }
 
 export function VehiclePreview({ model }: { model: VehicleModel }) {
-  const weapon = WEAPONS[model.weapon];
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useLayoutEffect(
@@ -78,7 +134,6 @@ export function VehiclePreview({ model }: { model: VehicleModel }) {
         canvas.addEventListener("webglcontextrestored", onRestored, false);
       }}
     >
-      <PreviewInvalidator modelId={model.id} />
       <ambientLight intensity={1.4} />
       <directionalLight position={[3, 5, 4]} intensity={2.1} />
       <directionalLight
@@ -86,42 +141,7 @@ export function VehiclePreview({ model }: { model: VehicleModel }) {
         intensity={0.7}
         color="#9db5c8"
       />
-      <VehicleStoreProvider
-        value={{
-          unitId: model.id,
-          team: "ally",
-          palette: PLAYER_PALETTE,
-          model: model.id,
-          platform: model.platform,
-          weapon,
-          health: 1,
-          maxHealth: 1,
-          wrecked: false,
-        }}
-      >
-        <group rotation={[0, -0.45, 0]}>
-          <VehicleBody
-            model={model.id}
-            palette={PLAYER_PALETTE}
-            health={1}
-            maxHealth={1}
-            showHealthBar={false}
-            seed={0.35}
-          />
-          <group position={model.frame.mountPosition}>
-            <mesh position={[0, 0.4, 0]}>
-              <cylinderGeometry args={[0.16, 0.2, 0.8, 12]} />
-              <meshStandardMaterial color={PLAYER_PALETTE.accent} />
-            </mesh>
-            <group position={[0, 0.85, 0]}>
-              <Weapons.WeaponMount
-                kind={weapon.visual.mount}
-                palette={PLAYER_PALETTE}
-              />
-            </group>
-          </group>
-        </group>
-      </VehicleStoreProvider>
+      <PreviewVehicleGlb model={model} />
     </Canvas>
   );
 }

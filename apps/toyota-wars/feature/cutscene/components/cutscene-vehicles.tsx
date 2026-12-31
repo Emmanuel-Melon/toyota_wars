@@ -1,11 +1,11 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Group } from "three";
-import { StaticBatch, Vehicle } from "@toyota/models";
+import { Vehicle } from "@toyota/models";
 import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { VEHICLE_MODELS } from "@/lib/vehicles/vehicle.config";
-import { hashUnitId } from "@/lib/vehicle-identity";
+import { RIDE_HEIGHT } from "@/lib/vehicles/ride-height";
 import {
   ALLY_PALETTES,
   ENEMY_PALETTES,
@@ -19,10 +19,12 @@ import {
 } from "../../mission-flow/mission-flow.context";
 import type { MissionFlowRunner } from "../../mission-flow/mission-flow.store";
 import type { FlowCutsceneActor } from "@/lib/cutscenes/cutscene.types";
+import {
+  GLB_LANDCRUISER_CHASSIS_URL,
+  glbScaleForModel,
+  glbWeaponUrlFor,
+} from "@/feature/vehciles/components/glb-vehicle";
 import { anchorXZ } from "./cutscene-soldiers";
-
-// Matches feature/vehciles/components/wheels/index.tsx
-const TRACK_INWARD_FACTOR = 0.86;
 
 function paletteFor(actor: FlowCutsceneActor): VehiclePalette {
   return (
@@ -46,42 +48,77 @@ function vehiclePoint(
 function CutsceneVehicleModel({
   actor,
   spec,
+  wheelAngleRef,
 }: {
   actor: FlowCutsceneActor;
   spec: NonNullable<FlowCutsceneActor["vehicle"]>;
+  wheelAngleRef: React.RefObject<number>;
 }) {
-  const frame = VEHICLE_MODELS[spec.model].frame;
   const palette = paletteFor(actor);
-  const materials = Vehicle.useVehicleMaterials(
-    palette,
-    false,
-    hashUnitId(`${actor.id}:paint`),
+  const weaponId = VEHICLE_MODELS[spec.model].weapon;
+  const weaponUrl = glbWeaponUrlFor(weaponId);
+  const scale = glbScaleForModel(spec.model);
+
+  const [chassis, setChassis] = useState<Vehicle.MergedVehicleChassis | null>(
+    null,
+  );
+  const [weaponRig, setWeaponRig] = useState<Vehicle.MergedWeaponRig | null>(
+    null,
   );
 
+  useEffect(() => {
+    let active = true;
+    Vehicle.loadMergedVehicleChassis(GLB_LANDCRUISER_CHASSIS_URL)
+      .then((loaded) => {
+        if (active) setChassis(loaded);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!weaponUrl) {
+      setWeaponRig(null);
+      return;
+    }
+    let active = true;
+    Vehicle.loadMergedWeaponRig(weaponUrl)
+      .then((loaded) => {
+        if (active) setWeaponRig(loaded);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [weaponUrl]);
+
+  const rig = useMemo(() => {
+    if (!chassis || (weaponUrl && !weaponRig)) return null;
+    return Vehicle.instantiateMergedVehicle(chassis, weaponRig, palette, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chassis, weaponRig, weaponUrl]);
+
+  useEffect(() => {
+    rig?.applyPalette(palette, false);
+  }, [palette, rig]);
+
+  useGameFrame(() => {
+    if (!rig) return;
+    const angle = wheelAngleRef.current;
+    for (let i = 0; i < rig.wheels.length; i += 1) {
+      rig.wheels[i].spinGroup.rotation.x = angle;
+    }
+  }, "presentation");
+
+  if (!rig) return null;
+
   return (
-    <StaticBatch batchKey={materials}>
-      {frame.axles.flatMap(({ z }) =>
-        [-1, 1].map((side) => (
-          <group
-            key={`${side}:${z}`}
-            position={[
-              side * frame.trackHalfWidth * TRACK_INWARD_FACTOR,
-              frame.axleY,
-              z,
-            ]}
-          >
-            <Vehicle.WheelVisual side={side} showSuspension={false} />
-          </group>
-        )),
-      )}
-      <group position={[0, Vehicle.PICKUP.baseY, 0]}>
-        <Vehicle.PickupCab materials={materials} batch={false} />
-        <Vehicle.HoodPanelVisual paintMat={materials.paint} />
-        <Vehicle.PickupShell materials={materials} batch={false}>
-          <Vehicle.PickupBed materials={materials} batch={false} />
-        </Vehicle.PickupShell>
-      </group>
-    </StaticBatch>
+    <group position={[0, -RIDE_HEIGHT, 0]} scale={scale}>
+      <primitive object={rig.wheelsRoot} />
+      <primitive object={rig.bodyGroup} />
+    </group>
   );
 }
 
@@ -103,6 +140,7 @@ function ParkedVehicle({
   runner,
 }: CutsceneVehicleProps) {
   const groupRef = useRef<Group>(null);
+  const wheelAngleRef = useRef(0);
   const deltaX = to[0] - from[0];
   const deltaY = to[1] - from[1];
   const deltaZ = to[2] - from[2];
@@ -125,12 +163,19 @@ function ParkedVehicle({
       );
       group.rotation.y = heading;
     }
+    if (travel > 0.001) {
+      wheelAngleRef.current = (travel * progress) / (0.395 * 1.15);
+    }
   }, "presentation");
 
   return (
     <group ref={groupRef} position={from} rotation={[0, heading, 0]}>
       {actor.vehicle && (
-        <CutsceneVehicleModel actor={actor} spec={actor.vehicle} />
+        <CutsceneVehicleModel
+          actor={actor}
+          spec={actor.vehicle}
+          wheelAngleRef={wheelAngleRef}
+        />
       )}
     </group>
   );

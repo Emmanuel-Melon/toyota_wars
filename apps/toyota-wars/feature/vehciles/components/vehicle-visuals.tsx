@@ -2,26 +2,19 @@
 "use client";
 
 import React from "react";
-
 import type * as THREE from "three";
-import {
-  GlbVehicle,
-  supportsGlbVehicle,
-} from "./glb-vehicle";
-import {
-  Vehicle,
-  type VehiclePalette,
-  type VehiclePartHealth,
-} from "./vehicle";
-import type { VehicleMotion } from "@/feature/vehciles/vehicles.utils";
 import type { Team, WeaponConfig } from "@toyota/combat";
+import type { VehiclePalette } from "@/lib/palettes";
 import type {
   VehicleModelId,
   VehiclePlatformId,
 } from "@/lib/vehicles/vehicle.types";
+import type { VehiclePartHealth } from "@/store/vehicle/vehicle-store";
 import { VehicleStoreProvider } from "@/store/vehicle/vehicle-store-provider";
+import type { VehicleMotion } from "@/feature/vehciles/vehicles.utils";
 import type { RecoilRef } from "@/feature/vehciles/hooks/use-wreck-visual";
 import { useWreckVisual } from "@/feature/vehciles/hooks/use-wreck-visual";
+import { GlbVehicle } from "./glb-vehicle";
 
 type VehicleVisualsProps = {
   unitId: string;
@@ -75,7 +68,6 @@ export function VehicleVisuals({
   children,
 }: VehicleVisualsProps) {
   const wrecked = useWreckVisual(destroyed);
-  const useGlb = supportsGlbVehicle(model, weapon.id);
 
   if (destroyed) {
     const position: [number, number, number] = wreckPosition ?? [
@@ -85,41 +77,32 @@ export function VehicleVisuals({
     ];
 
     return (
-      <>
-        <VehicleStoreProvider
-          value={{
-            unitId,
-            team,
-            palette,
-            model,
-            platform,
-            weapon,
-            health: 0,
-            maxHealth,
-            partHealth,
-            wrecked,
-            destructionActive: true,
-            vehicleRef: visualRef,
-            muzzleRef,
-            recoilRef,
-            aimTargetRef,
-            aimAlignedRef,
-            motionRef,
-          }}
-        >
-          {useGlb ? (
-            <GlbVehicle
-              position={position}
-              rotationY={wreckRotationY ?? initialRotationY}
-            />
-          ) : (
-            <Vehicle
-              position={position}
-              rotationY={wreckRotationY ?? initialRotationY}
-            />
-          )}
-        </VehicleStoreProvider>
-      </>
+      <VehicleStoreProvider
+        value={{
+          unitId,
+          team,
+          palette,
+          model,
+          platform,
+          weapon,
+          health: 0,
+          maxHealth,
+          partHealth,
+          wrecked,
+          destructionActive: true,
+          vehicleRef: visualRef,
+          muzzleRef,
+          recoilRef,
+          aimTargetRef,
+          aimAlignedRef,
+          motionRef,
+        }}
+      >
+        <GlbVehicle
+          position={position}
+          rotationY={wreckRotationY ?? initialRotationY}
+        />
+      </VehicleStoreProvider>
     );
   }
 
@@ -149,11 +132,7 @@ export function VehicleVisuals({
           motionRef,
         }}
       >
-        {useGlb ? (
-          <GlbVehicle>{children}</GlbVehicle>
-        ) : (
-          <Vehicle>{children}</Vehicle>
-        )}
+        <GlbVehicle>{children}</GlbVehicle>
       </VehicleStoreProvider>
     </group>
   );
