@@ -33,6 +33,7 @@ export type MergedWeaponRig = {
 
 export type MergedVehicleChassis = {
   readonly hullParts: readonly MergedMeshPart[];
+  readonly crewParts: readonly MergedMeshPart[];
   readonly leftWheelParts: readonly MergedMeshPart[];
   readonly rightWheelParts: readonly MergedMeshPart[];
   readonly wheelMounts: readonly WheelMountDef[];
@@ -50,6 +51,7 @@ export type InstantiatedWheelRig = {
 
 export type InstantiatedVehicleRig = {
   readonly bodyGroup: THREE.Group;
+  readonly crewGroup: THREE.Group;
   readonly wheelsRoot: THREE.Group;
   readonly wheels: readonly InstantiatedWheelRig[];
   readonly weaponRoot: THREE.Group | null;
@@ -205,6 +207,74 @@ function mergeSubtreeByMaterial(
   };
 
   visit(root);
+
+  const mergedParts: MergedMeshPart[] = [];
+  for (const [, bucket] of buckets) {
+    if (bucket.parts.length === 0) continue;
+    const merged =
+      bucket.parts.length === 1
+        ? bucket.parts[0]
+        : mergeGeometries(bucket.parts, false);
+    if (bucket.parts.length > 1) {
+      for (const p of bucket.parts) p.dispose();
+    }
+    if (!merged) continue;
+    merged.computeBoundingBox();
+    merged.computeBoundingSphere();
+    mergedParts.push({
+      materialKey: bucket.material.name || bucket.material.uuid,
+      baseMaterial: bucket.material,
+      geometry: merged,
+      castShadow: bucket.castShadow,
+    });
+  }
+
+  return mergedParts;
+}
+
+/**
+ * Merges a set of subtrees (e.g. `LC_Driver_Root` + `LC_Passenger_Root`) into
+ * `coordRoot`'s local space, bucketed by material so the entire cab crew shares
+ * one merged mesh per material and can be hidden cleanly on wrecks.
+ */
+function mergeSubtreesByMaterial(
+  coordRoot: THREE.Object3D,
+  subtrees: readonly THREE.Object3D[],
+): MergedMeshPart[] {
+  if (subtrees.length === 0) return [];
+  coordRoot.updateMatrixWorld(true);
+  const rootInv = coordRoot.matrixWorld.clone().invert();
+  const relMatrix = new THREE.Matrix4();
+
+  const buckets = new Map<
+    string,
+    {
+      material: THREE.Material;
+      castShadow: boolean;
+      parts: THREE.BufferGeometry[];
+    }
+  >();
+
+  for (let s = 0; s < subtrees.length; s += 1) {
+    subtrees[s].traverse((node) => {
+      if (!(node instanceof THREE.Mesh)) return;
+      const mat = Array.isArray(node.material)
+        ? node.material[0]
+        : node.material;
+      if (!mat) return;
+      relMatrix.multiplyMatrices(rootInv, node.matrixWorld);
+      const norm = normalizeForMerge(node.geometry, relMatrix);
+      if (!norm) return;
+      const castShadow = !isNoShadowMaterial(mat, node.name);
+      const key = `${mat.name || mat.uuid}|${castShadow ? "1" : "0"}`;
+      let bucket = buckets.get(key);
+      if (!bucket) {
+        bucket = { material: mat, castShadow, parts: [] };
+        buckets.set(key, bucket);
+      }
+      bucket.parts.push(norm);
+    });
+  }
 
   const mergedParts: MergedMeshPart[] = [];
   for (const [, bucket] of buckets) {
@@ -398,15 +468,31 @@ function extractVehicleChassis(scene: THREE.Group): MergedVehicleChassis {
     null;
   if (weaponRoot) excluded.add(weaponRoot);
 
+  // Extract cab crew roots (`LC_Driver_Root`, `LC_Passenger_Root`) into a
+  // separate merged bucket so they hide cleanly when the vehicle is wrecked
+  // while still sharing cached faction uniform/vest materials.
+  const crewRoots: THREE.Object3D[] = [];
+  for (const child of root.children) {
+    if (
+      child !== weaponRoot &&
+      /^(?:LC_)?(?:Driver|Passenger)_Root$/i.test(child.name)
+    ) {
+      crewRoots.push(child);
+      excluded.add(child);
+    }
+  }
+
   const mountSocketPosition: [number, number, number] = mountSocket
     ? [mountSocket.position.x, mountSocket.position.y, mountSocket.position.z]
     : [0, 0.793, -1.47];
 
   const hullParts = mergeSubtreeByMaterial(root, excluded);
+  const crewParts = mergeSubtreesByMaterial(root, crewRoots);
   const embeddedWeapon = weaponRoot ? extractWeaponRig(weaponRoot) : null;
 
   return {
     hullParts,
+    crewParts,
     leftWheelParts,
     rightWheelParts,
     wheelMounts,
@@ -613,10 +699,16 @@ export function instantiateMergedVehicle(
     }
   };
 
-  // 1. Static merged hull
+  // 1. Static merged hull + wreck-hidden merged cab crew
   const bodyGroup = new THREE.Group();
   bodyGroup.name = "GLB_Hull_Merged";
   addMergedParts(bodyGroup, chassis.hullParts);
+
+  const crewGroup = new THREE.Group();
+  crewGroup.name = "GLB_CabCrew_Merged";
+  crewGroup.visible = !wrecked;
+  addMergedParts(crewGroup, chassis.crewParts);
+  bodyGroup.add(crewGroup);
 
   // 2. Unsprung wheels sharing 2 merged wheel geometry sets across all 4 corners
   const wheelsRoot = new THREE.Group();
@@ -721,6 +813,7 @@ export function instantiateMergedVehicle(
     nextPalette: VehiclePalette,
     nextWrecked: boolean,
   ) => {
+    crewGroup.visible = !nextWrecked;
     if (weaponRoot) weaponRoot.visible = !nextWrecked;
     for (let i = 0; i < materialBindings.length; i += 1) {
       const binding = materialBindings[i];
@@ -734,6 +827,7 @@ export function instantiateMergedVehicle(
 
   return {
     bodyGroup,
+    crewGroup,
     wheelsRoot,
     wheels,
     weaponRoot,
