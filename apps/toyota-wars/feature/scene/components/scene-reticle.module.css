@@ -1,41 +1,131 @@
-.reticle {
+.root {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 26px;
-  height: 26px;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  opacity: 0.42;
-}
-
-.reticle::before,
-.reticle::after {
-  content: "";
-  position: absolute;
-  background: #fff4d8;
-}
-
-.reticle::before {
-  left: 12px;
   top: 0;
-  width: 1px;
-  height: 26px;
-}
-
-.reticle::after {
   left: 0;
-  top: 12px;
-  width: 26px;
-  height: 1px;
+  z-index: 10;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform;
+  display: none;
 }
 
-.locked {
-  opacity: 0.9;
+.anchor {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  transform: translate(-50%, -50%);
 }
 
-.locked::before,
-.locked::after {
-  background: #ff8a68;
-  box-shadow: 0 0 8px rgba(255, 112, 88, 0.7);
+.svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  color: #f0a846;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.92));
+  transition:
+    color 0.18s ease,
+    filter 0.18s ease;
+}
+
+.root[data-locked="true"] .svg {
+  color: #e05a4a;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.95))
+    drop-shadow(0 0 8px rgba(224, 90, 74, 0.55));
+}
+
+.outerRing {
+  transform-box: view-box;
+  transform-origin: 48px 48px;
+  transition:
+    transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.2s ease;
+  opacity: 0.78;
+}
+
+.root[data-locked="true"] .outerRing {
+  transform: scale(0.86) rotate(45deg);
+  opacity: 0.96;
+}
+
+.ringArc {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+.cardinalTicks {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  opacity: 0.82;
+}
+
+.stadia {
+  fill: none;
+  stroke: rgba(245, 240, 227, 0.88);
+  stroke-width: 1.15;
+  stroke-linecap: square;
+  transition:
+    stroke 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.root[data-locked="true"] .stadia {
+  stroke: rgba(245, 240, 227, 0.92);
+}
+
+.lockBrackets {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: square;
+  transform-box: view-box;
+  transform-origin: 48px 48px;
+  opacity: 0.38;
+  transform: scale(1.16);
+  transition:
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.18s ease;
+}
+
+.root[data-locked="true"] .lockBrackets {
+  opacity: 1;
+  transform: scale(0.88);
+}
+
+.centerDot {
+  fill: #f5f0e3;
+  transition: fill 0.15s ease;
+}
+
+.root[data-locked="true"] .centerDot {
+  fill: #e05a4a;
+}
+
+.lockTag {
+  position: absolute;
+  left: calc(50% + 26px);
+  top: calc(50% + 20px);
+  padding: 1px 4px;
+  border: 1px solid rgba(224, 90, 74, 0.45);
+  border-radius: 2px;
+  background: rgba(24, 28, 20, 0.78);
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #f3a196;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+  line-height: 1.2;
+  opacity: 0;
+  transform: translateY(2px);
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease;
+}
+
+.root[data-locked="true"] .lockTag {
+  opacity: 1;
+  transform: translateY(0);
 }

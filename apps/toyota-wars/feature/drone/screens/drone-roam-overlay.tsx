@@ -1,13 +1,11 @@
-// apps/toyota-wars/feature/camera/components/drone-roam-overlay.tsx
+// apps/toyota-wars/feature/drone/screens/drone-roam-overlay.tsx
 "use client";
 
-import { useState } from "react";
 import { motion } from "framer-motion";
 import { useViewport } from "@/context/viewport-context";
 import { DroneRoamTouchControls } from "../components/drone-roam-touch-controls";
 import { DroneRoamReticle } from "../components/drone-roam-reticle";
 import { DroneRoamStatusBar } from "../components/drone-roam-status-bar";
-import { DroneRoamSquadDrawer } from "../components/drone-roam-squad-drawer";
 import { DroneRoamCommandBar } from "../components/drone-roam-command-bar";
 import { DroneRoamSignalLoss } from "./drone-roam-signal-loss";
 
@@ -20,7 +18,7 @@ interface DroneRoamOverlayProps {
 const overlayVariants = {
   initial: {
     opacity: 0.55,
-    scale: 1.025,
+    scale: 1.02,
   },
   animate: {
     opacity: 1,
@@ -32,7 +30,7 @@ const overlayVariants = {
   },
   exit: {
     opacity: 0,
-    scale: 0.97,
+    scale: 0.98,
     transition: {
       duration: 0.2,
       ease: [0.4, 0, 1, 1] as const,
@@ -46,7 +44,6 @@ export function DroneRoamOverlay({
   acquisitionDurationSec = 0.42,
 }: DroneRoamOverlayProps) {
   const { isTouch } = useViewport();
-  const [squadOpen, setSquadOpen] = useState(false);
 
   return (
     <motion.div
@@ -54,19 +51,12 @@ export function DroneRoamOverlay({
       initial="initial"
       animate="animate"
       exit="exit"
-      className="pointer-events-none fixed top-1/2 left-1/2 z-20 h-[95dvh] w-[95vw] -translate-x-1/2 -translate-y-1/2"
+      className="pointer-events-none fixed inset-0 z-20 overflow-hidden select-none"
     >
-      <DroneRoamReticle />
+      <DroneRoamReticle jammingLevel={jammingLevel} />
       <DroneRoamStatusBar />
-      <DroneRoamSquadDrawer
-        open={squadOpen}
-        onClose={() => setSquadOpen(false)}
-      />
       {isTouch && <DroneRoamTouchControls />}
-      <DroneRoamCommandBar
-        squadOpen={squadOpen}
-        onToggleSquad={() => setSquadOpen((open) => !open)}
-      />
+      <DroneRoamCommandBar />
       <DroneRoamSignalLoss
         jammingLevel={jammingLevel}
         isJammed={isJammed}

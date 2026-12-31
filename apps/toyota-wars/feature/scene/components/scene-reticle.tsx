@@ -10,13 +10,59 @@ import {
 } from "@/store/player/player-selectors";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { useAimControls } from "@/hooks/use-aim-controls";
-import { cn } from "@/lib/utils";
 import { EnemyMarkerLayer } from "../../combat/components/enemy-marker";
 import { SalvageMarkerLayer } from "../../combat/components/wreck-markers";
 import styles from "./scene-reticle.module.css";
 
+const RETICLE_DOM_ID = "scene-reticle-root";
 let reticleElement: HTMLDivElement | null = null;
 const screenPosition: ScreenPosition = { x: 0, y: 0, visible: false };
+
+function VehicleReticleSvg() {
+  return (
+    <svg viewBox="0 0 96 96" className={styles.svg} aria-hidden="true">
+      {/* Outer AA deflection ring (4 segmented tactical arcs) */}
+      <g className={styles.outerRing}>
+        <circle
+          cx="48"
+          cy="48"
+          r="34"
+          strokeDasharray="30 23.4"
+          strokeDashoffset="15"
+          className={styles.ringArc}
+        />
+        {/* Fine outer cardinal ticks */}
+        <path
+          d="M48 7 V13 M48 83 V89 M7 48 H13 M83 48 H89"
+          className={styles.cardinalTicks}
+        />
+      </g>
+
+      {/* Horizontal lead stadia & ballistic drop marks */}
+      <g className={styles.stadia}>
+        {/* Left lead bar + mil pips */}
+        <path d="M18 48 H35 M24 45.5 V50.5 M30 46.5 V49.5" />
+        {/* Right lead bar + mil pips */}
+        <path d="M61 48 H78 M72 45.5 V50.5 M66 46.5 V49.5" />
+        {/* Top vertical reference */}
+        <path d="M48 22 V35" />
+        {/* Bottom ballistic drop stadia */}
+        <path d="M48 61 V75 M44.5 65 H51.5 M45.5 70 H50.5 M46.5 75 H49.5" />
+      </g>
+
+      {/* Inner lock-on brackets (snap inward when tracking target) */}
+      <g className={styles.lockBrackets}>
+        <path d="M36 41 V36 H41" />
+        <path d="M60 41 V36 H55" />
+        <path d="M36 55 V60 H41" />
+        <path d="M60 55 V60 H55" />
+      </g>
+
+      {/* Precision center pip */}
+      <circle cx="48" cy="48" r="1.75" className={styles.centerDot} />
+    </svg>
+  );
+}
 
 export function SceneReticle({
   containerRef,
@@ -28,37 +74,23 @@ export function SceneReticle({
   const reticleRef = useRef<HTMLDivElement>(null);
   useAimControls(aimRef, containerRef);
 
+  const isAuto = aimMode === "auto";
+
   return (
     <>
       <div
+        id={RETICLE_DOM_ID}
         ref={(element) => {
           reticleRef.current = element;
           reticleElement = element;
         }}
-        className={cn(
-          "pointer-events-none absolute top-0 left-0 z-10 -translate-x-1/2 -translate-y-1/2 font-mono select-none",
-          aimMode === "auto" && styles.locked,
-        )}
+        data-locked={isAuto ? "true" : "false"}
+        className={styles.root}
         aria-hidden="true"
       >
-        <div className="relative h-16 w-16">
-          {/* Crosshair ticks */}
-          <span className="absolute top-0 left-1/2 h-4 w-0.5 -translate-x-1/2 bg-lime-400/85 shadow-[0_0_6px_rgba(163,230,53,0.45)]" />
-          <span className="absolute bottom-0 left-1/2 h-4 w-0.5 -translate-x-1/2 bg-lime-400/85 shadow-[0_0_6px_rgba(163,230,53,0.45)]" />
-          <span className="absolute top-1/2 left-0 h-0.5 w-4 -translate-y-1/2 bg-lime-400/85 shadow-[0_0_6px_rgba(163,230,53,0.45)]" />
-          <span className="absolute top-1/2 right-0 h-0.5 w-4 -translate-y-1/2 bg-lime-400/85 shadow-[0_0_6px_rgba(163,230,53,0.45)]" />
-
-          {/* Inner target lock corner brackets */}
-          <div className="pointer-events-none absolute top-1/2 left-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2">
-            <span className="absolute top-0 left-0 h-2 w-2 border-t-2 border-l-2 border-lime-300/90" />
-            <span className="absolute top-0 right-0 h-2 w-2 border-t-2 border-r-2 border-lime-300/90" />
-            <span className="absolute bottom-0 left-0 h-2 w-2 border-b-2 border-l-2 border-lime-300/90" />
-            <span className="absolute bottom-0 right-0 h-2 w-2 border-b-2 border-r-2 border-lime-300/90" />
-          </div>
-
-          {/* Center aim cross */}
-          <span className="absolute top-1/2 left-1/2 h-2 w-px -translate-x-1/2 -translate-y-1/2 bg-lime-200/90" />
-          <span className="absolute top-1/2 left-1/2 h-px w-2 -translate-x-1/2 -translate-y-1/2 bg-lime-200/90" />
+        <div className={styles.anchor}>
+          <VehicleReticleSvg />
+          <span className={styles.lockTag}>TRK</span>
         </div>
       </div>
       <EnemyMarkerLayer />
@@ -72,11 +104,18 @@ export function ReticleUpdater() {
   const playerApi = usePlayerStoreApi();
 
   useGameFrame(() => {
-    const { aimTargetRef, destroyed } = playerApi.getState();
-    const element = reticleElement;
-    const aimTarget = aimTargetRef.current;
-    if (!element) return;
+    const { aimTargetRef, aimMode, playerAimController, destroyed } =
+      playerApi.getState();
 
+    // Fall back to DOM lookup so R3F/DOM Fast Refresh never desyncs the ref
+    const element =
+      reticleElement && reticleElement.isConnected
+        ? reticleElement
+        : (document.getElementById(RETICLE_DOM_ID) as HTMLDivElement | null);
+    if (!element) return;
+    reticleElement = element;
+
+    const aimTarget = aimTargetRef.current;
     if (destroyed || !aimTarget) {
       element.style.display = "none";
       return;
@@ -91,7 +130,7 @@ export function ReticleUpdater() {
       screenPosition,
     );
 
-    const margin = 16;
+    const margin = 24;
     const onScreen =
       screenPosition.visible &&
       screenPosition.x >= -margin &&
@@ -104,9 +143,17 @@ export function ReticleUpdater() {
       return;
     }
 
+    const hasTargetLock =
+      aimMode === "auto" || playerAimController.current.getTargetId() !== null;
+    const nextLocked = hasTargetLock ? "true" : "false";
+    if (element.dataset.locked !== nextLocked) {
+      element.dataset.locked = nextLocked;
+    }
+
     element.style.display = "block";
-    element.style.left = `${screenPosition.x}px`;
-    element.style.top = `${screenPosition.y}px`;
+    element.style.left = "0px";
+    element.style.top = "0px";
+    element.style.transform = `translate3d(${screenPosition.x}px, ${screenPosition.y}px, 0)`;
   }, "reticles");
 
   return null;
