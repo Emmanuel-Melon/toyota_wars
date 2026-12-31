@@ -18,6 +18,8 @@ type Params = {
   mount: WeaponMountKind;
   disabled: boolean;
   aimLimits: TurretAimLimits;
+  /** Override static pitch offset (e.g. `0` for level-built Blender GLB mounts). */
+  pitchOffset?: number;
   muzzleRef?: RefObject<THREE.Object3D | null>;
   aimTargetRef?: RefObject<THREE.Vector3 | null>;
 };
@@ -30,6 +32,7 @@ export function useTurretAim({
   mount,
   disabled,
   aimLimits,
+  pitchOffset,
   muzzleRef,
   aimTargetRef,
 }: Params) {
@@ -41,6 +44,10 @@ export function useTurretAim({
     const yaw = yawRef.current;
     const pitch = pitchRef.current;
     if (!yaw || !pitch) return;
+
+    const allowsBarrelKick = mount !== "rocketPod";
+    const resolvedPitchOffset =
+      pitchOffset ?? Vehicle.MOUNT_PITCH_OFFSET[mount];
 
     if (disabled) {
       pitch.rotation.x = 0.45;
@@ -61,8 +68,9 @@ export function useTurretAim({
       pitch.rotation.x +=
         (celebration.pitch - pitch.rotation.x) * Math.min(1, delta * 10);
       if (slideRef.current && recoilRef) {
-        slideRef.current.position.z =
-          -recoilRef.current.barrel * Vehicle.BARREL_KICK;
+        slideRef.current.position.z = allowsBarrelKick
+          ? -recoilRef.current.barrel * Vehicle.BARREL_KICK
+          : 0;
       }
       return;
     }
@@ -75,8 +83,9 @@ export function useTurretAim({
       pitch.rotation.x += (0 - pitch.rotation.x) * k;
       if (aimAlignedRef) aimAlignedRef.current = false;
       if (slideRef.current && recoilRef) {
-        slideRef.current.position.z =
-          -recoilRef.current.barrel * Vehicle.BARREL_KICK;
+        slideRef.current.position.z = allowsBarrelKick
+          ? -recoilRef.current.barrel * Vehicle.BARREL_KICK
+          : 0;
       }
       return;
     }
@@ -88,7 +97,7 @@ export function useTurretAim({
       aimLimits,
       delta,
       (recoilRef?.current.barrel ?? 0) * 0.35,
-      Vehicle.MOUNT_PITCH_OFFSET[mount],
+      resolvedPitchOffset,
       muzzleRef?.current ?? null,
     );
     if (aimAlignedRef) {
@@ -100,8 +109,9 @@ export function useTurretAim({
       );
     }
     if (slideRef.current && recoilRef) {
-      slideRef.current.position.z =
-        -recoilRef.current.barrel * Vehicle.BARREL_KICK;
+      slideRef.current.position.z = allowsBarrelKick
+        ? -recoilRef.current.barrel * Vehicle.BARREL_KICK
+        : 0;
     }
   });
 }

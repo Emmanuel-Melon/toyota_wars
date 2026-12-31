@@ -13,7 +13,10 @@ import {
   buildSnapshot,
   createEmptySnapshot,
   type MissionSnapshot,
+  type MissionZoneSnapshot,
+  type ObjectiveProgressSnapshot,
 } from "../direction/mission.snapshot";
+import type { MissionObjective } from "../direction/mission.hud";
 import { directivesEqual } from "../direction/squad.director";
 import { clearMissionUnitPositions } from "../helpers/mission-unit-positions";
 
@@ -253,8 +256,110 @@ export class MissionRunner {
     this.publish(this.buildProfiledSnapshot());
   }
 
-  private publish(snapshot: MissionSnapshot) {
-    this.snapshot = snapshot;
+  private publish(next: MissionSnapshot) {
+    const prev = this.snapshot;
+    const zones = zonesEqual(prev.zones, next.zones) ? prev.zones : next.zones;
+    const objectives = objectivesEqual(prev.objectives, next.objectives)
+      ? prev.objectives
+      : next.objectives;
+    const activeObjective = activeObjectiveEqual(
+      prev.activeObjective,
+      next.activeObjective,
+    )
+      ? prev.activeObjective
+      : next.activeObjective;
+    const directives = directivesEqual(prev.directives, next.directives)
+      ? prev.directives
+      : next.directives;
+
+    if (
+      prev.status === next.status &&
+      prev.mission === next.mission &&
+      prev.elapsed === next.elapsed &&
+      prev.zones === zones &&
+      prev.objectives === objectives &&
+      prev.activeObjective === activeObjective &&
+      prev.directives === directives &&
+      prev.result === next.result &&
+      prev.notice === next.notice
+    ) {
+      return;
+    }
+
+    this.snapshot = {
+      ...next,
+      zones,
+      objectives,
+      activeObjective,
+      directives,
+    };
     this.listeners.forEach((listener) => listener());
   }
+}
+
+function zonesEqual(
+  a: readonly MissionZoneSnapshot[],
+  b: readonly MissionZoneSnapshot[],
+): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    const za = a[i];
+    const zb = b[i];
+    if (
+      za.id !== zb.id ||
+      za.controllingTeam !== zb.controllingTeam ||
+      za.capturingTeam !== zb.capturingTeam ||
+      za.contested !== zb.contested ||
+      za.captureProgress !== zb.captureProgress
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function objectivesEqual(
+  a: readonly ObjectiveProgressSnapshot[],
+  b: readonly ObjectiveProgressSnapshot[],
+): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    const oa = a[i];
+    const ob = b[i];
+    if (
+      oa.id !== ob.id ||
+      oa.status !== ob.status ||
+      oa.current !== ob.current ||
+      oa.target !== ob.target ||
+      oa.progress !== ob.progress ||
+      oa.required !== ob.required ||
+      oa.kind !== ob.kind ||
+      oa.hidden !== ob.hidden ||
+      oa.title !== ob.title
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function activeObjectiveEqual(
+  a: MissionObjective | null,
+  b: MissionObjective | null,
+): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.id === b.id &&
+    a.kind === b.kind &&
+    a.targetKind === b.targetKind &&
+    a.team === b.team &&
+    a.radius === b.radius &&
+    a.stopDistance === b.stopDistance &&
+    a.squadId === b.squadId &&
+    a.targetPoint?.x === b.targetPoint?.x &&
+    a.targetPoint?.z === b.targetPoint?.z
+  );
 }

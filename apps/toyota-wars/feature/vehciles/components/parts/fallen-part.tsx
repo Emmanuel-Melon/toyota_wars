@@ -34,10 +34,18 @@ export function FallenPart({
   const { partHealth, maxHealth } = useVehicleDamage();
   const groupRef = useRef<THREE.Group>(null);
   const progress = useRef(0);
+  const landedRef = useRef(false);
   const [landed, setLanded] = useState(false);
 
   const destroyed =
     forceDetach || isPartDestroyed(partHealth?.[part], part, maxHealth);
+
+  const posX = position[0];
+  const posY = position[1];
+  const posZ = position[2];
+  const rotX = rotation[0];
+  const rotY = rotation[1];
+  const rotZ = rotation[2];
 
   const scatterOffset = useMemo<V3>(
     () =>
@@ -54,15 +62,18 @@ export function FallenPart({
   useEffect(() => {
     if (!destroyed) {
       progress.current = 0;
-      setLanded(false);
+      if (landedRef.current) {
+        landedRef.current = false;
+        setLanded(false);
+      }
       const group = groupRef.current;
       if (group) {
         group.visible = true;
-        group.position.set(position[0], position[1], position[2]);
-        group.rotation.set(rotation[0], rotation[1], rotation[2]);
+        group.position.set(posX, posY, posZ);
+        group.rotation.set(rotX, rotY, rotZ);
       }
     }
-  }, [destroyed, position, rotation]);
+  }, [destroyed, posX, posY, posZ, rotX, rotY, rotZ]);
 
   useFrame((_, delta) => {
     const target = destroyed ? 1 : 0;
@@ -78,17 +89,20 @@ export function FallenPart({
     if (group) {
       group.visible = next < 0.94;
       group.position.set(
-        position[0] + scatterOffset[0],
-        position[1] - drop * t,
-        position[2] + scatterOffset[2],
+        posX + scatterOffset[0],
+        posY - drop * t,
+        posZ + scatterOffset[2],
       );
       group.rotation.set(
-        rotation[0] + spin[0] * t,
-        rotation[1] + spin[1] * t,
-        rotation[2] + spin[2] * t,
+        rotX + spin[0] * t,
+        rotY + spin[1] * t,
+        rotZ + spin[2] * t,
       );
     }
-    if (destroyed && !landed && next > 0.76) setLanded(true);
+    if (destroyed && !landedRef.current && next > 0.76) {
+      landedRef.current = true;
+      setLanded(true);
+    }
   });
 
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type * as THREE from "three";
 
 // local scene components
@@ -44,6 +44,11 @@ import { MissionObjectiveMarker } from "@/feature/missions/components/mission-ob
 import { MissionPositionBridge } from "@/feature/missions/components/mission-position-bridge";
 import { AllyVehicles } from "@/feature/vehciles/components/ally-vehicles";
 import { OpponentVehicles } from "@/feature/vehciles/components/opponent-vehicles";
+import {
+  GlbVehicle,
+  preloadAllVehicleGlbs,
+  supportsGlbVehicle,
+} from "@/feature/vehciles/components/glb-vehicle";
 import { Vehicle } from "@/feature/vehciles/components/vehicle";
 import { PlayerWeapon } from "@/feature/weapons/components/player-weapon";
 import { ProjectileSystemLayer } from "@/feature/weapons/components/projectile-system-layer";
@@ -81,6 +86,12 @@ export function SceneContent() {
   } = usePlayerFrameRefs();
   const wrecked = useWreckVisual(destroyed);
   useVehicleSwitching();
+
+  useEffect(() => {
+    preloadAllVehicleGlbs();
+  }, []);
+
+  const usePlayerGlb = supportsGlbVehicle(playerModel, playerWeapon.id);
 
   return (
     <PerfScope id="SceneContent">
@@ -137,18 +148,33 @@ export function SceneContent() {
       >
         <PerfScope id="PlayerVehicle">
           <group name="units:player">
-            <Vehicle
-              position={[
-                arena.playerSpawn[0],
-                arena.terrain.getVehicleHeight(
+            {usePlayerGlb ? (
+              <GlbVehicle
+                position={[
                   arena.playerSpawn[0],
+                  arena.terrain.getVehicleHeight(
+                    arena.playerSpawn[0],
+                    arena.playerSpawn[1],
+                  ),
                   arena.playerSpawn[1],
-                ),
-                arena.playerSpawn[1],
-              ]}
-              rotationY={arena.playerHeading}
-              showHealthBar={false}
-            />
+                ]}
+                rotationY={arena.playerHeading}
+                showHealthBar={false}
+              />
+            ) : (
+              <Vehicle
+                position={[
+                  arena.playerSpawn[0],
+                  arena.terrain.getVehicleHeight(
+                    arena.playerSpawn[0],
+                    arena.playerSpawn[1],
+                  ),
+                  arena.playerSpawn[1],
+                ]}
+                rotationY={arena.playerHeading}
+                showHealthBar={false}
+              />
+            )}
           </group>
         </PerfScope>
       </VehicleStoreProvider>

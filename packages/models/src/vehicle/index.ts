@@ -34,4 +34,6 @@ export * from "./components/mounts/pedestal";
 export * from "./components/mounts/muzzle-anchor";
 export * from "./components/mounts/bed-mount";
 
+export * from "./gltf";
+
 export * from "./config/vehicle-visual.config";

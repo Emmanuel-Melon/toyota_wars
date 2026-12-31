@@ -5,6 +5,10 @@ import React from "react";
 
 import type * as THREE from "three";
 import {
+  GlbVehicle,
+  supportsGlbVehicle,
+} from "./glb-vehicle";
+import {
   Vehicle,
   type VehiclePalette,
   type VehiclePartHealth,
@@ -71,6 +75,7 @@ export function VehicleVisuals({
   children,
 }: VehicleVisualsProps) {
   const wrecked = useWreckVisual(destroyed);
+  const useGlb = supportsGlbVehicle(model, weapon.id);
 
   if (destroyed) {
     const position: [number, number, number] = wreckPosition ?? [
@@ -102,10 +107,17 @@ export function VehicleVisuals({
             motionRef,
           }}
         >
-          <Vehicle
-            position={position}
-            rotationY={wreckRotationY ?? initialRotationY}
-          />
+          {useGlb ? (
+            <GlbVehicle
+              position={position}
+              rotationY={wreckRotationY ?? initialRotationY}
+            />
+          ) : (
+            <Vehicle
+              position={position}
+              rotationY={wreckRotationY ?? initialRotationY}
+            />
+          )}
         </VehicleStoreProvider>
       </>
     );
@@ -137,7 +149,11 @@ export function VehicleVisuals({
           motionRef,
         }}
       >
-        <Vehicle>{children}</Vehicle>
+        {useGlb ? (
+          <GlbVehicle>{children}</GlbVehicle>
+        ) : (
+          <Vehicle>{children}</Vehicle>
+        )}
       </VehicleStoreProvider>
     </group>
   );

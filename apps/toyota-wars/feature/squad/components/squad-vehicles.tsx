@@ -20,7 +20,7 @@ import {
   type SquadDirective,
 } from "@/lib/squad/squad.types";
 import type { InitialOrder, SquadFireMode } from "@toyota/missions";
-import { useMission } from "@/store/missions/mission-selectors";
+import { useMissionDirectives } from "@/store/missions/mission-selectors";
 import type { RosterSquad, RosterUnit } from "@/lib/squad/squad.roster";
 import {
   type FormationType,
@@ -92,14 +92,13 @@ export function SquadVehicles({
   const projectiles = useProjectileSystem();
   const { registry } = useBattle();
   const registeredUnits = useUnits();
-  const mission = useMission();
+  const directives = useMissionDirectives();
   const getPlayerAggro = useCombatStore((state) => state.getPlayerAggro);
   const recordEnemyFire = useCombatStore((state) => state.recordEnemyFire);
   const controlledUnitId = useCombatStore((state) => state.controlledUnitId);
   const dyingUnits = useCombatStore((state) => state.dyingUnits);
   const directiveView =
-    mission.directives.find((directive) => directive.squadId === squad.id) ??
-    null;
+    directives.find((directive) => directive.squadId === squad.id) ?? null;
   const leaderId = useMemo(() => {
     if (!useLeader) return null;
     const preferred = squad.leaderId;

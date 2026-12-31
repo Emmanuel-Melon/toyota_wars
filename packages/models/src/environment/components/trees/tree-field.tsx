@@ -233,6 +233,7 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
         .filter((c): c is CircleXZ => c !== null);
       return [...fromObstacles, ...clearings];
     }, [obstacles, clearings]);
+    
     const blockerKey = useMemo(
       () =>
         blockers

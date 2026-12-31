@@ -2,7 +2,7 @@
 "use client";
 
 import type { MissionSnapshot } from "@toyota/missions";
-import { useMissionStoreApi } from "./mission-store-provider";
+import { useMissionStore, useMissionStoreApi } from "./mission-store-provider";
 import { usePickStoreKeys } from "../store-selectors";
 
 const FULL_SNAPSHOT_KEYS = [
@@ -28,6 +28,11 @@ export function useMission(): MissionSnapshot {
 /** Narrow selector for HUD components. */
 export function useMissionHud() {
   return usePickStoreKeys(useMissionStoreApi(), HUD_KEYS);
+}
+
+/** Narrow selector for squad orchestration (ignores 1 Hz elapsed clock ticks). */
+export function useMissionDirectives() {
+  return useMissionStore((s) => s.directives);
 }
 
 /** Outcome selector for end-of-mission screens. */
