@@ -3,7 +3,7 @@
 import React, { useMemo } from "react";
 import charactersData from "@/data/world/characters.json";
 import squadData from "@/data/world/squad.json";
-import { ActiveSquadBanner } from "./ActiveSquadBanner";
+import { useHudPeek } from "@/lib/hud/hud-peek";
 import { InactiveSquadBanner } from "./InactiveSquadBanner";
 import type { CharacterId, SquadMemberRuntimeState } from "./squad-hud.types";
 
@@ -13,55 +13,47 @@ interface SquadRosterHudProps {
   onSelectCharacter: (characterId: CharacterId) => void;
 }
 
+/**
+ * Top-right tactical squad plates — displays allied squad members only
+ * (the player's own vehicle hull lives in the dynamic bottom-center bar).
+ */
 export function SquadRosterHud({
   activeCharacterId,
   memberStates = {},
   onSelectCharacter,
 }: SquadRosterHudProps) {
-  const orderedRoster = useMemo(() => {
-    const active =
-      squadData.members.find((m) => m.characterId === activeCharacterId) ??
-      squadData.members[0];
+  const peeking = useHudPeek();
 
-    const others = squadData.members.filter(
-      (m) => m.characterId !== active.characterId,
-    );
-
-    return [active, ...others].map((member) => {
-      const id = member.characterId as CharacterId;
-      return {
-        member,
-        character: charactersData[id],
-        runtime: memberStates[id],
-        isActive: id === active.characterId,
-      };
-    });
+  const allies = useMemo(() => {
+    return squadData.members
+      .filter((m) => m.characterId !== activeCharacterId)
+      .map((member) => {
+        const id = member.characterId as CharacterId;
+        return {
+          member,
+          character: charactersData[id],
+          runtime: memberStates[id],
+        };
+      });
   }, [activeCharacterId, memberStates]);
+
+  if (allies.length === 0) return null;
 
   return (
     <div
-      className="pointer-events-auto flex items-start gap-2.5 select-none"
-      aria-label="Squad Roster"
+      className="pointer-events-auto flex flex-col items-end gap-1.5 select-none"
+      aria-label="Allied Squad"
     >
-      {orderedRoster.map(({ member, character, runtime, isActive }) =>
-        isActive ? (
-          <div key={member.characterId} className="mr-0.5">
-            <ActiveSquadBanner
-              member={member}
-              character={character}
-              runtime={runtime}
-            />
-          </div>
-        ) : (
-          <InactiveSquadBanner
-            key={member.characterId}
-            member={member}
-            character={character}
-            runtime={runtime}
-            onSelect={onSelectCharacter}
-          />
-        ),
-      )}
+      {allies.map(({ member, character, runtime }) => (
+        <InactiveSquadBanner
+          key={member.characterId}
+          member={member}
+          character={character}
+          runtime={runtime}
+          expanded={peeking}
+          onSelect={onSelectCharacter}
+        />
+      ))}
     </div>
   );
 }

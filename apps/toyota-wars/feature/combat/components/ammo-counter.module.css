@@ -1,74 +1,139 @@
 /* ammo-counter.module.css */
 .root {
-  display: grid;
-  gap: 6px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
   min-width: 0;
-  font-family: var(--font-mono, monospace);
-  --tip: #c0652b;
-  --case: #d9b45f;
+  color: #f3eee1;
+  --tip: #d47936;
+  --case: #e6c67c;
 }
+
 .root[data-state="low"] {
-  --tip: #d2432f;
-  --case: #d98a5f;
+  --tip: #dc4a3a;
+  --case: #e08b63;
 }
+
 .root[data-state="empty"] {
-  --tip: #7a2a20;
-  --case: #7a2a20;
+  --tip: #8c2c22;
+  --case: #8c2c22;
+}
+
+.iconSlot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: #ebe6d8;
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.55));
+  transition: color 150ms ease-out;
+}
+
+.root[data-state="reload"] .iconSlot {
+  color: #f0a846;
+}
+
+.root[data-state="overheat"] .iconSlot,
+.root[data-state="empty"] .iconSlot {
+  color: #e56b5d;
+}
+
+.divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 2px 0;
+  flex: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgb(218 208 178 / 0.3) 20%,
+    rgb(218 208 178 / 0.3) 80%,
+    transparent 100%
+  );
+}
+
+.telemetry {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 5px;
 }
 
 .header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
+  gap: 8px;
 }
+
 .label {
+  font-family: var(--font-sans), system-ui, sans-serif;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.14em;
-  opacity: 0.8;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(235 228 210 / 0.78);
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.65);
 }
+
 .count {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 4px;
+  font-family: var(--font-plex-mono), monospace;
   font-variant-numeric: tabular-nums;
 }
+
 .current {
-  font-size: 28px;
+  font-size: 25px;
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.03em;
+  color: #f5f0e3;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.65);
 }
+
 .capacity {
-  font-size: 12px;
-  opacity: 0.55;
+  font-size: 11px;
+  color: rgb(235 228 210 / 0.5);
 }
+
 .root[data-state="low"] .current,
 .root[data-state="empty"] .current {
-  color: #e0573f;
+  color: #e56b5d;
 }
+
 .root[data-state="empty"] .current {
   animation: blink 0.6s steps(2) infinite;
 }
 
 .root[data-compact="true"] {
+  gap: 0;
+}
+
+.root[data-compact="true"] .telemetry {
   gap: 4px;
 }
+
 .root[data-compact="true"] .label {
   font-size: 10px;
 }
+
 .root[data-compact="true"] .current {
-  font-size: 20px;
+  font-size: 19px;
 }
+
 .root[data-compact="true"] .capacity {
   font-size: 10px;
 }
+
 .root[data-compact="true"] .row {
   gap: 2px;
 }
+
 .root[data-compact="true"] .pip {
-  height: 14px;
+  height: 13px;
   max-width: 5px;
 }
 
@@ -76,15 +141,17 @@
   display: flex;
   gap: 3px;
 }
+
 .pip {
   position: relative;
   flex: 1 1 0;
   max-width: 8px;
-  height: 22px;
+  height: 19px;
   border-radius: 50% 50% 1px 1px / 38% 38% 1px 1px; /* ogive tip, flat base */
-  background: rgb(0 0 0 / 0.45);
-  box-shadow: inset 0 0 0 1px rgb(255 235 200 / 0.12);
+  background: rgb(0 0 0 / 0.55);
+  box-shadow: inset 0 0 0 1px rgb(235 225 200 / 0.12);
 }
+
 .pipFill {
   position: absolute;
   inset: 0;
@@ -93,7 +160,7 @@
     180deg,
     var(--tip) 0 38%,
     var(--case) 38% 100%
-  ); /* copper tip, brass case */
+  );
 }
 
 @keyframes blink {
@@ -101,6 +168,7 @@
     opacity: 0.25;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .root .current {
     animation: none;
@@ -112,35 +180,46 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  opacity: 0.9;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
+
 .reserve {
-  opacity: 0.72;
+  color: rgb(235 228 210 / 0.65);
+  font-variant-numeric: tabular-nums;
 }
+
 .status {
-  color: #f2d7a0;
+  color: rgb(235 228 210 / 0.82);
 }
+
 .root[data-state="reload"] .status {
-  color: #ffd06a;
+  color: #f0a846;
 }
+
 .root[data-state="overheat"] .status {
-  color: #ff7b5f;
+  color: #e56b5d;
 }
+
 .heatTrack {
   position: relative;
-  height: 4px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.12);
+  height: 3.5px;
+  border-radius: 2px;
+  background: rgb(0 0 0 / 0.6);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
   overflow: hidden;
 }
+
 .heatFill {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #d9b45f, #ff8f4d, #ff5b4a);
+  background: linear-gradient(90deg, #d6cbb3, #f0a846, #dc4a3a);
   transition: width 80ms linear;
 }
+
 .root[data-state="overheat"] .heatFill {
-  background: linear-gradient(90deg, #ff8f4d, #ff4b3a);
+  background: linear-gradient(90deg, #f0a846, #dc4a3a);
 }

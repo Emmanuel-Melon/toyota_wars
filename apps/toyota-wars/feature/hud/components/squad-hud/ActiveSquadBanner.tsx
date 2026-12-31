@@ -1,9 +1,7 @@
 "use client";
 
 import React from "react";
-import { Footprints } from "lucide-react";
-import { BANNER_CLIP_PATH } from "./squad-hud.constants";
-import { SquadPortrait } from "./SquadPortrait";
+import { Shield } from "lucide-react";
 import type {
   CharacterProfile,
   SquadMember,
@@ -16,78 +14,62 @@ interface ActiveSquadBannerProps {
   runtime?: SquadMemberRuntimeState;
 }
 
+const HULL_SEGMENTS = 5;
+
 export function ActiveSquadBanner({
   member,
   character,
   runtime,
 }: ActiveSquadBannerProps) {
-  const healthPercent = Math.round((runtime?.healthRatio ?? 1) * 100);
+  const ratio = Math.max(0, Math.min(1, runtime?.healthRatio ?? 1));
+  const healthPercent = Math.round(ratio * 100);
 
   return (
-    <div className="relative flex-shrink-0">
-      <div
-        style={{ clipPath: BANNER_CLIP_PATH }}
-        className="relative w-[96px] h-[126px] bg-[#D5C9A8] p-[6px] shadow-[0_6px_16px_rgba(0,0,0,0.45)] transition-transform duration-150"
-      >
-        {/* Inner Portrait Frame */}
-        <div className="relative w-full h-[76px] bg-[#1D2226] border-2 border-[#23272A] overflow-hidden">
-          <SquadPortrait
-            portrait={character.portrait}
-            alt={character.name}
-            name={character.name}
-            className="w-full h-full object-cover object-top"
-          />
-
-          {/* Hotkey / Slot Badge */}
-          <span
-            className="
-              absolute bottom-0 right-0 px-1.5 py-[1px]
-              bg-[#1D2226]/90 text-[#F5EFE0] font-mono text-[11px] font-bold
-              leading-none border-t border-l border-[#D5C9A8]/60
-            "
-          >
+    <div
+      className="
+        relative flex w-[144px] flex-col gap-1.5 rounded-[2px]
+        border border-[rgb(240_168_70/0.42)] border-r-2 border-r-[#f0a846]
+        bg-[linear-gradient(270deg,rgba(26,32,22,0.9)_0%,rgba(28,34,24,0.78)_75%,rgba(28,34,24,0.45)_100%)]
+        px-2.5 py-1.5 backdrop-blur-[4px]
+        shadow-[0_4px_16px_rgba(0,0,0,0.42)]
+      "
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[2px] border border-[#f0a846]/60 bg-[#1b2017]/90 font-mono text-[9px] font-bold leading-none text-[#f0a846]">
             {member.slot}
           </span>
+          <span className="truncate font-sans text-[11.5px] font-semibold tracking-[0.02em] text-[#f5f0e3]">
+            {character.callsign.replace(/^IRON JACKAL\s*/i, "IJ-")}
+          </span>
         </div>
-
-        {/* Lower Banner Health Bar & Callsign */}
-        <div className="mt-2 px-1">
-          <div className="h-[4px] w-full bg-[#3A352A]/40 overflow-hidden">
-            <div
-              className="h-full bg-[#2E342B] transition-all duration-200"
-              style={{ width: `${healthPercent}%` }}
-            />
-          </div>
-          <p className="mt-1 text-center font-mono text-[9px] font-bold tracking-wider text-[#26231C] uppercase truncate">
-            {character.callsign.replace("IRON JACKAL ", "IJ-")}
-          </p>
-        </div>
+        <Shield className="h-3.5 w-3.5 shrink-0 text-[#f0a846]" strokeWidth={2} />
       </div>
 
-      {/* Overlapping Crimson Sub-Portrait / Stance Badge */}
       <div
-        style={{ clipPath: BANNER_CLIP_PATH }}
-        className="
-          absolute -bottom-3 -right-2.5 w-[36px] h-[52px]
-          bg-[#7D2434] p-[3px] shadow-md
-        "
+        className="grid grid-cols-5 gap-[2px]"
+        role="progressbar"
+        aria-label={`${character.name} hull`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={healthPercent}
       >
-        <div className="w-full h-[26px] bg-[#1B1E21] border border-[#E6D8C3]/70 overflow-hidden flex items-center justify-center">
-          {runtime?.subBadge?.portrait ? (
-            <img
-              src={`/${runtime.subBadge.portrait}`}
-              alt="Target"
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <span className="text-[9px] font-mono font-bold text-[#F3E9D2]">
-              {member.isLeader ? "CMD" : "ALY"}
+        {Array.from({ length: HULL_SEGMENTS }, (_, idx) => {
+          const segStart = idx / HULL_SEGMENTS;
+          const segSize = 1 / HULL_SEGMENTS;
+          const fill = Math.max(0, Math.min(1, (ratio - segStart) / segSize));
+          return (
+            <span
+              key={idx}
+              className="h-[3.5px] overflow-hidden rounded-[1px] bg-black/55"
+            >
+              <span
+                className="block h-full bg-[#f3eee1] transition-all duration-200"
+                style={{ width: `${fill * 100}%` }}
+              />
             </span>
-          )}
-        </div>
-        <div className="mt-[3px] flex justify-center text-[#F3E9D2]">
-          <Footprints className="w-3 h-3" strokeWidth={2.4} />
-        </div>
+          );
+        })}
       </div>
     </div>
   );

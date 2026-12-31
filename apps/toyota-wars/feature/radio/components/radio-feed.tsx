@@ -2,10 +2,11 @@
 
 import { useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { HudPanel } from "@/feature/hud/components/hud-parts";
 import { getRadioSnapshot, subscribeRadio } from "@/lib/radio/radio.store";
 import { cn } from "@/lib/utils";
 import styles from "./radio-feed.module.css";
+
+const MAX_VISIBLE = 2;
 
 export function RadioFeed() {
   const messages = useSyncExternalStore(
@@ -13,36 +14,34 @@ export function RadioFeed() {
     getRadioSnapshot,
     getRadioSnapshot,
   );
+  const visible = messages.slice(0, MAX_VISIBLE);
 
   return (
     <AnimatePresence initial={false}>
-      {messages.length > 0 ? (
+      {visible.length > 0 ? (
         <motion.div
           key="radio-feed"
           className={cn(styles.feed, "pointer-events-none")}
-          initial={{ opacity: 0, x: -18 }}
+          initial={{ opacity: 0, x: -16 }}
           animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -18 }}
-          transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+          exit={{ opacity: 0, x: -16 }}
+          transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
         >
-          <HudPanel role="log" aria-label="Radio" aria-live="polite">
+          <div className={styles.panel} role="log" aria-label="Radio" aria-live="polite">
             <div className={styles.header}>
               <span className={styles.dot} />
-              <span>RADIO · RX</span>
-              <span className={styles.count}>
-                {messages.length.toString().padStart(2, "0")}
-              </span>
+              <span>COMMS · RX</span>
             </div>
             <div className={styles.messages}>
               <AnimatePresence initial={false}>
-                {messages.map((message, index) => (
+                {visible.map((message, index) => (
                   <motion.div
                     key={message.id}
                     layout
-                    initial={{ opacity: 0, y: -8 }}
+                    initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8, height: 0 }}
-                    transition={{ duration: 0.2, ease: "easeOut" }}
+                    exit={{ opacity: 0, y: -6, height: 0 }}
+                    transition={{ duration: 0.18, ease: "easeOut" }}
                     className={cn(
                       styles.message,
                       index === 0 && styles.latest,
@@ -51,18 +50,15 @@ export function RadioFeed() {
                     )}
                   >
                     <div className={styles.meta}>
-                      <span>{message.callsign}</span>
-                      <span>
-                        {message.priority === "urgent" ? "PRIORITY" : "ROUTINE"}
-                      </span>
+                      <span className={styles.callsign}>{message.callsign}</span>
+                      <span className={styles.title}>{message.title}</span>
                     </div>
-                    <div className={styles.title}>{message.title}</div>
                     <div className={styles.body}>{message.body}</div>
                   </motion.div>
                 ))}
               </AnimatePresence>
             </div>
-          </HudPanel>
+          </div>
         </motion.div>
       ) : null}
     </AnimatePresence>

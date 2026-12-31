@@ -11,9 +11,9 @@ import {
   subscribePickupFeedback,
   type PickupFeedbackEvent,
 } from "@/lib/salvage/pickup-feedback";
+import { Zu23Icon } from "@/components/Zu23Icon";
 import { AmmoCounter } from "@/feature/combat/components/ammo-counter";
 import layout from "@/feature/hud/components/hud-layout.module.css";
-import { HudPanel } from "@/feature/hud/components/hud-parts";
 import { cn } from "@/lib/utils";
 
 export function VehicleStatusPanel({ compact = false }: { compact?: boolean }) {
@@ -30,7 +30,7 @@ export function VehicleStatusPanel({ compact = false }: { compact?: boolean }) {
       if (event.type !== "ammo") return;
       setFlash(true);
       if (flashTimer.current) clearTimeout(flashTimer.current);
-      flashTimer.current = setTimeout(() => setFlash(false), 150);
+      flashTimer.current = setTimeout(() => setFlash(false), 180);
 
       setDeltas((prev) => [...prev.slice(-2), event]);
       const clearTimer = setTimeout(() => {
@@ -45,12 +45,16 @@ export function VehicleStatusPanel({ compact = false }: { compact?: boolean }) {
     };
   }, []);
 
+  const isCritical =
+    weaponStatus.overheated ||
+    currentAmmo <= 0 ||
+    currentAmmo / Math.max(1, maxAmmo) <= 0.25;
+
   return (
-    <HudPanel
+    <div
       className={cn(
-        "pointer-events-none transition-colors duration-150",
+        "pointer-events-none select-none",
         compact ? layout.mobileVehiclePanel : layout.desktopVehiclePanel,
-        flash && "!border-[#f0a846] shadow-[0_0_16px_rgba(240,168,70,0.45)]",
       )}
       aria-label="Vehicle status"
     >
@@ -70,17 +74,40 @@ export function VehicleStatusPanel({ compact = false }: { compact?: boolean }) {
           ))}
         </AnimatePresence>
       </div>
-      <AmmoCounter
-        current={currentAmmo}
-        capacity={maxAmmo}
-        reserve={reserveAmmo}
-        heat={weaponStatus.heat}
-        reloading={weaponStatus.reloading}
-        overheated={weaponStatus.overheated}
-        reloadRemaining={weaponStatus.reloadRemaining}
-        label={playerWeapon.label}
-        compact={compact}
-      />
-    </HudPanel>
+
+      {/* Dark-glass tactical plate matching ActionPromptCard */}
+      <div
+        className={cn(
+          "relative rounded-[2px] border-y border-r-2 backdrop-blur-[4px] transition-colors duration-150",
+          "bg-[linear-gradient(270deg,rgba(26,32,22,0.88)_0%,rgba(28,34,24,0.74)_76%,rgba(28,34,24,0)_100%)]",
+          compact ? "px-2.5 py-2" : "py-2.5 pr-3.5 pl-4",
+          flash
+            ? "border-y-[#f0a846]/70 border-r-[#f0a846] shadow-[0_0_18px_rgba(240,168,70,0.35)]"
+            : isCritical
+              ? "border-y-[#dc4a3a]/45 border-r-[#dc4a3a]/85 shadow-[0_6px_18px_rgba(0,0,0,0.45)]"
+              : "border-y-[rgb(176_164_126/0.32)] border-r-[#f0a846]/75 shadow-[0_6px_18px_rgba(0,0,0,0.42)]",
+        )}
+      >
+        <AmmoCounter
+          current={currentAmmo}
+          capacity={maxAmmo}
+          reserve={reserveAmmo}
+          heat={weaponStatus.heat}
+          reloading={weaponStatus.reloading}
+          overheated={weaponStatus.overheated}
+          reloadRemaining={weaponStatus.reloadRemaining}
+          label={playerWeapon.label}
+          icon={
+            <Zu23Icon
+              className={cn(
+                "h-10 w-14 transition-colors duration-150",
+                flash && "text-[#f0a846]",
+              )}
+            />
+          }
+          compact={compact}
+        />
+      </div>
+    </div>
   );
 }

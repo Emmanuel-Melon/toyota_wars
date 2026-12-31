@@ -138,7 +138,7 @@ export function missionBriefingTransmission(
     title: mission.title.toUpperCase(),
     body: mission.briefing,
     priority: "routine",
-    ttlMs: 30000,
+    ttlMs: 12000,
   };
 }
 

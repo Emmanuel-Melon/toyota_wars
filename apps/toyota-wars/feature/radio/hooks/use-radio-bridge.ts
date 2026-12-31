@@ -26,7 +26,6 @@ import {
   hullCriticalTransmission,
   missionBriefingTransmission,
   missionNoticeTransmission,
-  objectiveListTransmission,
   objectiveTransmission,
   playerDownTransmission,
   takingFireTransmission,
@@ -44,7 +43,7 @@ export type UseRadioBridgeParams = {
 
 const ROUTINE_CHATTER_COOLDOWN_MS = 4000;
 const HEALTH_RESET_FRACTION = 0.45;
-const BRIEFING_HIDE_MS = 30000;
+const BRIEFING_HIDE_MS = 12000;
 
 export function useRadioBridge({
   active,
@@ -120,19 +119,12 @@ export function useRadioBridge({
 
     briefingSentRef.current = true;
     const briefing = missionBriefingTransmission(round, mission);
-    const objectiveTransmissions = objectives
-      .filter((objective) => !objective.hidden)
-      .map((objective) => objectiveListTransmission(round, objective));
-
     transmitRadio(briefing);
-    for (const transmission of objectiveTransmissions) {
-      transmitRadio(transmission);
-    }
 
-    const ids = [briefing.id, ...objectiveTransmissions.map((t) => t.id)];
+    const ids = [briefing.id];
     const timer = setTimeout(() => dismissRadio(ids), BRIEFING_HIDE_MS);
     return () => clearTimeout(timer);
-  }, [active, canTransmitBriefing, mission, objectives, round]);
+  }, [active, canTransmitBriefing, mission, round]);
 
   useEffect(() => {
     if (!active || !notice) return;

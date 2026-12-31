@@ -1,8 +1,8 @@
 import type { RadioMessage, RadioTransmission } from "./radio.types";
 
-const MAX_MESSAGES = 5;
-const DEFAULT_TTL_MS = 8000;
-const URGENT_TTL_MS = 12000;
+const MAX_MESSAGES = 2;
+const DEFAULT_TTL_MS = 7000;
+const URGENT_TTL_MS = 10000;
 
 let messages: readonly RadioMessage[] = [];
 const listeners = new Set<() => void>();

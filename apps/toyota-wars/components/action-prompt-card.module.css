@@ -15,9 +15,11 @@
 }
 
 .bottomCenter {
-  left: 50%;
-  bottom: 120px;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  bottom: 86px;
+  display: flex;
+  justify-content: center;
 }
 
 .panel {
@@ -181,7 +183,6 @@
   stroke-width: 3;
   stroke-linecap: round;
   filter: drop-shadow(0 0 6px rgb(242 154 52 / 0.78));
-  transform-origin: 30px 30px;
   animation: prompt-ring-pulse 1.8s ease-in-out infinite;
 }
 

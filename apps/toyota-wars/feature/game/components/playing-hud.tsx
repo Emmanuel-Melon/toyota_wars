@@ -44,6 +44,8 @@ export function PlayingHud({ game, shellRef }: Props) {
         </>
       ) : (
         <>
+          <div className={layout.cornerVignetteLeft} aria-hidden="true" />
+          <div className={layout.cornerVignetteRight} aria-hidden="true" />
           <div className={layout.desktopMapCluster}>
             <div className={layout.desktopMap}>
               <MissionMinimap />

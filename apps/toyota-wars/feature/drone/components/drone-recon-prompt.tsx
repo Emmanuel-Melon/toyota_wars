@@ -47,7 +47,7 @@ export function DroneReconPrompt({ hidden = false }: { hidden?: boolean }) {
       icon={<ReconDroneIcon className="h-11 w-16" />}
       title={title}
       detail={detail}
-      placement="top-left"
+      placement="bottom-center"
       inFrame={roamActive}
       isTouch={isTouch}
       keys={[
