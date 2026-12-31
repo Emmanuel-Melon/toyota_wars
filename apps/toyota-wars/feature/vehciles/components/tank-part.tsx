@@ -1,24 +1,27 @@
 // apps/toyota-wars/feature/vehciles/components/tank-part.tsx
 "use client";
 
-import { HealthBar } from "@/feature/combat/components/health-bar";
 import type { ReactNode } from "react";
+import type { Team } from "@toyota/combat";
+import { HealthBar } from "@/feature/combat/components/health-bar";
 
 type TankPartProps = {
   position?: [number, number, number];
   health: number;
   maxHealth: number;
-  barColor: string;
+  team?: Team;
+  barColor?: string;
   barPosition: [number, number, number];
   showHealthBar?: boolean;
   children: ReactNode;
 };
 
-/** A damageable vehicle section: geometry + its own health bar. */
+/** A damageable vehicle section: geometry + its overhead arc health bar. */
 export function TankPart({
   position = [0, 0, 0],
   health,
   maxHealth,
+  team,
   barColor,
   barPosition,
   showHealthBar = true,
@@ -31,6 +34,7 @@ export function TankPart({
         <HealthBar
           value={health}
           max={maxHealth}
+          team={team}
           color={barColor}
           position={barPosition}
         />

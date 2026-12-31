@@ -10,7 +10,6 @@ import {
 } from "@/store/player/player-selectors";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { useAimControls } from "@/hooks/use-aim-controls";
-import { EnemyMarkerLayer } from "../../combat/components/enemy-marker";
 import { SalvageMarkerLayer } from "../../combat/components/wreck-markers";
 import styles from "./scene-reticle.module.css";
 
@@ -93,7 +92,6 @@ export function SceneReticle({
           <span className={styles.lockTag}>TRK</span>
         </div>
       </div>
-      <EnemyMarkerLayer />
       <SalvageMarkerLayer />
     </>
   );

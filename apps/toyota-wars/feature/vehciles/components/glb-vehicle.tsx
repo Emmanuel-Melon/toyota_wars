@@ -88,6 +88,7 @@ function GlbVehicleInner({
 }) {
   const {
     unitId,
+    team,
     palette,
     model,
     weapon,
@@ -220,10 +221,10 @@ function GlbVehicleInner({
 
         <TankPart
           position={[0, Vehicle.PICKUP.baseY, 0]}
-          health={wrecked ? 0 : (partHealth?.body ?? health)}
+          health={wrecked ? 0 : health}
           maxHealth={maxHealth}
-          barColor={palette.body}
-          barPosition={[0, 1.95, 0]}
+          team={team}
+          barPosition={[0, 2.35, 0]}
           showHealthBar={showHealthBar && !wrecked}
         >
           <PlayerDamageSmokeFx />
