@@ -4,7 +4,12 @@ import { SPATIAL_AUDIO_CONFIG } from "./audio.config";
 /** Minimal structural type — THREE.Vector3 satisfies this. */
 export type AudioPosition = { x: number; y: number; z: number };
 
+const MASTER_FILTER_OPEN_HZ = 20000;
+const MASTER_FILTER_MUFFLED_HZ = 400;
+
 let sharedCtx: AudioContext | null = null;
+let masterFilter: BiquadFilterNode | null = null;
+let masterMuffled = false;
 
 export function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -26,7 +31,53 @@ export function getAudioContext(): AudioContext | null {
 }
 
 /**
- * Routes an audio node to the output. When `position` is provided the node
+ * Shared master output bus routed through a low-pass `BiquadFilterNode` so
+ * dramatic death / failure sequences can smoothly muffle all game audio.
+ */
+export function getMasterAudioDestination(ctx: AudioContext): AudioNode {
+  if (!masterFilter || masterFilter.context !== ctx) {
+    masterFilter = ctx.createBiquadFilter();
+    masterFilter.type = "lowpass";
+    masterFilter.Q.value = 0.85;
+    masterFilter.frequency.value = masterMuffled
+      ? MASTER_FILTER_MUFFLED_HZ
+      : MASTER_FILTER_OPEN_HZ;
+    masterFilter.connect(ctx.destination);
+  }
+  return masterFilter;
+}
+
+/** Smoothly muffles all Web Audio output (20 kHz -> 400 Hz) on failure/death. */
+export function muffleMasterAudio(durationSec = 1.0): void {
+  masterMuffled = true;
+  const ctx = sharedCtx;
+  if (!ctx) return;
+  const filter = getMasterAudioDestination(ctx) as BiquadFilterNode;
+  const now = ctx.currentTime;
+  const current = Math.max(
+    MASTER_FILTER_MUFFLED_HZ,
+    filter.frequency.value || MASTER_FILTER_OPEN_HZ,
+  );
+  filter.frequency.cancelScheduledValues(now);
+  filter.frequency.setValueAtTime(current, now);
+  filter.frequency.exponentialRampToValueAtTime(
+    MASTER_FILTER_MUFFLED_HZ,
+    now + Math.max(0.05, durationSec),
+  );
+}
+
+/** Immediately restores full-spectrum Web Audio output (20 kHz) on restart/menu. */
+export function restoreMasterAudio(): void {
+  masterMuffled = false;
+  const ctx = sharedCtx;
+  if (!ctx || !masterFilter || masterFilter.context !== ctx) return;
+  const now = ctx.currentTime;
+  masterFilter.frequency.cancelScheduledValues(now);
+  masterFilter.frequency.setValueAtTime(MASTER_FILTER_OPEN_HZ, now);
+}
+
+/**
+ * Routes an audio node to the master bus. When `position` is provided the node
  * is wrapped in a PannerNode placed at that world position, giving distance
  * attenuation and stereo panning relative to the listener.
  */
@@ -34,7 +85,8 @@ export function createSpatialOutput(
   ctx: AudioContext,
   position?: AudioPosition,
 ): AudioNode {
-  if (!position) return ctx.destination;
+  const master = getMasterAudioDestination(ctx);
+  if (!position) return master;
 
   const panner = ctx.createPanner();
   panner.panningModel = SPATIAL_AUDIO_CONFIG.panningModel;
@@ -51,7 +103,7 @@ export function createSpatialOutput(
     panner.setPosition?.(position.x, position.y, position.z);
   }
 
-  panner.connect(ctx.destination);
+  panner.connect(master);
   return panner;
 }
 

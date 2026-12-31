@@ -1,5 +1,6 @@
 // apps/toyota-wars/feature/vehciles/hooks/use-vehicle-effects.ts
 import { useDust } from "@/feature/effects/components/dust-system";
+import { getFailureState } from "@/lib/game/failure-sequence";
 import type { VehicleMotion } from "@/feature/vehciles/vehicles.utils";
 import {
   DESTRUCTION_DURATION,
@@ -96,7 +97,7 @@ export function useVehicleEffects({
     const body = bodyRef.current;
     const vehicle = vehicleRef?.current;
     if (!body || !vehicle) return;
-    const dt = Math.min(rawDelta, 1 / 30);
+    const dt = Math.min(rawDelta, 1 / 30) * getFailureState().timeScale;
     const r = recoilRef?.current;
 
     if (r && r.pending > 0) {

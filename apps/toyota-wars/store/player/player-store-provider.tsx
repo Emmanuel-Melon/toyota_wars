@@ -28,10 +28,12 @@ const useIsomorphicLayoutEffect =
 export function PlayerStoreProvider({
   children,
   paused,
+  inputLocked = false,
   loadout,
 }: {
   children: ReactNode;
   paused: boolean;
+  inputLocked?: boolean;
   loadout: VehicleLoadout;
 }) {
   const combatApi = useCombatStoreApi();
@@ -39,7 +41,7 @@ export function PlayerStoreProvider({
   const arena = useArenaRuntime();
   const roamActive = useRoamActive();
   const { phase: flowPhase } = useMissionFlow();
-  const flowInputLocked = flowPhase !== "gameplay";
+  const flowInputLocked = flowPhase !== "gameplay" || inputLocked;
   const [store] = useState(() =>
     createPlayerStore({
       combatApi,

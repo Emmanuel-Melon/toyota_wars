@@ -76,18 +76,25 @@ function GameRuntime({
   const { status } = useMission();
   const { phase: flowPhase } = useMissionFlow();
   const missionActive = status === "briefing" || status === "active";
-  const missionFinished = status === "success" || status === "failed";
+  const failing =
+    mode === "playing" &&
+    (status === "failed" || (winner === "enemy" && !missionActive));
+  const missionSucceeded = status === "success";
   const basePaused =
     !graphicsReady ||
     uiBlocked ||
     mode !== "playing" ||
-    missionFinished ||
-    (winner !== null && !missionActive);
+    missionSucceeded ||
+    (winner === "ally" && !missionActive);
   const paused = basePaused || flowPhase === "cutscene";
 
   return (
     <TargetsStoreProvider playerModel={loadout.model}>
-      <PlayerStoreProvider paused={paused} loadout={loadout}>
+      <PlayerStoreProvider
+        paused={paused}
+        inputLocked={failing}
+        loadout={loadout}
+      >
         <BarkStoreProvider>
           <CameraLookProvider screenMode={mode}>{children}</CameraLookProvider>
         </BarkStoreProvider>

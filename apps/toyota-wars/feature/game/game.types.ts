@@ -39,6 +39,7 @@ export type GameState = {
 /** Resolved screen to render. Encodes the precedence rules from the
  *  original nested ternary — one place to reason about. */
 export type GameScreen =
+  | { kind: "failing" }
   | { kind: "mission-result" }
   | { kind: "game-over"; winner: Team }
   | { kind: "playing" }

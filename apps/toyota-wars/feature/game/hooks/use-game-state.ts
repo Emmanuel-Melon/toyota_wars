@@ -24,6 +24,7 @@ import {
 import { DEFAULT_PLAYER_LOADOUT } from "@/lib/vehicles/vehicle.config";
 import type { VehicleLoadout } from "@/lib/vehicles/vehicle.types";
 import { TUTORIAL_STEP_COUNT } from "../tutorial/tutorial-steps";
+import { resetFailureSequence } from "@/lib/game/failure-sequence";
 import type { GameMode, GameState } from "../game.types";
 
 const MIN_LOADING_MS = 600;
@@ -80,6 +81,7 @@ export function useGameState(): GameState {
       missionId: string,
       options?: { tutorial?: boolean; loadout?: VehicleLoadout },
     ) => {
+      resetFailureSequence();
       const tutorial = options?.tutorial ?? missionId === tutorialMissionId();
       setPlayerLoadout(options?.loadout ?? getMissionPlayerLoadout(missionId));
       setPendingMissionId(missionId);
@@ -171,6 +173,7 @@ export function useGameState(): GameState {
   );
 
   const endTutorial = useCallback(() => {
+    resetFailureSequence();
     setTutorialActive(false);
     setTutorialStep(0);
     setPendingMissionId(null);

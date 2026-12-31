@@ -49,6 +49,7 @@ import {
 } from "@/feature/vehciles/components/glb-vehicle";
 import { PlayerWeapon } from "@/feature/weapons/components/player-weapon";
 import { ProjectileSystemLayer } from "@/feature/weapons/components/projectile-system-layer";
+import { FailureSequenceBridge } from "./failure-sequence-bridge";
 
 // stores
 import { BattleResetEffects } from "@/store/battle/battle-store-provider";
@@ -90,6 +91,7 @@ export function SceneContent() {
 
   return (
     <PerfScope id="SceneContent">
+      <FailureSequenceBridge />
       <MissionPositionBridge />
       <MissionObjectiveMarker />
       <BattleResetEffects />

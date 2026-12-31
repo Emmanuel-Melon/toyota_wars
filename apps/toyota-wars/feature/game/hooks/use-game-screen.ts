@@ -21,6 +21,10 @@ export function useGameScreen(mode: GameMode, flow: FlowSnapshot): GameScreen {
   const { winner } = useCombatOutcome();
   const { mission, status } = useMission();
 
+  if (status === "failed" && mode === "playing") {
+    return { kind: "failing" };
+  }
+
   const missionFinished = status === "success" || status === "failed";
   if (missionFinished) {
     const debriefPending =
@@ -43,6 +47,7 @@ export function useGameScreen(mode: GameMode, flow: FlowSnapshot): GameScreen {
 
   const missionActive = status === "briefing" || status === "active";
   if (winner && !missionActive && mode === "playing") {
+    if (winner === "enemy") return { kind: "failing" };
     return { kind: "game-over", winner };
   }
 

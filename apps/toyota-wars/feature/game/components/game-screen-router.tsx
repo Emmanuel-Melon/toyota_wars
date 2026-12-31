@@ -7,6 +7,7 @@ import type { GameState, GameScreen } from "../game.types";
 import { MenuResumeVeil } from "@/feature/menu/components/menu-parts";
 import { PlayingHud } from "./playing-hud";
 import { GameOverScreen, MissionResultScreen } from "../screens/result-screens";
+import { MissionFailedOverlay } from "@/feature/missions/components/mission-failed-overlay";
 import { MainMenuScreen, SurvivalScreen } from "../screens/menu-screens";
 
 type Props = { screen: GameScreen; game: GameState; flow: FlowSnapshot };
@@ -23,6 +24,8 @@ export function GameScreenRouter({ screen, game, flow }: Props) {
   const resumedFromMenu = visit.from === "menu" || visit.from === "settings";
 
   switch (screen.kind) {
+    case "failing":
+      return <MissionFailedOverlay game={game} />;
     case "mission-result":
       return <MissionResultScreen game={game} />;
     case "game-over":

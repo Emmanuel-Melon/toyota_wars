@@ -1,8 +1,9 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
+import { useFailureSequence } from "@/lib/game/failure-sequence";
 import { PerfScope } from "@/feature/debug/components/perf-scope";
 import { RendererStatsProbe } from "@/feature/debug/components/renderer-stats-probe";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
@@ -24,7 +25,22 @@ export function Render({ onSceneReady }: { onSceneReady: () => void }) {
   const { runner } = useMissionSession();
   const { paused } = usePlayerGates();
   const { isMobile } = useViewport();
+  const failure = useFailureSequence();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    if (failure.active) {
+      canvas.classList.add("canvas-wasted");
+    } else {
+      // Snap back immediately on restart so desaturation never lingers into a new attempt
+      canvas.style.transition = "none";
+      canvas.classList.remove("canvas-wasted");
+      void canvas.offsetWidth;
+      canvas.style.transition = "";
+    }
+  }, [failure.active]);
 
   useLayoutEffect(
     () => () => {
@@ -52,6 +68,9 @@ export function Render({ onSceneReady }: { onSceneReady: () => void }) {
         onCreated={({ gl }) => {
           const canvas = gl.domElement;
           canvasRef.current = canvas;
+          if (failure.active) {
+            canvas.classList.add("canvas-wasted");
+          }
 
           const onLost = (event: Event) => {
             event.preventDefault();

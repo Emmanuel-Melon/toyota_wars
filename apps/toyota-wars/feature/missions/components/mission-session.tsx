@@ -29,6 +29,7 @@ import type { RosterSquadSpawn } from "@/lib/squad/squad.roster";
 import type { VehicleModelId } from "@/lib/vehicles/vehicle.types";
 import { useArenaActions } from "@/store/arena/arena-selectors";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
+import { resetFailureSequence } from "@/lib/game/failure-sequence";
 import { useCombatRoster } from "@/store/combat/combat-selectors";
 import { useCombatStore } from "@/store/combat/combat-store-provider";
 import { MissionStoreProvider } from "@/store/missions/mission-store-provider";
@@ -176,6 +177,7 @@ export function MissionSessionProvider({ children }: { children: ReactNode }) {
   );
 
   const returnToMenu = useCallback(() => {
+    resetFailureSequence();
     runner.reset();
     setArenaSource(DEFAULT_ARENA);
     resetBattle();

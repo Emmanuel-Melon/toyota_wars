@@ -151,7 +151,10 @@ export function GameView({
   const canSwitchVehicle = vehicleSwitchGates && hasSwitchTarget;
 
   useGameShortcuts({
-    disabled: !game.graphicsReady || flow.phase !== "gameplay",
+    disabled:
+      !game.graphicsReady ||
+      flow.phase !== "gameplay" ||
+      screen.kind !== "playing",
     hasActiveRound: game.hasActiveRound,
     canCommand,
     canFormation,
@@ -178,6 +181,7 @@ export function GameView({
   const sceneActive =
     pauseMenuOpen ||
     screen.kind === "playing" ||
+    screen.kind === "failing" ||
     screen.kind === "mission-result" ||
     screen.kind === "game-over";
 

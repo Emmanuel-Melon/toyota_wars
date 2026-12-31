@@ -25,6 +25,9 @@ import {
 import { type CameraPoseInput } from "../camera.types";
 import { useDroneRoam } from "../../drone/components/drone-roam.context";
 import { isDroneMode } from "@/feature/drone/drone.types";
+import { getFailureState } from "@/lib/game/failure-sequence";
+
+const DEATH_ORBIT_SPEED_RAD_S = 0.25;
 
 export function usePlayerCamera() {
   const playerApi = usePlayerStoreApi();
@@ -53,6 +56,14 @@ export function usePlayerCamera() {
   const lastRevision = useRef(-1);
   const lastFlowEpoch = useRef(cameraEpoch);
   const lookDirection = useRef(new THREE.Vector3());
+  const deathOrbit = useRef({
+    active: false,
+    angle: 0,
+    radius: 14,
+    height: 6,
+    targetRadius: 24,
+    targetHeight: 11,
+  });
 
   useEffect(() => {
     if (lastFlowEpoch.current === cameraEpoch) return;
@@ -65,6 +76,57 @@ export function usePlayerCamera() {
   useGameFrame((_, delta) => {
     const camera = cameraRef.current;
     if (!camera || flowCamera === "scripted") return;
+
+    // ── 0. Death / Mission-Failed slow-orbit camera rig (uses rawDelta) ─
+    const failure = getFailureState();
+    if (failure.active) {
+      const focus = failure.focusPosition;
+      const orbit = deathOrbit.current;
+      if (!orbit.active) {
+        const dx = camera.position.x - focus.x;
+        const dz = camera.position.z - focus.z;
+        const initialRadius = Math.max(9, Math.min(26, Math.hypot(dx, dz)));
+        const initialHeight = Math.max(
+          4.0,
+          Math.min(14, camera.position.y - focus.y),
+        );
+        orbit.angle = Math.hypot(dx, dz) > 0.25 ? Math.atan2(dx, dz) : 0;
+        orbit.radius = initialRadius;
+        orbit.height = initialHeight;
+        orbit.targetRadius = Math.min(30, initialRadius + 10);
+        orbit.targetHeight = Math.min(14.5, initialHeight + 4.8);
+        orbit.active = true;
+      }
+
+      orbit.angle += DEATH_ORBIT_SPEED_RAD_S * delta;
+      const pullAlpha = 1 - Math.exp(-0.55 * delta);
+      const liftAlpha = 1 - Math.exp(-0.45 * delta);
+      orbit.radius = THREE.MathUtils.lerp(
+        orbit.radius,
+        orbit.targetRadius,
+        pullAlpha,
+      );
+      orbit.height = THREE.MathUtils.lerp(
+        orbit.height,
+        orbit.targetHeight,
+        liftAlpha,
+      );
+
+      const camX = focus.x + Math.sin(orbit.angle) * orbit.radius;
+      const camZ = focus.z + Math.cos(orbit.angle) * orbit.radius;
+      const terrainY = arena.terrain.getHeight(camX, camZ);
+      const camY = Math.max(terrainY + 2.2, focus.y + orbit.height);
+
+      camera.position.set(camX, camY, camZ);
+      camera.lookAt(focus.x, focus.y + 1.0, focus.z);
+      return;
+    }
+
+    if (deathOrbit.current.active) {
+      deathOrbit.current.active = false;
+      initialized.current = false;
+      handoffPending.current = false;
+    }
 
     const {
       playerBody: body,

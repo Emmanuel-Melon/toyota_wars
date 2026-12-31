@@ -295,3 +295,11 @@ body {
   height: 100vh;
   height: 100dvh;
 }
+
+.game-shell canvas {
+  transition: filter 1.5s ease-out;
+}
+
+.game-shell canvas.canvas-wasted {
+  filter: grayscale(85%) brightness(0.55) contrast(1.1);
+}

@@ -3,6 +3,7 @@ import { MOVEMENT_CONFIG } from "@/lib/movement/movement.config";
 import {
   createSpatialOutput,
   getAudioContext,
+  getMasterAudioDestination,
   type AudioPosition,
 } from "./audio.context";
 
@@ -106,7 +107,7 @@ export class ProceduralAudio {
       const gain = ctx.createGain();
       gain.gain.value = 0;
       source.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(getMasterAudioDestination(ctx));
       source.start();
       this.vehicleSource = source;
       this.vehicleGain = gain;
@@ -170,7 +171,7 @@ export class ProceduralAudio {
 
       source.connect(gain);
       gain.connect(panner);
-      panner.connect(ctx.destination);
+      panner.connect(getMasterAudioDestination(ctx));
       source.start();
       this.vehicleLoops.set(id, { source, gain, panner });
     } catch (error) {
@@ -542,7 +543,7 @@ export class ProceduralAudio {
 
       osc.connect(stingFilter);
       stingFilter.connect(directGain);
-      directGain.connect(ctx.destination);
+      directGain.connect(getMasterAudioDestination(ctx));
       directGain.connect(spatialOut);
 
       osc.start(now + 0.03);
@@ -590,7 +591,7 @@ export class ProceduralAudio {
       const floorGain = ctx.createGain();
       floorGain.gain.setValueAtTime(0.28, now);
       gain.connect(floorGain);
-      floorGain.connect(ctx.destination);
+      floorGain.connect(getMasterAudioDestination(ctx));
 
       osc.start(now);
       osc.stop(now + duration + 0.02);
@@ -623,7 +624,7 @@ export class ProceduralAudio {
         gain.gain.exponentialRampToValueAtTime(0.001, start + 0.09);
 
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(getMasterAudioDestination(ctx));
         osc.start(start);
         osc.stop(start + 0.1);
       });
