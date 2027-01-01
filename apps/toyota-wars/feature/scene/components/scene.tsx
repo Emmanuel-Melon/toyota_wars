@@ -27,6 +27,7 @@ import { DroneRoamController } from "@/feature/drone/components/drone-roam-contr
 import { DamageWarningBridge } from "@/feature/combat/components/damage-warning-bridge";
 import { EnemyEngagementDirector } from "@/feature/combat/components/enemy-engagement-director";
 import { MissionWaveDirector } from "@/feature/combat/components/mission-wave-director";
+import { MusicDirector } from "@/feature/fx/components/music-director";
 import { PerfScope } from "@/feature/debug/components/perf-scope";
 import { AllyMoveMarker } from "@/feature/combat/components/ally-move-marker";
 import { FireDesignationMarker } from "@/feature/combat/components/fire-designation-marker";
@@ -98,6 +99,7 @@ export function SceneContent() {
       <PositionTracker />
       <MissionWaveDirector />
       <EnemyEngagementDirector />
+      <MusicDirector />
       <group name="fx:projectiles">
         <ProjectileSystemLayer />
       </group>

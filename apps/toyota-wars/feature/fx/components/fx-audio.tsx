@@ -7,7 +7,11 @@ import { useGameFrame } from "@/render-loop";
 import * as THREE from "three";
 import { ProceduralGunshot } from "@/lib/audio/audio.gunshot";
 import { ProceduralAudio } from "@/lib/audio/audio.procedural";
-import { updateAudioListener } from "@/lib/audio/audio.context";
+import {
+  getSharedAudioListener,
+  installAudioUnlock,
+  updateAudioListener,
+} from "@/lib/audio/audio.context";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { useFxEvent } from "@/store/fx/fx-selectors";
 
@@ -18,12 +22,22 @@ export function FxAudio() {
   const camera = useThree((state) => state.camera);
 
   useEffect(() => {
+    const offUnlock = installAudioUnlock();
+    const listener = getSharedAudioListener();
+    if (listener && listener.parent !== camera) {
+      camera.add(listener);
+    }
+
     ProceduralGunshot.preloadAll();
     return () => {
+      offUnlock();
+      if (listener && listener.parent === camera) {
+        camera.remove(listener);
+      }
       ProceduralAudio.stopVehicleAudio();
       ProceduralAudio.stopAllVehicleLoops();
     };
-  }, []);
+  }, [camera]);
 
   useGameFrame(() => {
     camera.getWorldDirection(listenerForward);

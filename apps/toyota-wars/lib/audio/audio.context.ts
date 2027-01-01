@@ -1,4 +1,5 @@
 // lib/audio/audio.context.ts
+import * as THREE from "three";
 import { SPATIAL_AUDIO_CONFIG } from "./audio.config";
 
 /** Minimal structural type — THREE.Vector3 satisfies this. */
@@ -8,8 +9,15 @@ const MASTER_FILTER_OPEN_HZ = 20000;
 const MASTER_FILTER_MUFFLED_HZ = 400;
 
 let sharedCtx: AudioContext | null = null;
+let sharedListener: THREE.AudioListener | null = null;
 let masterFilter: BiquadFilterNode | null = null;
 let masterMuffled = false;
+let unlockInstalled = false;
+const unlockCallbacks = new Set<() => void>();
+
+function notifyUnlocked(): void {
+  for (const cb of unlockCallbacks) cb();
+}
 
 export function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -21,13 +29,87 @@ export function getAudioContext(): AudioContext | null {
         .webkitAudioContext;
     if (!AudioContextClass) return null;
     sharedCtx = new AudioContextClass();
-  }
-
-  if (sharedCtx.state === "suspended") {
-    void sharedCtx.resume();
+    THREE.AudioContext.setContext(sharedCtx);
   }
 
   return sharedCtx;
+}
+
+/**
+ * Returns the single shared `THREE.AudioListener` backed by our shared
+ * `AudioContext`, ready to be attached to the main chase camera and reused
+ * across both score playback and 3D SFX.
+ */
+export function getSharedAudioListener(): THREE.AudioListener | null {
+  const ctx = getAudioContext();
+  if (!ctx) return null;
+
+  if (!sharedListener) {
+    THREE.AudioContext.setContext(ctx);
+    sharedListener = new THREE.AudioListener();
+  }
+  return sharedListener;
+}
+
+/** Resumes the shared AudioContext if suspended and notifies waiting audio systems. */
+export function resumeAudioContext(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  if (ctx.state === "running") {
+    notifyUnlocked();
+    return;
+  }
+
+  if (ctx.state === "suspended") {
+    void ctx
+      .resume()
+      .then(() => {
+        if (ctx.state === "running") notifyUnlocked();
+      })
+      .catch(() => {});
+  }
+}
+
+/**
+ * Wires one-time `pointerdown` / `keydown` listeners to unlock browser Web Audio
+ * on the first user gesture. Optional `onUnlock` fires as soon as the context
+ * transitions to `"running"`.
+ */
+export function installAudioUnlock(onUnlock?: () => void): () => void {
+  if (onUnlock) unlockCallbacks.add(onUnlock);
+
+  if (typeof window !== "undefined") {
+    const ctx = sharedCtx;
+    if (ctx && ctx.state === "running") {
+      onUnlock?.();
+    } else if (!unlockInstalled) {
+      unlockInstalled = true;
+      const handleGesture = () => {
+        const target = getAudioContext();
+        if (!target) return;
+        const finish = () => {
+          if (target.state === "running") {
+            window.removeEventListener("pointerdown", handleGesture);
+            window.removeEventListener("keydown", handleGesture);
+            unlockInstalled = false;
+            notifyUnlocked();
+          }
+        };
+        if (target.state === "running") {
+          finish();
+        } else {
+          void target.resume().then(finish).catch(() => {});
+        }
+      };
+      window.addEventListener("pointerdown", handleGesture, { passive: true });
+      window.addEventListener("keydown", handleGesture, { passive: true });
+    }
+  }
+
+  return () => {
+    if (onUnlock) unlockCallbacks.delete(onUnlock);
+  };
 }
 
 /**

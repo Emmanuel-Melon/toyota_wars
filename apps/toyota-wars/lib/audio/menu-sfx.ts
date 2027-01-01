@@ -1,3 +1,5 @@
+import { resumeAudioContext } from "./audio.context";
+
 const NAV_SRC = "/audio/menu-navigation.mp3";
 const CONFIRM_SRC = "/audio/menu-confirm.mp3";
 
@@ -38,6 +40,7 @@ export function playMenuNavigate(): void {
 }
 
 export function playMenuConfirm(): void {
+  resumeAudioContext();
   preloadMenuSfx();
   play(confirmAudio, CONFIRM_SRC, 0.55);
 }
