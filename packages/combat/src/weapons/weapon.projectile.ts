@@ -58,7 +58,7 @@ export type ProjectileStepContext = {
   }) => void;
 };
 
-const WHIZZ_RADIUS = 6;
+const WHIZZ_RADIUS = 8;
 const WHIZZ_RADIUS_SQ = WHIZZ_RADIUS * WHIZZ_RADIUS;
 const MAX_SUBSTEP_DISTANCE = 35;
 const MIN_DRAG = 1e-8;

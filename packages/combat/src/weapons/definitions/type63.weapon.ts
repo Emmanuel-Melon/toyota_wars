@@ -1,27 +1,41 @@
 import type { WeaponConfig } from "../weapon.types";
 
+/**
+ * Type 63 107mm Multiple Rocket Launcher (12-tube, 3x4 bank).
+ * Real-life salvo duration: 12 rockets in 7-9 seconds (~0.62s ripple cadence),
+ * ~12.5m lethal HE-Frag blast radius.
+ */
 export const type63Weapon: WeaponConfig = {
   id: "type63",
   label: "Type 63",
   mechanism: "rocket",
-  directSuppression: 0.2,
+  directSuppression: 0.35,
   indirectFirepower: 0.95,
   preferredRange: 2200,
   engagementRange: 2000,
   aimTargetHeight: 1.25,
-  cooldown: 2.5,
-  spread: 0.002,
-  recoil: 5,
+  cooldown: 0.62,
+  spread: 0.011,
+  recoil: 3.8,
   ammoCost: 1,
   muzzle: {
     height: 1.0,
     forwardOffset: 2.8,
   },
+  // 12 launch tubes arranged in 3 rows x 4 columns
   muzzles: [
-    { right: 0.27 },
-    { right: 0.09 },
-    { right: -0.09 },
-    { right: -0.27 },
+    { right: 0.27, up: 0.26 },
+    { right: 0.09, up: 0.26 },
+    { right: -0.09, up: 0.26 },
+    { right: -0.27, up: 0.26 },
+    { right: 0.27, up: 0.08 },
+    { right: 0.09, up: 0.08 },
+    { right: -0.09, up: 0.08 },
+    { right: -0.27, up: 0.08 },
+    { right: 0.27, up: -0.1 },
+    { right: 0.09, up: -0.1 },
+    { right: -0.09, up: -0.1 },
+    { right: -0.27, up: -0.1 },
   ],
   projectile: {
     speed: 700,
@@ -39,38 +53,38 @@ export const type63Weapon: WeaponConfig = {
   fx: {
     tracer: {
       every: 1,
-      length: 9,
-      width: 0.35,
+      length: 11,
+      width: 0.42,
       igniteDist: 0,
       burnTime: 6,
       color: "#ffb347",
     },
     casing: null,
     muzzleFlash: {
-      size: 1.1,
-      duration: 0.18,
-      color: "#ff5a1f",
+      size: 1.65,
+      duration: 0.22,
+      color: "#ff661f",
     },
     explosion: {
-      scale: 1.15,
-      color: "#ff7a1a",
-      fireDuration: 0.7,
+      scale: 2.1,
+      color: "#ff8c2b",
+      fireDuration: 1.15,
       smoke: {
-        lifetime: 5,
-        radius: 6.75,
-        height: 10.5,
+        lifetime: 7.5,
+        radius: 11,
+        height: 18,
       },
     },
   },
   visual: {
     mount: "rocketPod",
-    projectile: { size: 0.3, color: "#ff8a3d", emissive: "#ff3b00" },
+    projectile: { size: 0.34, color: "#ff8a3d", emissive: "#ff3b00" },
   },
   explosion: {
-    radius: 15,
-    triggerRadius: 11,
+    radius: 16,
+    triggerRadius: 10,
     damage: 75,
-    minDamageRatio: 0.35,
+    minDamageRatio: 0.32,
     friendlyFire: false,
   },
 };

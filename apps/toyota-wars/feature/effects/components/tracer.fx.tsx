@@ -10,17 +10,18 @@ import { useMission } from "@/store/missions/mission-selectors";
 import { getWeaponFx } from "@/lib/fx/fx.config";
 import type { EffectProps } from "../effects.types";
 
-const MAX_TRACERS = 64;
+const MAX_TRACERS = 160;
 
-// HDR linear RGB multipliers (> 1.0 triggers selective UnrealBloomPass)
-const HDR_ALLY_DAY = new THREE.Color(4.5, 2.4, 0.65);
-const HDR_ALLY_NIGHT = new THREE.Color(5.4, 2.9, 0.85);
-const HDR_ENEMY_DAY = new THREE.Color(4.2, 1.3, 0.45);
-const HDR_ENEMY_NIGHT = new THREE.Color(5.2, 1.6, 0.55);
-const HDR_PRIMARY_DAY = new THREE.Color(4.8, 2.1, 0.55);
-const HDR_PRIMARY_NIGHT = new THREE.Color(5.8, 2.5, 0.7);
-const HDR_SUPPRESSION_DAY = new THREE.Color(5.5, 1.35, 0.35);
-const HDR_SUPPRESSION_NIGHT = new THREE.Color(6.4, 1.6, 0.42);
+// Color-coded HDR linear RGB multipliers (> 1.0 triggers selective UnrealBloomPass):
+// Outgoing ally/player = warm yellow-white (#ffe680); incoming enemy = sharp red-orange (#ff4522).
+const HDR_ALLY_DAY = new THREE.Color("#ffe680").multiplyScalar(3.4);
+const HDR_ALLY_NIGHT = new THREE.Color("#ffe680").multiplyScalar(4.3);
+const HDR_ENEMY_DAY = new THREE.Color("#ff4522").multiplyScalar(3.6);
+const HDR_ENEMY_NIGHT = new THREE.Color("#ff4522").multiplyScalar(4.6);
+const HDR_PRIMARY_DAY = new THREE.Color("#ff3a18").multiplyScalar(4.1);
+const HDR_PRIMARY_NIGHT = new THREE.Color("#ff3a18").multiplyScalar(5.0);
+const HDR_SUPPRESSION_DAY = new THREE.Color("#ff2d12").multiplyScalar(4.7);
+const HDR_SUPPRESSION_NIGHT = new THREE.Color("#ff2d12").multiplyScalar(5.6);
 
 const FORWARD_Z = new THREE.Vector3(0, 0, 1);
 const _dir = new THREE.Vector3();
@@ -71,8 +72,8 @@ export function TracerFx({ projectiles, paused }: EffectProps) {
   isNightRef.current = mission?.timeOfDay === TIME_OF_DAY.NIGHT;
 
   const { geometry, material } = useMemo(() => {
-    // Tapered glowing streak: bright tip at z=0, trailing backward to z=-1 along -velocity
-    const geo = new THREE.CylinderGeometry(0.016, 0.036, 1.0, 6, 1, true);
+    // Tapered glowing streak (~0.08m diameter at base, bright tip at z=0, trailing to z=-1)
+    const geo = new THREE.CylinderGeometry(0.022, 0.042, 1.0, 6, 1, true);
     geo.rotateX(Math.PI / 2);
     geo.translate(0, 0, -0.5);
 
@@ -111,14 +112,18 @@ export function TracerFx({ projectiles, paused }: EffectProps) {
 
     const isNight = isNightRef.current;
     const widthScale =
-      (isNight ? 1.4 : 1.0) *
-      (isSuppression ? 1.45 : isPrimary ? 1.18 : 1.0);
-    const baseLength = isNight ? 5.5 : 3.0;
-    const weaponLengthFactor = THREE.MathUtils.clamp(tracer.length / 4, 0.75, 1.8);
+      (isNight ? 1.3 : 1.0) *
+      (isSuppression ? 1.35 : isPrimary ? 1.15 : 1.0);
+    const baseLength = isNight ? 5.2 : 4.0;
+    const weaponLengthFactor = THREE.MathUtils.clamp(
+      tracer.length / 7,
+      0.85,
+      1.6,
+    );
     const lengthScale =
       baseLength *
       weaponLengthFactor *
-      (isSuppression ? 1.45 : isPrimary ? 1.2 : 1.0);
+      (isSuppression ? 1.35 : isPrimary ? 1.15 : 1.0);
 
     const entry = poolRef.current[cursorRef.current++ % MAX_TRACERS];
     entry.active = true;
@@ -183,11 +188,16 @@ export function TracerFx({ projectiles, paused }: EffectProps) {
 
       const speedSq = projectile.velocity.lengthSq();
       if (speedSq < 1e-6) continue;
-      _dir.copy(projectile.velocity).multiplyScalar(1 / Math.sqrt(speedSq));
+      const speed = Math.sqrt(speedSq);
+      _dir.copy(projectile.velocity).multiplyScalar(1 / speed);
       _quat.setFromUnitVectors(FORWARD_Z, _dir);
 
-      // Don't stretch behind the muzzle right after leaving the barrel
-      const visibleLength = Math.min(entry.length, Math.max(0.6, entry.travel));
+      // Stretch Z slightly with projectile velocity so high-speed rounds read as crisp streaks
+      const speedStretch = THREE.MathUtils.clamp(speed / 700, 0.75, 1.55);
+      const visibleLength = Math.min(
+        entry.length * speedStretch,
+        Math.max(0.7, entry.travel),
+      );
       _scale.set(entry.width, entry.width, visibleLength);
       _matrix.compose(projectile.position, _quat, _scale);
 

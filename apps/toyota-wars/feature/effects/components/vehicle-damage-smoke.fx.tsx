@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { COMBAT_CONFIG, partHealthRatio } from "@toyota/combat";
+import { partHealthRatio } from "@toyota/combat";
 import {
   useVehicleDamage,
   useVehicleIdentity,
@@ -14,15 +14,15 @@ import { useGameFrame } from "@/render-loop";
 import { getFailureState } from "@/lib/game/failure-sequence";
 
 const HOOD_SMOKE_POSITION: [number, number, number] = [0, 0.95, 1.9];
-const DAMAGE_SMOKE_THRESHOLD = Math.max(
-  COMBAT_CONFIG.PLAYER_DAMAGE_SMOKE_HEALTH_FRACTION,
-  0.6,
-);
-const CRITICAL_FIRE_SEVERITY = 0.66;
+// HP < 50% -> light gray smoke; HP < 25% (severity >= 0.5) -> dark charcoal smoke + orange embers
+const DAMAGE_SMOKE_THRESHOLD = 0.5;
+const CRITICAL_EMBER_SEVERITY = 0.5;
+const CRITICAL_FIRE_SEVERITY = 0.62;
 const MAX_EMIT_DISTANCE_SQ = 320 * 320;
 
 const MAX_DAMAGE_SMOKE = 440;
 const MAX_DAMAGE_FIRE = 120;
+const MAX_DAMAGE_EMBERS = 96;
 
 // Shared desert crosswind direction matching wreck smoke plumes
 const WIND_X = 2.6;
@@ -34,6 +34,7 @@ interface DamageEmitterEntry {
   severity: number;
   smokeAcc: number;
   fireAcc: number;
+  emberAcc: number;
   hasLastPos: boolean;
   lastX: number;
   lastY: number;
@@ -570,6 +571,163 @@ class EngineFirePool {
   }
 }
 
+class EngineEmberPool {
+  readonly mesh: THREE.InstancedMesh;
+  readonly material: THREE.ShaderMaterial;
+
+  private readonly spawnPos = new Float32Array(MAX_DAMAGE_EMBERS * 3);
+  private readonly vel = new Float32Array(MAX_DAMAGE_EMBERS * 3);
+  private readonly params = new Float32Array(MAX_DAMAGE_EMBERS * 4);
+  private readonly spawnPosAttr: THREE.InstancedBufferAttribute;
+  private readonly velAttr: THREE.InstancedBufferAttribute;
+  private readonly paramsAttr: THREE.InstancedBufferAttribute;
+  private cursor = 0;
+
+  constructor() {
+    const geo = new THREE.PlaneGeometry(0.11, 0.11);
+
+    for (let i = 0; i < MAX_DAMAGE_EMBERS; i += 1) {
+      this.params[i * 4] = -9999;
+      this.params[i * 4 + 1] = 1;
+    }
+
+    this.spawnPosAttr = new THREE.InstancedBufferAttribute(this.spawnPos, 3);
+    this.velAttr = new THREE.InstancedBufferAttribute(this.vel, 3);
+    this.paramsAttr = new THREE.InstancedBufferAttribute(this.params, 4);
+    this.spawnPosAttr.setUsage(THREE.DynamicDrawUsage);
+    this.velAttr.setUsage(THREE.DynamicDrawUsage);
+    this.paramsAttr.setUsage(THREE.DynamicDrawUsage);
+
+    geo.setAttribute("aSpawnPos", this.spawnPosAttr);
+    geo.setAttribute("aVel", this.velAttr);
+    geo.setAttribute("aParams", this.paramsAttr);
+
+    this.material = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+      uniforms: {
+        uTime: { value: 0 },
+      },
+      vertexShader: /* glsl */ `
+        attribute vec3 aSpawnPos;
+        attribute vec3 aVel;
+        attribute vec4 aParams; // x: spawnTime, y: life, z: size, w: seed
+
+        uniform float uTime;
+
+        varying vec2 vUv;
+        varying float vAgeNorm;
+
+        void main() {
+          float age = uTime - aParams.x;
+          float life = max(aParams.y, 0.001);
+          float t = age / life;
+          vAgeNorm = t;
+          vUv = uv;
+
+          if (age < 0.0 || t >= 1.0) {
+            gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+            return;
+          }
+
+          vec3 worldCenter = aSpawnPos + vec3(
+            aVel.x * age,
+            aVel.y * age - 6.5 * age * age,
+            aVel.z * age
+          );
+
+          float size = aParams.z * (1.0 - t * 0.65);
+          vec3 camRight = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+          vec3 camUp    = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+          vec3 worldPos = worldCenter
+            + camRight * (position.x * size)
+            + camUp    * (position.y * size);
+
+          gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec2 vUv;
+        varying float vAgeNorm;
+
+        void main() {
+          if (vAgeNorm < 0.0 || vAgeNorm >= 1.0) discard;
+          float d = length(vUv - 0.5);
+          float glow = smoothstep(0.5, 0.05, d);
+          float alpha = glow * (1.0 - vAgeNorm);
+          if (alpha < 0.01) discard;
+          vec3 col = mix(vec3(3.6, 1.75, 0.25), vec3(2.4, 0.45, 0.05), vAgeNorm);
+          gl_FragColor = vec4(col * alpha, alpha);
+        }
+      `,
+    });
+
+    this.mesh = new THREE.InstancedMesh(geo, this.material, MAX_DAMAGE_EMBERS);
+    this.mesh.name = "fx:vehicle-damage-embers";
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 4;
+
+    const identity = new THREE.Matrix4();
+    for (let i = 0; i < MAX_DAMAGE_EMBERS; i += 1) {
+      this.mesh.setMatrixAt(i, identity);
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  emit(
+    x: number,
+    y: number,
+    z: number,
+    vx: number,
+    vy: number,
+    vz: number,
+    nowSec: number,
+    life: number,
+    size: number,
+    seed: number,
+  ): void {
+    const idx = this.cursor;
+    this.cursor = (this.cursor + 1) % MAX_DAMAGE_EMBERS;
+
+    const p3 = idx * 3;
+    this.spawnPos[p3] = x;
+    this.spawnPos[p3 + 1] = y;
+    this.spawnPos[p3 + 2] = z;
+
+    this.vel[p3] = vx;
+    this.vel[p3 + 1] = vy;
+    this.vel[p3 + 2] = vz;
+
+    const p4 = idx * 4;
+    this.params[p4] = nowSec;
+    this.params[p4 + 1] = life;
+    this.params[p4 + 2] = size;
+    this.params[p4 + 3] = seed;
+
+    this.spawnPosAttr.addUpdateRange(p3, 3);
+    this.velAttr.addUpdateRange(p3, 3);
+    this.paramsAttr.addUpdateRange(p4, 4);
+    this.spawnPosAttr.needsUpdate = true;
+    this.velAttr.needsUpdate = true;
+    this.paramsAttr.needsUpdate = true;
+  }
+
+  clear(): void {
+    for (let i = 0; i < MAX_DAMAGE_EMBERS; i += 1) {
+      this.params[i * 4] = -9999;
+    }
+    this.paramsAttr.clearUpdateRanges();
+    this.paramsAttr.needsUpdate = true;
+  }
+
+  dispose(): void {
+    this.mesh.geometry.dispose();
+    this.material.dispose();
+  }
+}
+
 /**
  * Lightweight per-vehicle hood anchor. Registers damaged vehicles (player,
  * allies, and enemies alike) into the shared GPU-instanced `VehicleDamageSmokePoolFx`
@@ -617,6 +775,7 @@ export function VehicleDamageSmokeFx() {
         severity,
         smokeAcc: Math.random() * 0.1,
         fireAcc: 0,
+        emberAcc: 0,
         hasLastPos: false,
         lastX: 0,
         lastY: 0,
@@ -642,18 +801,21 @@ export function VehicleDamageSmokePoolFx() {
   const { camera } = useThree();
   const smokePool = useMemo(() => new DamageSmokePool(), []);
   const firePool = useMemo(() => new EngineFirePool(), []);
+  const emberPool = useMemo(() => new EngineEmberPool(), []);
   const simTimeRef = useRef(0);
 
   useEffect(() => {
     return () => {
       smokePool.dispose();
       firePool.dispose();
+      emberPool.dispose();
     };
-  }, [firePool, smokePool]);
+  }, [emberPool, firePool, smokePool]);
 
   useFxEvent("clear", () => {
     smokePool.clear();
     firePool.clear();
+    emberPool.clear();
   });
 
   useGameFrame((_, rawDelta) => {
@@ -663,6 +825,7 @@ export function VehicleDamageSmokePoolFx() {
 
     smokePool.material.uniforms.uTime.value = nowSec;
     firePool.material.uniforms.uTime.value = nowSec;
+    emberPool.material.uniforms.uTime.value = nowSec;
 
     if (activeDamageEmitters.size === 0 || dt <= 1e-5) return;
 
@@ -723,6 +886,32 @@ export function VehicleDamageSmokePoolFx() {
         );
       }
 
+      // HP < 25% -> pop 2-3 bright orange ember sparks from the hood periodically
+      if (sev >= CRITICAL_EMBER_SEVERITY) {
+        const emberStrength =
+          (sev - CRITICAL_EMBER_SEVERITY) / (1 - CRITICAL_EMBER_SEVERITY);
+        emitter.emberAcc += dt;
+        const burstInterval = 0.55 - emberStrength * 0.28;
+        if (emitter.emberAcc >= burstInterval) {
+          emitter.emberAcc -= burstInterval;
+          const popCount = 2 + (Math.random() < 0.5 ? 1 : 0);
+          for (let e = 0; e < popCount; e += 1) {
+            emberPool.emit(
+              WORLD_POS.x + (Math.random() - 0.5) * 0.45,
+              WORLD_POS.y + 0.05,
+              WORLD_POS.z + (Math.random() - 0.5) * 0.45,
+              vx * 0.6 + (Math.random() - 0.5) * 3.2,
+              3.2 + Math.random() * 2.8,
+              vz * 0.6 + (Math.random() - 0.5) * 3.2,
+              nowSec,
+              0.45 + Math.random() * 0.35,
+              0.85 + Math.random() * 0.7,
+              Math.random(),
+            );
+          }
+        }
+      }
+
       if (sev >= CRITICAL_FIRE_SEVERITY) {
         const fireStrength =
           (sev - CRITICAL_FIRE_SEVERITY) / (1 - CRITICAL_FIRE_SEVERITY);
@@ -756,6 +945,7 @@ export function VehicleDamageSmokePoolFx() {
     <group name="fx:vehicle-damage-smoke-pool">
       <primitive object={smokePool.mesh} />
       <primitive object={firePool.mesh} />
+      <primitive object={emberPool.mesh} />
     </group>
   );
 }
