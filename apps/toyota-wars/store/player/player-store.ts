@@ -10,6 +10,7 @@ import {
   WEAPONS,
   WeaponCelebrationSystem,
   getVehicleDamageEffects,
+  partHealthRatio,
   projectPartHealth,
   type AimingMode,
   type AimState,
@@ -26,7 +27,11 @@ const PLAYER_HEAT_DECAY_PER_SEC = 0.35;
 const PLAYER_HEAT_OVERHEAT = 1;
 const PLAYER_HEAT_RECOVER = 0.55;
 import type { ArenaRuntime } from "@/lib/map/arena";
-import { createTankBody } from "@/lib/movement/movement.body";
+import {
+  createRaycastVehicleBody,
+  type RaycastVehicleBody,
+} from "@/lib/vehicles/raycast-vehicle.body";
+import { createPlayerRaycastVehicleConfig } from "@/lib/vehicles/raycast-vehicle.config";
 import type { DriveCommand } from "@/lib/movement/movement.types";
 import { SQUAD_CONFIG } from "@/lib/squad/squad.config";
 import type { FireDesignationGroup } from "@/lib/squad/squad.types";
@@ -37,9 +42,11 @@ import type {
 } from "@/lib/vehicles/vehicle.types";
 import type { VehicleMotion } from "@/lib/vehicles/vehicle.motion";
 import {
-  VEHICLE_PLATFORMS,
-  createPlayerBodyConfig,
-} from "@/lib/vehicles/vehicle.config";
+  createSpeedSenseState,
+  resetSpeedSenseState,
+  type SpeedSenseState,
+} from "@/lib/vehicles/speed-sense";
+import { VEHICLE_PLATFORMS } from "@/lib/vehicles/vehicle.config";
 import {
   createRecoilState,
   type RecoilRef,
@@ -64,9 +71,10 @@ export type PlayerStoreState = {
   playerWeapon: WeaponConfig;
   playerVehicle: VehiclePlatform;
   playerModel: VehicleModelId;
-  playerBody: ReturnType<typeof createTankBody>;
+  playerBody: RaycastVehicleBody;
   playerCommand: RefObject<DriveCommand>;
   playerMotion: RefObject<VehicleMotion>;
+  speedSenseRef: RefObject<SpeedSenseState>;
   playerPartHealth: ReturnType<typeof projectPartHealth>;
   playerDamageEffects: VehicleDamageEffects;
   aimRef: RefObject<AimState>;
@@ -118,10 +126,21 @@ export type PlayerStoreState = {
   dispose: () => void;
 };
 
+const MODEL_GLB_SCALE: Record<VehicleModelId, number> = {
+  "land-cruiser": 1.15,
+  hilux: 1.06,
+  hiace: 1.15,
+  radar: 1.15,
+};
+
 function buildBody(binding: VehicleBinding, arena: ArenaRuntime) {
   const vehicle = VEHICLE_PLATFORMS[binding.loadout.platform];
-  const bodyConfig = createPlayerBodyConfig(vehicle);
-  return createTankBody(
+  const initialWheelRadius = 0.395 * (MODEL_GLB_SCALE[binding.loadout.model] ?? 1.15);
+  const bodyConfig = createPlayerRaycastVehicleConfig(
+    vehicle,
+    initialWheelRadius,
+  );
+  return createRaycastVehicleBody(
     new Vector3(binding.position[0], 0, binding.position[1]),
     binding.heading,
     {
@@ -175,8 +194,10 @@ function derivePlayerState(
 }
 
 function applyDamageModifiers(
-  body: ReturnType<typeof createTankBody>,
+  body: RaycastVehicleBody,
   effects: VehicleDamageEffects,
+  partHealth: ReturnType<typeof projectPartHealth>,
+  maxHealth: number,
 ) {
   body.setDamageModifiers({
     maxSpeedFactor: effects.maxSpeedFactor,
@@ -184,6 +205,12 @@ function applyDamageModifiers(
     turnRateFactor: effects.turnRateFactor,
     tractionFactor: effects.tractionFactor,
   });
+  body.setWheelHealthFactors(
+    partHealthRatio(partHealth?.wheelFL, "wheelFL", maxHealth),
+    partHealthRatio(partHealth?.wheelFR, "wheelFR", maxHealth),
+    partHealthRatio(partHealth?.wheelRL, "wheelRL", maxHealth),
+    partHealthRatio(partHealth?.wheelRR, "wheelRR", maxHealth),
+  );
 }
 
 export function createPlayerStore({
@@ -236,6 +263,9 @@ export function createPlayerStore({
   const playerMotion: RefObject<VehicleMotion> = {
     current: { speed: 0, steer: 0 },
   };
+  const speedSenseRef: RefObject<SpeedSenseState> = {
+    current: createSpeedSenseState(),
+  };
   const aimRef: RefObject<AimState> = { current: { ...AIM_START } };
   const aimTargetRef: RefObject<Vector3 | null> = { current: null };
   const playerAimController: RefObject<AimController> = {
@@ -272,7 +302,12 @@ export function createPlayerStore({
         },
         combatApi.getState(),
       );
-      applyDamageModifiers(state.playerBody, derived.playerDamageEffects);
+      applyDamageModifiers(
+        state.playerBody,
+        derived.playerDamageEffects,
+        derived.playerPartHealth,
+        derived.playerMaxHealth,
+      );
       set(derived);
     };
 
@@ -288,6 +323,7 @@ export function createPlayerStore({
       playerBody: buildBody(initialBinding, arena),
       playerCommand,
       playerMotion,
+      speedSenseRef,
       aimRef,
       aimTargetRef,
       playerAimController,
@@ -527,7 +563,11 @@ export function createPlayerStore({
           bindingLoadoutChanged &&
           inputs.loadout !== undefined &&
           inputs.loadout.platform !== get().binding.loadout.platform;
-        const bodyChanged = arenaChanged || platformChanged;
+        const modelChanged =
+          bindingLoadoutChanged &&
+          inputs.loadout !== undefined &&
+          inputs.loadout.model !== get().binding.loadout.model;
+        const bodyChanged = arenaChanged || platformChanged || modelChanged;
         set({
           paused,
           roamActive,
@@ -566,6 +606,8 @@ export function createPlayerStore({
         playerCommand.current.desiredHeading = null;
         playerMotion.current.speed = 0;
         playerMotion.current.steer = 0;
+        playerMotion.current.wheels = undefined;
+        resetSpeedSenseState(speedSenseRef.current);
         aimRef.current = { ...AIM_START };
         aimTargetRef.current = null;
         playerAimController.current.setMode("auto");

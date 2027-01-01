@@ -1,9 +1,29 @@
+import type { RaycastVehicleBody } from "./raycast-vehicle.body";
+
 export const VEHICLE_STEERING = {
   wheelbase: 3.0,
   maxSteer: 0.5,
 } as const;
 
-export type VehicleMotion = { speed: number; steer: number };
+export type WheelVisualState = {
+  readonly suspensionOffset: number;
+  readonly steerAngle: number;
+  readonly spinAngle: number;
+  readonly grounded: boolean;
+  readonly lateralSlip: number;
+};
+
+export type VehicleMotion = {
+  speed: number;
+  steer: number;
+  /** Live 4-wheel telemetry [FL, FR, RL, RR] when driven by RaycastVehicleBody. */
+  wheels?: readonly [
+    WheelVisualState,
+    WheelVisualState,
+    WheelVisualState,
+    WheelVisualState,
+  ];
+};
 export type MotionSource = { speed: number; heading: number };
 
 export function steerFromYawRate(speed: number, yawRate: number): number {
@@ -30,4 +50,15 @@ export function updateVehicleMotion(
     state.speed,
     headingDelta / Math.max(delta, 1e-4),
   );
+  motion.wheels = undefined;
+}
+
+/** Syncs a VehicleMotion ref directly from a RaycastVehicleBody with zero allocations. */
+export function syncRaycastVehicleMotion(
+  motion: VehicleMotion,
+  body: RaycastVehicleBody,
+): void {
+  motion.speed = body.speed;
+  motion.steer = body.steerAngle;
+  motion.wheels = body.wheels;
 }

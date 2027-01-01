@@ -1,5 +1,6 @@
 // lib/audio/audio.procedural.ts
 import { MOVEMENT_CONFIG } from "@/lib/movement/movement.config";
+import { SPEED_SENSE_CONFIG } from "@/lib/vehicles/speed-sense";
 import {
   createSpatialOutput,
   getAudioContext,
@@ -18,6 +19,10 @@ export class ProceduralAudio {
   private static vehicleSource: AudioBufferSourceNode | null = null;
   private static vehicleGain: GainNode | null = null;
   private static vehicleSourcePending = false;
+  private static windSource: AudioBufferSourceNode | null = null;
+  private static windFilter: BiquadFilterNode | null = null;
+  private static windGain: GainNode | null = null;
+  private static windNoiseBuffer: AudioBuffer | null = null;
   private static vehicleLoops = new Map<string, VehicleLoop>();
   private static vehicleLoopPending = new Set<string>();
 
@@ -59,6 +64,7 @@ export class ProceduralAudio {
     src: string,
     fallback?: () => void,
     position?: AudioPosition,
+    playbackRate = 1,
   ): Promise<void> {
     try {
       const ctx = this.getContext();
@@ -72,6 +78,9 @@ export class ProceduralAudio {
 
       const source = ctx.createBufferSource();
       source.buffer = buffer;
+      if (playbackRate !== 1) {
+        source.playbackRate.value = playbackRate;
+      }
       source.connect(createSpatialOutput(ctx, position));
       source.start();
     } catch (error) {
@@ -80,9 +89,21 @@ export class ProceduralAudio {
     }
   }
 
+  public static playRocketExplosion(position?: AudioPosition): void {
+    const rate = 0.93 + Math.random() * 0.14;
+    void this.playSample(
+      "/audio/type63_explosioN.mp3",
+      () => this.playExplosion(position),
+      position,
+      rate,
+    );
+  }
+
   public static playVehicleExplosion(position?: AudioPosition): void {
-    void this.playSample("/audio/explosion_car.mp3", () =>
-      this.playExplosion(position),
+    void this.playSample(
+      "/audio/explosion_car.mp3",
+      () => this.playExplosion(position),
+      position,
     );
   }
 
@@ -140,6 +161,108 @@ export class ProceduralAudio {
     const ctx = this.getContext();
     if (!ctx || !this.vehicleGain) return;
     this.vehicleGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+  }
+
+  private static getOrCreatePinkNoiseBuffer(ctx: AudioContext): AudioBuffer {
+    if (
+      this.windNoiseBuffer &&
+      this.windNoiseBuffer.sampleRate === ctx.sampleRate
+    ) {
+      return this.windNoiseBuffer;
+    }
+
+    const durationSec = 2;
+    const length = Math.floor(ctx.sampleRate * durationSec);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    // Paul Kellet's 7-pole pink noise filter for natural rushing desert air
+    let b0 = 0;
+    let b1 = 0;
+    let b2 = 0;
+    let b3 = 0;
+    let b4 = 0;
+    let b5 = 0;
+    let b6 = 0;
+    for (let i = 0; i < length; i += 1) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.969 * b2 + white * 0.153852;
+      b3 = 0.8665 * b3 + white * 0.3104856;
+      b4 = 0.55 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.016898;
+      const pink = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362;
+      b6 = white * 0.115926;
+      data[i] = pink * 0.11;
+    }
+
+    // Crossfade the final 1024 samples with the start for a click-free 2s loop
+    const fadeSamples = Math.min(1024, Math.floor(length * 0.05));
+    for (let i = 0; i < fadeSamples; i += 1) {
+      const t = i / fadeSamples;
+      const tailIdx = length - fadeSamples + i;
+      data[tailIdx] = data[tailIdx] * (1 - t) + data[i] * t;
+    }
+
+    this.windNoiseBuffer = buffer;
+    return buffer;
+  }
+
+  private static ensureWindLoop(ctx: AudioContext): void {
+    if (this.windSource && this.windFilter && this.windGain) return;
+    const cfg = SPEED_SENSE_CONFIG.windAudio;
+    const source = ctx.createBufferSource();
+    source.buffer = this.getOrCreatePinkNoiseBuffer(ctx);
+    source.loop = true;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = cfg.minFreq;
+    filter.Q.value = cfg.minQ;
+
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(getMasterAudioDestination(ctx));
+    source.start();
+
+    this.windSource = source;
+    this.windFilter = filter;
+    this.windGain = gain;
+  }
+
+  /** Updates the bandpass-filtered procedural wind loop from normalized windFactor (0..1). */
+  public static updateWindLoop(windFactor: number): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    const clamped = Math.max(0, Math.min(1, windFactor));
+    if (clamped <= 0.002) {
+      if (this.windGain) {
+        this.windGain.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+      }
+      return;
+    }
+
+    this.ensureWindLoop(ctx);
+    if (!this.windFilter || !this.windGain) return;
+
+    const cfg = SPEED_SENSE_CONFIG.windAudio;
+    const targetFreq = cfg.minFreq + (cfg.maxFreq - cfg.minFreq) * clamped;
+    const targetQ = cfg.minQ + (cfg.maxQ - cfg.minQ) * clamped;
+    const targetGain = cfg.maxGain * Math.pow(clamped, 0.9);
+    this.windFilter.frequency.setTargetAtTime(targetFreq, ctx.currentTime, 0.06);
+    this.windFilter.Q.setTargetAtTime(targetQ, ctx.currentTime, 0.06);
+    this.windGain.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.06);
+  }
+
+  public static stopWindLoop(): void {
+    const ctx = this.getContext();
+    if (!ctx || !this.windGain) return;
+    this.windGain.gain.setTargetAtTime(0, ctx.currentTime, 0.06);
   }
 
   public static startVehicleLoop(id: string): void {
@@ -334,7 +457,7 @@ export class ProceduralAudio {
 
       const output = createSpatialOutput(ctx, position);
       const now = ctx.currentTime;
-      const duration = 0.9;
+      const duration = 1.35;
       const bufferSize = Math.floor(ctx.sampleRate * duration);
       const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const data = buffer.getChannelData(0);
@@ -348,12 +471,12 @@ export class ProceduralAudio {
 
       const filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
-      filter.frequency.setValueAtTime(900, now);
-      filter.frequency.exponentialRampToValueAtTime(60, now + duration * 0.85);
+      filter.frequency.setValueAtTime(1150, now);
+      filter.frequency.exponentialRampToValueAtTime(48, now + duration * 0.88);
 
       const gainNode = ctx.createGain();
       gainNode.gain.setValueAtTime(0.001, now);
-      gainNode.gain.exponentialRampToValueAtTime(0.9, now + 0.015);
+      gainNode.gain.exponentialRampToValueAtTime(1.0, now + 0.012);
       gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
       noiseSource.connect(filter);
@@ -365,13 +488,13 @@ export class ProceduralAudio {
 
       const thump = ctx.createOscillator();
       thump.type = "sine";
-      thump.frequency.setValueAtTime(82, now);
-      thump.frequency.exponentialRampToValueAtTime(28, now + duration * 0.65);
+      thump.frequency.setValueAtTime(95, now);
+      thump.frequency.exponentialRampToValueAtTime(24, now + duration * 0.7);
 
       const thumpGain = ctx.createGain();
       thumpGain.gain.setValueAtTime(0.001, now);
-      thumpGain.gain.exponentialRampToValueAtTime(0.55, now + 0.02);
-      thumpGain.gain.exponentialRampToValueAtTime(0.001, now + duration * 0.75);
+      thumpGain.gain.exponentialRampToValueAtTime(0.7, now + 0.018);
+      thumpGain.gain.exponentialRampToValueAtTime(0.001, now + duration * 0.8);
 
       thump.connect(thumpGain);
       thumpGain.connect(output);
@@ -448,26 +571,57 @@ export class ProceduralAudio {
 
       const output = createSpatialOutput(ctx, position);
       const now = ctx.currentTime;
-      const duration = 0.25;
+      // Randomize pitch 0.90..1.15 so rapid near-misses never sound robotic
+      const pitch = 0.9 + Math.random() * 0.25;
+
+      // 1. Sharp supersonic crack transient (18ms)
+      const crackDur = 0.024;
+      const crackSamples = Math.floor(ctx.sampleRate * crackDur);
+      const crackBuf = ctx.createBuffer(1, crackSamples, ctx.sampleRate);
+      const crackData = crackBuf.getChannelData(0);
+      for (let i = 0; i < crackSamples; i += 1) {
+        const env = Math.exp(-i / (crackSamples * 0.22));
+        crackData[i] = (Math.random() * 2 - 1) * env;
+      }
+      const crackSrc = ctx.createBufferSource();
+      crackSrc.buffer = crackBuf;
+      crackSrc.playbackRate.value = pitch;
+
+      const crackFilter = ctx.createBiquadFilter();
+      crackFilter.type = "highpass";
+      crackFilter.frequency.setValueAtTime(1800 * pitch, now);
+
+      const crackGain = ctx.createGain();
+      crackGain.gain.setValueAtTime(0.65, now);
+      crackGain.gain.exponentialRampToValueAtTime(0.001, now + crackDur);
+
+      crackSrc.connect(crackFilter);
+      crackFilter.connect(crackGain);
+      crackGain.connect(output);
+      crackSrc.start(now);
+      crackSrc.stop(now + crackDur);
+
+      // 2. Descending Doppler zip tail
+      const duration = 0.19;
       const bufferSize = Math.floor(ctx.sampleRate * duration);
       const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const data = buffer.getChannelData(0);
-
-      for (let i = 0; i < bufferSize; i++) {
+      for (let i = 0; i < bufferSize; i += 1) {
         data[i] = Math.random() * 2 - 1;
       }
 
       const noiseSource = ctx.createBufferSource();
       noiseSource.buffer = buffer;
+      noiseSource.playbackRate.value = pitch;
 
       const filter = ctx.createBiquadFilter();
       filter.type = "bandpass";
-      filter.frequency.setValueAtTime(4000 + Math.random() * 2000, now);
-      filter.frequency.exponentialRampToValueAtTime(800, now + duration);
-      filter.Q.setValueAtTime(2, now);
+      filter.frequency.setValueAtTime((4200 + Math.random() * 1400) * pitch, now);
+      filter.frequency.exponentialRampToValueAtTime(700 * pitch, now + duration);
+      filter.Q.setValueAtTime(2.6, now);
 
       const gainNode = ctx.createGain();
-      gainNode.gain.setValueAtTime(0.4, now);
+      gainNode.gain.setValueAtTime(0.38, now);
       gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
       noiseSource.connect(filter);

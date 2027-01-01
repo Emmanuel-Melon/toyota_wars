@@ -13,14 +13,13 @@ import type {
   VehicleModelId,
   VehiclePlatformId,
 } from "@/lib/vehicles/vehicle.types";
+import type { VehicleMotion } from "@/lib/vehicles/vehicle.motion";
+import type { GlbWheelMountLike } from "@/lib/vehicles/raycast-vehicle.body";
 import type { RecoilRef } from "@/feature/vehciles/hooks/use-wreck-visual";
 
 export type VehiclePartHealth = Partial<Record<VehiclePart, number>>;
 
-export type VehicleMotion = {
-  speed: number;
-  steer: number;
-};
+export type { VehicleMotion };
 
 export interface VehicleState {
   unitId: string;
@@ -43,6 +42,12 @@ export interface VehicleState {
   motionRef?: RefObject<VehicleMotion>;
   /** Barrel/vehicle recoil state; absent on vehicles without recoil effects. */
   recoilRef?: RecoilRef;
+  /** Optional hook invoked when GLB wheel mounts finish loading to calibrate raycast anchors. */
+  onChassisReady?: (
+    mounts: readonly GlbWheelMountLike[],
+    wheelRadius: number,
+    scale: number,
+  ) => void;
 }
 
 export interface VehicleStoreState extends VehicleState {

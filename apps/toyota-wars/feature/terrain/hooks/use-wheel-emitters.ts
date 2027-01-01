@@ -2,10 +2,22 @@
 import { useCallback, useRef } from "react";
 import { Environment, Vehicle } from "@toyota/models";
 
+export type WheelContactLike = {
+  readonly grounded: boolean;
+  readonly lateralSlip: number;
+  readonly worldContact: { readonly x: number; readonly z: number };
+};
+
 export type VehicleBodyLike = {
   position: { x: number; y: number; z: number };
   heading: number;
   speed: number;
+  wheels?: readonly [
+    WheelContactLike,
+    WheelContactLike,
+    WheelContactLike,
+    WheelContactLike,
+  ];
 };
 
 export type VehicleWheelEmitter = Environment.WheelEmitter & {
@@ -44,8 +56,22 @@ export function fillWheelEmitters(
 ): VehicleWheelEmitter[] {
   const speed = body.speed;
   const absSpeed = Math.abs(speed);
-  const strength =
-    absSpeed < 1.5 ? 0 : isOffRoad(body.position.x, body.position.z) ? 1 : 0.12;
+  const raycastWheels = body.wheels;
+
+  let maxSlip = 0;
+  if (raycastWheels) {
+    for (let i = 0; i < 4; i += 1) {
+      const s = Math.abs(raycastWheels[i].lateralSlip);
+      if (s > maxSlip) maxSlip = s;
+    }
+  }
+
+  const moving = absSpeed >= 1.5 || maxSlip >= 1.2;
+  const strength = !moving
+    ? 0
+    : isOffRoad(body.position.x, body.position.z)
+      ? 1
+      : 0.12;
   out.length = 0;
   if (strength === 0) return out;
 
@@ -56,6 +82,9 @@ export function fillWheelEmitters(
   const dirZ = cos * dir;
 
   for (let i = 0; i < WHEELS.length; i += 1) {
+    const rw = raycastWheels?.[i];
+    if (rw && !rw.grounded) continue;
+
     const wheel = WHEELS[i];
     let entry = pool[i];
     if (!entry) {
@@ -73,9 +102,14 @@ export function fillWheelEmitters(
     }
     entry.vehicleId = vehicleId;
     entry.wheelId = wheel.id;
-    entry.x = body.position.x + wheel.x * cos + wheel.z * sin;
-    entry.z = body.position.z - wheel.x * sin + wheel.z * cos;
-    entry.speed = absSpeed;
+    if (rw) {
+      entry.x = rw.worldContact.x;
+      entry.z = rw.worldContact.z;
+    } else {
+      entry.x = body.position.x + wheel.x * cos + wheel.z * sin;
+      entry.z = body.position.z - wheel.x * sin + wheel.z * cos;
+    }
+    entry.speed = Math.max(absSpeed, rw ? Math.abs(rw.lateralSlip) : 0);
     entry.dirX = dirX;
     entry.dirZ = dirZ;
     entry.strength = strength;

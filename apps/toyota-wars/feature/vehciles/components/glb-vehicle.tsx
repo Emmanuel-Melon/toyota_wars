@@ -15,6 +15,7 @@ import {
 } from "@toyota/combat";
 import { useVehicleContext } from "@/store/vehicle/vehicle-selectors";
 import { RIDE_HEIGHT } from "@/lib/vehicles/ride-height";
+import { coreSquadMemberForUnitId } from "@/lib/squad/player-squad";
 import type { VehicleModelId } from "@/lib/vehicles/vehicle.types";
 import { hashUnitId } from "@/feature/vehciles/hooks/use-wreck-visual";
 import { getWreckProfile } from "@/lib/vehicles/wreck-profile";
@@ -50,6 +51,13 @@ const WHEEL_PART_FOR_CORNER: Record<Vehicle.VehicleWheelCorner, VehiclePart> = {
   FR: "wheelFR",
   RL: "wheelRL",
   RR: "wheelRR",
+};
+
+const WHEEL_INDEX_FOR_CORNER: Record<Vehicle.VehicleWheelCorner, 0 | 1 | 2 | 3> = {
+  FL: 0,
+  FR: 1,
+  RL: 2,
+  RR: 3,
 };
 
 export function glbWeaponUrlFor(weaponId?: WeaponId): string | undefined {
@@ -103,10 +111,17 @@ function GlbVehicleInner({
     aimTargetRef,
     motionRef,
     recoilRef,
+    onChassisReady,
   } = useVehicleContext();
 
   const resolvedScale = scale ?? glbScaleForModel(model);
   const wreckProfile = useMemo(() => getWreckProfile(unitId), [unitId]);
+  const squadBadge = useMemo(() => {
+    if (team !== "ally") return null;
+    const member = coreSquadMemberForUnitId(unitId);
+    if (!member) return null;
+    return { slot: member.slot, label: member.shortLabel };
+  }, [team, unitId]);
 
   const wreckGroupRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
@@ -202,21 +217,54 @@ function GlbVehicleInner({
     aimTargetRef,
   });
 
-  // Drive unsprung wheel spin & front-axle steering from motionRef
+  const restWheelYByCorner = useMemo(() => {
+    const map: Record<Vehicle.VehicleWheelCorner, number> = {
+      FL: chassis.wheelRadius,
+      FR: chassis.wheelRadius,
+      RL: chassis.wheelRadius,
+      RR: chassis.wheelRadius,
+    };
+    for (let i = 0; i < chassis.wheelMounts.length; i += 1) {
+      const m = chassis.wheelMounts[i];
+      map[m.key] = m.position[1];
+    }
+    return map;
+  }, [chassis]);
+
+  useEffect(() => {
+    onChassisReady?.(chassis.wheelMounts, chassis.wheelRadius, resolvedScale);
+  }, [chassis, onChassisReady, resolvedScale]);
+
+  // Drive unsprung wheel suspension travel, front-axle steering & spin from motionRef
   useFrame((_, delta) => {
     const m = motionRef?.current;
     if (!m || wrecked) return;
-    const effectiveRadius = chassis.wheelRadius * resolvedScale;
-    wheelAngleRef.current += (m.speed / Math.max(0.1, effectiveRadius)) * delta;
+    const wheelStates = m.wheels;
+    if (!wheelStates) {
+      const effectiveRadius = chassis.wheelRadius * resolvedScale;
+      wheelAngleRef.current +=
+        (m.speed / Math.max(0.1, effectiveRadius)) * delta;
+    }
 
+    const invScale = 1 / Math.max(0.01, resolvedScale);
     for (let i = 0; i < rig.wheels.length; i += 1) {
       const w = rig.wheels[i];
       const part = WHEEL_PART_FOR_CORNER[w.key];
       const detached = isPartDestroyed(partHealth?.[part], part, maxHealth);
       w.steerGroup.visible = !detached;
       if (detached) continue;
-      w.spinGroup.rotation.x = wheelAngleRef.current;
-      w.steerGroup.rotation.y = w.steers ? m.steer : 0;
+
+      const restY = restWheelYByCorner[w.key];
+      if (wheelStates) {
+        const ws = wheelStates[WHEEL_INDEX_FOR_CORNER[w.key]];
+        w.steerGroup.position.y = restY + ws.suspensionOffset * invScale;
+        w.steerGroup.rotation.y = w.steers ? ws.steerAngle : 0;
+        w.spinGroup.rotation.x = ws.spinAngle;
+      } else {
+        w.steerGroup.position.y = restY;
+        w.spinGroup.rotation.x = wheelAngleRef.current;
+        w.steerGroup.rotation.y = w.steers ? m.steer : 0;
+      }
     }
   });
 
@@ -256,6 +304,7 @@ function GlbVehicleInner({
             health={wrecked ? 0 : health}
             maxHealth={maxHealth}
             team={team}
+            squadBadge={squadBadge}
             barPosition={[0, 2.35, 0]}
             showHealthBar={showHealthBar && !wrecked}
           >

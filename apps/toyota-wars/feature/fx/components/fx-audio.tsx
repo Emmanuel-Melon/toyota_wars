@@ -14,12 +14,14 @@ import {
 } from "@/lib/audio/audio.context";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { useFxEvent } from "@/store/fx/fx-selectors";
+import { useRoamActive } from "@/store/camera-mode/camera-mode-selectors";
 
 const listenerForward = new THREE.Vector3();
 
 export function FxAudio() {
   const playerStoreApi = usePlayerStoreApi();
   const camera = useThree((state) => state.camera);
+  const roamActive = useRoamActive();
 
   useEffect(() => {
     const offUnlock = installAudioUnlock();
@@ -35,6 +37,7 @@ export function FxAudio() {
         camera.remove(listener);
       }
       ProceduralAudio.stopVehicleAudio();
+      ProceduralAudio.stopWindLoop();
       ProceduralAudio.stopAllVehicleLoops();
     };
   }, [camera]);
@@ -43,12 +46,15 @@ export function FxAudio() {
     camera.getWorldDirection(listenerForward);
     updateAudioListener(camera.position, listenerForward);
 
-    const { playerBody, paused, destroyed, vehicleHalted } =
+    const { playerBody, speedSenseRef, paused, destroyed, vehicleHalted } =
       playerStoreApi.getState();
-    if (paused || destroyed || vehicleHalted) {
+    if (paused || destroyed || vehicleHalted || roamActive) {
       ProceduralAudio.stopVehicleAudio();
+      ProceduralAudio.stopWindLoop();
       return;
     }
+
+    ProceduralAudio.updateWindLoop(speedSenseRef.current.windFactor);
 
     const speed = Math.abs(playerBody.speed);
     if (speed <= 0.5) {
@@ -71,7 +77,13 @@ export function FxAudio() {
   useFxEvent("arrivalCue", (e) => {
     ProceduralAudio.playDistantArrivalRumble(e.position);
   });
-  useFxEvent("explosion", (e) => ProceduralAudio.playExplosion(e.position));
+  useFxEvent("explosion", (e) => {
+    if (e.weapon === "type63") {
+      ProceduralAudio.playRocketExplosion(e.position);
+    } else {
+      ProceduralAudio.playExplosion(e.position);
+    }
+  });
   useFxEvent("vehicleDestroyed", (e) =>
     ProceduralAudio.playVehicleExplosion(e.position),
   );

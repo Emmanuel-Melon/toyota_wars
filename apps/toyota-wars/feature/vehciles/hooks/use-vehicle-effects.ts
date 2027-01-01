@@ -274,25 +274,40 @@ export function useVehicleEffects({
     );
     body.position.set(0, (Math.random() - 0.5) * j * 0.4, -back.current.x);
 
-    const speed = motionRef?.current.speed ?? 0;
-    if (Math.abs(speed) > 2) {
-      trail.current += Math.abs(speed) * dt * 0.8;
+    const motion = motionRef?.current;
+    const speed = motion?.speed ?? 0;
+    const wheelStates = motion?.wheels;
+    const rearSlip = wheelStates
+      ? Math.max(
+          Math.abs(wheelStates[2].lateralSlip),
+          Math.abs(wheelStates[3].lateralSlip),
+        )
+      : 0;
+    const drifting = rearSlip > 2.2;
+    const dustDrive = Math.abs(speed) + (drifting ? rearSlip * 1.4 : 0);
+    if (dustDrive > 2) {
+      trail.current += dustDrive * dt * 0.8;
       while (trail.current >= 1) {
         trail.current -= 1;
         _d.set(0, 0, 1).transformDirection(vehicle.matrixWorld);
-        _d.multiplyScalar(-Math.sign(speed));
+        _d.multiplyScalar(-Math.sign(speed || 1));
         for (const side of [-1, 1]) {
           const rear = frame.axles.find((a) => !a.steers) ?? frame.axles[0];
           if (!wheelActive(rear.z, side)) continue;
+          // Skip airborne rear wheels when driven by raycast suspension
+          if (wheelStates) {
+            const rearWheel = side > 0 ? wheelStates[2] : wheelStates[3];
+            if (!rearWheel.grounded) continue;
+          }
           dust.emit({
             origin: wheelContact(vehicle, side, rear.z, _p),
             dir: _d,
-            count: 1,
-            speed: Math.min(Math.abs(speed) * 0.25, 3),
-            spread: 0.6,
-            lift: 0.8,
-            size: 0.9,
-            life: 1.1,
+            count: drifting ? 2 : 1,
+            speed: Math.min(dustDrive * 0.25, drifting ? 4.2 : 3),
+            spread: drifting ? 0.95 : 0.6,
+            lift: drifting ? 1.15 : 0.8,
+            size: drifting ? 1.15 : 0.9,
+            life: drifting ? 1.3 : 1.1,
           });
         }
       }

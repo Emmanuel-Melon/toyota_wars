@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type * as THREE from "three";
 
 // local scene components
@@ -14,10 +14,12 @@ import { PLAYER_PALETTE } from "@/lib/palettes";
 // contexts
 import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import {
+  usePlayerBody,
   usePlayerFrameRefs,
   usePlayerIdentity,
   usePlayerVitals,
 } from "@/store/player/player-selectors";
+import type { GlbWheelMountLike } from "@/lib/vehicles/raycast-vehicle.body";
 import { useViewport } from "@/context/viewport-context";
 import { VehicleStoreProvider } from "@/store/vehicle/vehicle-store-provider";
 
@@ -49,6 +51,8 @@ import {
 } from "@/feature/vehciles/components/glb-vehicle";
 import { PlayerWeapon } from "@/feature/weapons/components/player-weapon";
 import { ProjectileSystemLayer } from "@/feature/weapons/components/projectile-system-layer";
+import { SpeedWindStreaksFx } from "@/feature/effects/components/speed-wind-streaks.fx";
+import { TireRoosterDustFx } from "@/feature/effects/components/tire-rooster-dust.fx";
 import { FailureSequenceBridge } from "./failure-sequence-bridge";
 
 // stores
@@ -61,7 +65,18 @@ import { useWreckVisual } from "@/feature/vehciles/hooks/use-wreck-visual";
 
 export function SceneContent() {
   const vehicleRef = useRef<THREE.Group | null>(null);
+  const playerBody = usePlayerBody();
   const { isMobile } = useViewport();
+  const onChassisReady = useCallback(
+    (
+      mounts: readonly GlbWheelMountLike[],
+      wheelRadius: number,
+      scale: number,
+    ) => {
+      playerBody.syncWheelGeometry(mounts, wheelRadius, scale);
+    },
+    [playerBody],
+  );
   const arena = useArenaRuntime();
   const health = useCombatStore((state) => state.health);
   const controlledUnitId = useCombatStore((state) => state.controlledUnitId);
@@ -103,6 +118,8 @@ export function SceneContent() {
       <group name="fx:projectiles">
         <ProjectileSystemLayer />
       </group>
+      <SpeedWindStreaksFx />
+      <TireRoosterDustFx />
       <DamageWarningBridge />
       <VehicleCollisionSystem />
       <WreckPickupSystem />
@@ -142,6 +159,7 @@ export function SceneContent() {
           celebrationRef,
           recoilRef,
           motionRef: playerMotion,
+          onChassisReady,
         }}
       >
         <PerfScope id="PlayerVehicle">

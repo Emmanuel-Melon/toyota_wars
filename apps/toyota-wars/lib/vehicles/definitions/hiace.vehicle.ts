@@ -5,7 +5,7 @@ export const hiaceVehicle: VehicleModel = {
   id: "hiace",
   label: "Hiace",
   description:
-    "Support truck with a slow-firing rocket launcher and a heavy punch.",
+    "Support truck with a 12-tube Type 63 rocket launcher built for rapid HE salvos.",
   body: "pickup",
   platform: "support",
   weapon: "type63",

@@ -24,6 +24,7 @@ const FULL_VEHICLE_KEYS = [
   "celebrationRef",
   "motionRef",
   "recoilRef",
+  "onChassisReady",
 ] as const;
 
 const IDENTITY_KEYS = [
@@ -51,6 +52,7 @@ const REF_KEYS = [
   "celebrationRef",
   "motionRef",
   "recoilRef",
+  "onChassisReady",
 ] as const;
 
 /** Drop-in replacement for the full vehicle state object. */

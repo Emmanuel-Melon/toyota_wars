@@ -26,6 +26,12 @@ import { type CameraPoseInput } from "../camera.types";
 import { useDroneRoam } from "../../drone/components/drone-roam.context";
 import { isDroneMode } from "@/feature/drone/drone.types";
 import { getFailureState } from "@/lib/game/failure-sequence";
+import { SPEED_SENSE_CONFIG } from "@/lib/vehicles/speed-sense";
+import {
+  resetCameraHitPunch,
+  stepCameraHitPunch,
+  type CameraPunchOffset,
+} from "../camera-punch";
 
 const DEATH_ORBIT_SPEED_RAD_S = 0.25;
 
@@ -56,6 +62,8 @@ export function usePlayerCamera() {
   const lastRevision = useRef(-1);
   const lastFlowEpoch = useRef(cameraEpoch);
   const lookDirection = useRef(new THREE.Vector3());
+  const shakeElapsedRef = useRef(0);
+  const hitPunchRef = useRef<CameraPunchOffset>({ pitch: 0, roll: 0 });
   const deathOrbit = useRef({
     active: false,
     angle: 0,
@@ -68,6 +76,7 @@ export function usePlayerCamera() {
   useEffect(() => {
     initialized.current = false;
     handoffPending.current = false;
+    resetCameraHitPunch();
   }, [arena]);
 
   useEffect(() => {
@@ -137,6 +146,7 @@ export function usePlayerCamera() {
       playerBody: body,
       playerDamageEffects,
       playerCommand,
+      speedSenseRef,
       aimMode,
       paused,
       destroyed,
@@ -267,18 +277,59 @@ export function usePlayerCamera() {
       );
     }
 
-    // ── 4. FOV — also damped so mode transitions are smooth ───────────
-    const targetFov = isDroneMode(mode)
-      ? computeDroneRoamFov()
-      : computeCameraFov(currentPose.visionPenalty, isPortrait);
+    // ── 4. Dynamic FOV — widens procedurally above 82 km/h ───────────
+    const speedSense = speedSenseRef.current;
+    const isDrone = isDroneMode(mode);
+    let targetFov: number;
+    if (isDrone) {
+      targetFov = computeDroneRoamFov();
+    } else {
+      const baseFov = computeCameraFov(currentPose.visionPenalty, isPortrait);
+      const fovBoost =
+        PLAYER_CAMERA_CONFIG.maxSpeedFov - PLAYER_CAMERA_CONFIG.fov;
+      targetFov = THREE.MathUtils.lerp(
+        baseFov,
+        baseFov + fovBoost,
+        speedSense.windFactor,
+      );
+    }
 
-    if (Math.abs(camera.fov - targetFov) > 0.01) {
-      const alpha = 1 - Math.exp(-PLAYER_CAMERA_CONFIG.fovDamping * delta);
-      camera.fov += (targetFov - camera.fov) * alpha;
+    const prevFov = camera.fov;
+    const nextFov = THREE.MathUtils.lerp(
+      prevFov,
+      targetFov,
+      1 - Math.exp(-PLAYER_CAMERA_CONFIG.fovDamping * delta),
+    );
+    if (Math.abs(nextFov - prevFov) > 0.01) {
+      camera.fov = nextFov;
       camera.updateProjectionMatrix();
     }
 
     camera.lookAt(target.current);
+
+    // ── 5. High-speed micro-shake + damped impact camera punch ────────
+    if (!isDrone && !paused && !destroyed) {
+      let pitchKick = 0;
+      let rollKick = 0;
+
+      if (speedSense.windFactor > 0.001) {
+        shakeElapsedRef.current += delta;
+        const t = shakeElapsedRef.current;
+        const shakeAmp =
+          speedSense.windFactor * SPEED_SENSE_CONFIG.microShake.amplitude;
+        pitchKick +=
+          Math.sin(t * SPEED_SENSE_CONFIG.microShake.pitchFreq) * shakeAmp;
+        rollKick +=
+          Math.cos(t * SPEED_SENSE_CONFIG.microShake.rollFreq) * shakeAmp;
+      }
+
+      const punch = stepCameraHitPunch(delta, hitPunchRef.current);
+      pitchKick += punch.pitch;
+      rollKick += punch.roll;
+
+      if (Math.abs(pitchKick) > 1e-6) camera.rotateX(pitchKick);
+      if (Math.abs(rollKick) > 1e-6) camera.rotateZ(rollKick);
+    }
   }, "camera");
 
   return cameraRef;

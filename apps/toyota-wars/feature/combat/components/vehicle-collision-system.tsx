@@ -154,6 +154,12 @@ export function VehicleCollisionSystem() {
           overlap.depth / 2 + VEHICLE_COLLISION_CONFIG.SEPARATION_SLOP;
         a.nudge?.(-overlap.nx * push, -overlap.nz * push);
         b.nudge?.(overlap.nx * push, overlap.nz * push);
+
+        if (closing > 0.5) {
+          const impulse = Math.min(closing * 0.45, 14);
+          a.applyImpulseXZ?.(-overlap.nx * impulse, -overlap.nz * impulse);
+          b.applyImpulseXZ?.(overlap.nx * impulse, overlap.nz * impulse);
+        }
       }
     }
   }, "collision");
