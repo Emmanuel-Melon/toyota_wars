@@ -5,6 +5,7 @@ export interface MissionHost {
     arena: Mission["arena"],
     squads: readonly Pick<Squad, "team" | "spawnPoints">[],
     clearancePoints?: readonly Vec2[],
+    crew?: readonly string[],
   ): void;
 
   spawnSquad(squad: Squad): { unitId: string; isLeader: boolean }[];

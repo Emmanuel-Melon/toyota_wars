@@ -13,6 +13,8 @@ export function useBarkActions() {
   return useBarkStore(
     useShallow((s) => ({
       speak: s.speak,
+      speakSequence: s.speakSequence,
+      cancelBanter: s.cancelBanter,
       triggerRadioBark: s.triggerRadioBark,
       triggerSquadBark: s.triggerSquadBark,
       triggerSystemBark: s.triggerSystemBark,

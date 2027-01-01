@@ -3,7 +3,10 @@
 
 import type { ReactNode } from "react";
 import type { Team } from "@toyota/combat";
-import { HealthBar } from "@/feature/combat/components/health-bar";
+import {
+  HealthBar,
+  type SquadBadgeInfo,
+} from "@/feature/combat/components/health-bar";
 
 type TankPartProps = {
   position?: [number, number, number];
@@ -11,6 +14,7 @@ type TankPartProps = {
   maxHealth: number;
   team?: Team;
   barColor?: string;
+  squadBadge?: SquadBadgeInfo | null;
   barPosition: [number, number, number];
   showHealthBar?: boolean;
   children: ReactNode;
@@ -23,6 +27,7 @@ export function TankPart({
   maxHealth,
   team,
   barColor,
+  squadBadge = null,
   barPosition,
   showHealthBar = true,
   children,
@@ -36,6 +41,7 @@ export function TankPart({
           max={maxHealth}
           team={team}
           color={barColor}
+          squadBadge={squadBadge}
           position={barPosition}
         />
       )}

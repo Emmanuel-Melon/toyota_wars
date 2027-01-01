@@ -43,6 +43,7 @@ const MAX_LARGE_ENGAGEMENT_DISTANCE = 2000;
 export function validateMission(m: MissionDraft, sink: IssueSink): void {
   const report = reporter(sink);
   validateBounds(m, report);
+  validateCrew(m, report);
   validateSpawnLayout(m, report);
   validateSpawnAnchors(m, report);
   const zoneById = validateZones(m, report);
@@ -50,6 +51,17 @@ export function validateMission(m: MissionDraft, sink: IssueSink): void {
   validateSquadEffects(m, report);
   validateObjectives(m, squadById, zoneById, report);
   validateWinnable(m, report);
+}
+
+/** No duplicate core squad crew member IDs in a mission's accompanying crew list. */
+function validateCrew(m: MissionDraft, report: ReportIssue): void {
+  const seen = new Set<string>();
+  m.crew.forEach((memberId, index) => {
+    if (seen.has(memberId)) {
+      report(`Duplicate crew member id "${memberId}"`, ["crew", index]);
+    }
+    seen.add(memberId);
+  });
 }
 
 /** Everything placed in the arena must be inside it. */
@@ -606,6 +618,23 @@ export function assertKnownVehicleModels(
   }
   if (problems.length > 0)
     throw new Error(`Unknown vehicle models:\n${problems.join("\n")}`);
+}
+
+export function assertKnownCrew(
+  missions: readonly Mission[],
+  known: Iterable<string>,
+): void {
+  const ids = new Set(known);
+  const problems: string[] = [];
+  for (const m of missions) {
+    for (const memberId of m.crew) {
+      if (!ids.has(memberId)) {
+        problems.push(`${m.id}: unknown crew member "${memberId}"`);
+      }
+    }
+  }
+  if (problems.length > 0)
+    throw new Error(`Unknown crew members:\n${problems.join("\n")}`);
 }
 
 export function assertSingleAllyRadar(

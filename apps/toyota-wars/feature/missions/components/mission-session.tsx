@@ -99,7 +99,7 @@ export function MissionSessionProvider({ children }: { children: ReactNode }) {
 
   const host = useMemo<MissionHost>(
     () => ({
-      setupArena(arena, squads, clearancePoints = []) {
+      setupArena(arena, squads, clearancePoints = [], crew = []) {
         playerSpawn.current = arena.playerSpawn;
         setArenaSource({
           arena,
@@ -129,13 +129,14 @@ export function MissionSessionProvider({ children }: { children: ReactNode }) {
             Math.abs(arena.playerSpawn.z - s.position.z) <= halfD
           );
         });
-        roster.addSquad(
-          createPlayerSupportSquad(
-            { x: arena.playerSpawn.x, z: arena.playerSpawn.z },
-            playerHeading,
-            { compact: spawnsInsideBase },
-          ),
+        const supportSquad = createPlayerSupportSquad(
+          { x: arena.playerSpawn.x, z: arena.playerSpawn.z },
+          playerHeading,
+          { compact: spawnsInsideBase, crew },
         );
+        if (supportSquad) {
+          roster.addSquad(supportSquad);
+        }
       },
       spawnSquad(squad) {
         const spawned = roster.addSquad(
@@ -194,12 +195,6 @@ export function MissionSessionProvider({ children }: { children: ReactNode }) {
     roster.registerPlayer(
       COMBAT_CONFIG.PLAYER_ID,
       COMBAT_CONFIG.PLAYER_MAX_HEALTH,
-    );
-    roster.addSquad(
-      createPlayerSupportSquad(
-        DEFAULT_ARENA.arena.playerSpawn,
-        DEFAULT_ARENA.arena.heading ?? 0,
-      ),
     );
   }, [resetBattle, roster, runner, setArenaSource]);
 

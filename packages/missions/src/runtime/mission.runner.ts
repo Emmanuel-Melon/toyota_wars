@@ -152,6 +152,7 @@ export class MissionRunner {
       this.mission.arena,
       this.mission.squads,
       clearancePointsFor(this.mission),
+      this.mission.crew,
     );
     this.perform(beginMission(this.run, this.mission));
     this.snapshotAccumulator = 0;

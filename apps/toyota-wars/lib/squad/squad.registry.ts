@@ -20,6 +20,8 @@ export interface UnitDef {
   body: UnitBody;
   /** Applies a horizontal correction (collision separation) to the owner. */
   nudge?: (dx: number, dz: number) => void;
+  /** Applies a horizontal velocity delta (m/s) for rigid-body collision response. */
+  applyImpulseXZ?: (dvx: number, dvz: number) => void;
 }
 
 export interface Unit extends UnitDef {

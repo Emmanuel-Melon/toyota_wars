@@ -131,6 +131,7 @@ export function GameView({
   const hasSwitchTarget = controllableUnitIds(
     controlledUnitId,
     playerCompanionId,
+    units,
   ).some((id) => {
     if (id === controlledUnitId) return false;
     const unit = units.find((candidate) => candidate.id === id);

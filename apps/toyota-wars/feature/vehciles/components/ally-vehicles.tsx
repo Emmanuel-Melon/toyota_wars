@@ -12,6 +12,7 @@ import {
 } from "@/store/combat/combat-selectors";
 import { useCombatStore } from "@/store/combat/combat-store-provider";
 import type { Obstacle } from "@/lib/movement/movement.types";
+import { isCoreSquadId } from "@/lib/squad/player-squad";
 import type { RosterSquad } from "@/lib/squad/squad.roster";
 import { useTeamSquadVehicles } from "../../squad/hooks/use-team-squad-vehicles";
 import { SquadVehiclesList } from "../../squad/components/squad-vehicles-list";
@@ -42,15 +43,27 @@ export function AllyVehicles({ obstacles }: AllyVehiclesProps) {
   const data = useTeamSquadVehicles("ally");
   const squadObstacles = obstacles ?? data.obstacles;
 
-  // Assign a single unified escort slot sequence (1 = left-ahead, 2 = right-ahead,
-  // 3+ = trailing behind) across all living non-holding ally units following the
-  // player so multiple ally squads never fight over the same flank positions and
-  // the player always keeps two flankers when at least two allies are alive.
+  // Assign a single unified escort slot sequence (1 = left flank, 2 = right flank,
+  // 3 = rear guard directly behind player, 4+ = trailing regular allies).
+  // Core squad units (deployed crewmates + AI-controlled primary vehicle after
+  // switching) are always prioritized into Slots 1–3 ahead of regular ally squads.
   const formationSlotOverrides = useMemo(() => {
     const slots = new Map<string, number>();
-    let nextSlot = 1;
+    if (allyHoldPosition) return slots;
+
+    const coreSquads: RosterSquad[] = [];
+    const regularSquads: RosterSquad[] = [];
     for (const squad of data.squads) {
-      if (squad.holdPosition || allyHoldPosition) continue;
+      if (squad.holdPosition) continue;
+      if (isCoreSquadId(squad.id)) {
+        coreSquads.push(squad);
+      } else {
+        regularSquads.push(squad);
+      }
+    }
+
+    let nextSlot = 1;
+    for (const squad of [...coreSquads, ...regularSquads]) {
       const units = data.unitsBySquad.get(squad.id) ?? EMPTY_UNITS;
       for (const unit of units) {
         if (unit.id === controlledUnitId) continue;

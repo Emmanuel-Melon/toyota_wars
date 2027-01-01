@@ -27,10 +27,24 @@ describe("mission schemas", () => {
     ]);
   });
 
-  it("defaults timeOfDay to day", () => {
+  it("defaults timeOfDay to day and crew to solo (empty)", () => {
     const mission = MissionSchema.parse(makeMissionInput());
 
     expect(mission.timeOfDay).toBe("day");
+    expect(mission.crew).toEqual([]);
+  });
+
+  it("parses configured crew members and rejects duplicates", () => {
+    const validInput = makeMissionInput();
+    validInput.crew = ["musa-terek", "oliver-nadir"];
+    expect(MissionSchema.parse(validInput).crew).toEqual([
+      "musa-terek",
+      "oliver-nadir",
+    ]);
+
+    const duplicateInput = makeMissionInput();
+    duplicateInput.crew = ["musa-terek", "musa-terek"];
+    expect(() => MissionSchema.parse(duplicateInput)).toThrow();
   });
 
   it("defaults arena obstacle density and structures", () => {

@@ -332,6 +332,11 @@ export const MissionBaseSchema = z.object({
   difficulty: z.number().int().min(1).max(5),
   timeOfDay: TimeOfDaySchema.default(TIME_OF_DAY.DAY),
   requires: z.array(z.string()).default([]),
+  /**
+   * Core squad crew member character IDs accompanying the player on this mission.
+   * Defaults to empty (solo — only the player's own vehicle deploys from the core squad).
+   */
+  crew: z.array(z.string().min(1)).default([]),
   zones: z.array(MissionZoneSchema).default([]),
   arena: ArenaSchema,
   director: MissionDirectorSchema.optional(),

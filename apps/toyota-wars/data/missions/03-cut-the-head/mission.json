@@ -7,6 +7,7 @@
   "difficulty": 3,
   "timeOfDay": "day",
   "requires": ["hold-the-line"],
+  "crew": ["oliver-nadir"],
   "rewards": {
     "xp": 350,
     "unlocks": ["stop-the-convoy"]

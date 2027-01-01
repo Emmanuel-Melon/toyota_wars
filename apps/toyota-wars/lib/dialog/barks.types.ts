@@ -49,7 +49,37 @@ export type ResolvedRadioBark = {
   channel: RadioChannel;
   text: string;
   durationMs: number;
-  audio: string;
+  audio: string | null;
+  /** Ambient crew banter has lower priority than combat/HQ radio and yields immediately. */
+  isBanter?: boolean;
+};
+
+export type SquadBanterContext = "any" | "transit" | "roam";
+
+export type SquadBanterLine = {
+  readonly id: string;
+  readonly speakerId: string;
+  readonly text: string;
+  readonly durationMs: number;
+  readonly pauseAfterMs?: number;
+};
+
+export type SquadBanterExchange = {
+  readonly id: string;
+  readonly context: string;
+  readonly requiredSpeakerIds: readonly string[];
+  readonly lines: readonly SquadBanterLine[];
+};
+
+export type SquadBanterSchema = {
+  readonly audioDir?: string;
+  readonly speakers: Record<string, BarkSpeaker>;
+  readonly exchanges: readonly SquadBanterExchange[];
+};
+
+export type ResolvedBanterStep = {
+  readonly bark: ResolvedRadioBark;
+  readonly pauseAfterMs: number;
 };
 
 export type ResolvedSystemBark = {

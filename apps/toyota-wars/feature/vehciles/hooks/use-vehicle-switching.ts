@@ -69,7 +69,9 @@ export function useVehicleSwitching(): void {
 
     if (!targetId || targetId === controlledUnitId) return;
     if (
-      !controllableUnitIds(controlledUnitId, companionId).includes(targetId)
+      !controllableUnitIds(controlledUnitId, companionId, units).includes(
+        targetId,
+      )
     ) {
       return;
     }

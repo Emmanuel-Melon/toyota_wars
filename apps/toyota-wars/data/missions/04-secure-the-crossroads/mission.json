@@ -7,6 +7,7 @@
   "difficulty": 4,
   "timeOfDay": "day",
   "requires": ["cut-the-head"],
+  "crew": ["musa-terek", "oliver-nadir", "paul-okafor"],
   "director": {
     "enabled": true,
     "continuousWaves": true,

@@ -9,24 +9,33 @@ import type { CharacterId, SquadMemberRuntimeState } from "./squad-hud.types";
 
 interface SquadRosterHudProps {
   activeCharacterId: CharacterId;
+  deployedCharacterIds?: readonly CharacterId[];
   memberStates?: Record<string, SquadMemberRuntimeState>;
   onSelectCharacter: (characterId: CharacterId) => void;
 }
 
 /**
- * Top-right tactical squad plates — displays allied squad members only
- * (the player's own vehicle hull lives in the dynamic bottom-center bar).
+ * Top-right tactical squad plates — displays deployed allied core squad members
+ * only (the player's own vehicle hull lives in the dynamic bottom-center bar).
  */
 export function SquadRosterHud({
   activeCharacterId,
+  deployedCharacterIds,
   memberStates = {},
   onSelectCharacter,
 }: SquadRosterHudProps) {
   const peeking = useHudPeek();
 
   const allies = useMemo(() => {
+    const deployedSet = deployedCharacterIds
+      ? new Set<string>(deployedCharacterIds)
+      : null;
     return squadData.members
-      .filter((m) => m.characterId !== activeCharacterId)
+      .filter(
+        (m) =>
+          m.characterId !== activeCharacterId &&
+          (!deployedSet || deployedSet.has(m.characterId)),
+      )
       .map((member) => {
         const id = member.characterId as CharacterId;
         return {
@@ -35,7 +44,7 @@ export function SquadRosterHud({
           runtime: memberStates[id],
         };
       });
-  }, [activeCharacterId, memberStates]);
+  }, [activeCharacterId, deployedCharacterIds, memberStates]);
 
   if (allies.length === 0) return null;
 

@@ -27,6 +27,8 @@ const EMPTY_UNITS: readonly RosterUnit[] = [];
 const EMPTY_SQUADS: readonly RosterSquad[] = [];
 
 export type RosterUnitSpawn = {
+  id?: string;
+  characterId?: string;
   template: UnitTemplateId;
   spawn: VehicleSpawn;
   maxHealth?: number;
@@ -55,6 +57,7 @@ export type RosterUnit = {
   index: number;
   kind: UnitKind;
   template: UnitTemplateId | null;
+  characterId?: string;
   isLeader: boolean;
   maxHealth: number;
   spawn: VehicleSpawn | null;
@@ -176,7 +179,7 @@ export class BattleRoster {
     let leaderId: string | null = null;
 
     spawn.units.forEach((input, index) => {
-      const id = rosterUnitId(spawn.team, spawn.id, index);
+      const id = input.id ?? rosterUnitId(spawn.team, spawn.id, index);
       if (this.units.has(id)) {
         if (process.env.NODE_ENV !== "production") {
           console.warn(`[BattleRoster] duplicate unit id "${id}"`);
@@ -195,6 +198,7 @@ export class BattleRoster {
         index,
         kind: "tank",
         template: input.template,
+        characterId: input.characterId,
         isLeader: input.isLeader ?? false,
         maxHealth,
         threatCost: input.threatCost,

@@ -1,4 +1,5 @@
-import { MissionCatalogSchema } from "@toyota/missions";
+import { assertKnownCrew, MissionCatalogSchema } from "@toyota/missions";
+import { PLAYER_SUPPORT_CHARACTER_IDS } from "../squad/player-squad";
 
 import {
   applyMissionLayout,
@@ -35,6 +36,7 @@ const missions = MissionCatalogSchema.parse(
 );
 
 assertMissionTemplates(missions);
+assertKnownCrew(missions, PLAYER_SUPPORT_CHARACTER_IDS);
 
 missions.forEach((mission, index) => {
   const bundle = bundles[index];

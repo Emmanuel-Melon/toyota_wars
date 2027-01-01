@@ -1,0 +1,447 @@
+{
+  "speakers": {
+    "tariq-gathel": {
+      "name": "LT. TARIQ GATHEL",
+      "callsign": "GATHEL",
+      "channel": "ally"
+    },
+    "musa-terek": {
+      "name": "SGT. MUSA TEREK",
+      "callsign": "TEREK",
+      "channel": "ally"
+    },
+    "oliver-nadir": {
+      "name": "CPL. OLIVER NADIR",
+      "callsign": "NADIR",
+      "channel": "ally"
+    },
+    "paul-okafor": {
+      "name": "CPL. PAUL OKAFOR",
+      "callsign": "OKAFOR",
+      "channel": "ally"
+    }
+  },
+  "exchanges": [
+    {
+      "id": "banter_full_formation_01",
+      "context": "transit",
+      "requiredSpeakerIds": [
+        "tariq-gathel",
+        "musa-terek",
+        "oliver-nadir",
+        "paul-okafor"
+      ],
+      "lines": [
+        {
+          "id": "bf01_01",
+          "speakerId": "paul-okafor",
+          "text": "Funny how I always end up eating everyone's dust back here in rear guard.",
+          "durationMs": 3200,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bf01_02",
+          "speakerId": "musa-terek",
+          "text": "You've got the heaviest truck and the loudest mouth, Okafor. Keeps anyone from sneaking up on us.",
+          "durationMs": 3600,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bf01_03",
+          "speakerId": "oliver-nadir",
+          "text": "Actually, rear spacing gives him the cleanest arc over both flanks. Statistically, it's the safest seat.",
+          "durationMs": 3600,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bf01_04",
+          "speakerId": "tariq-gathel",
+          "text": "Keep those lanes tight, everyone. We're closing on the objective.",
+          "durationMs": 2900
+        }
+      ]
+    },
+    {
+      "id": "banter_full_heat_02",
+      "context": "roam",
+      "requiredSpeakerIds": [
+        "tariq-gathel",
+        "musa-terek",
+        "oliver-nadir",
+        "paul-okafor"
+      ],
+      "lines": [
+        {
+          "id": "bf02_01",
+          "speakerId": "paul-okafor",
+          "text": "Anybody else's dashboard hot enough to fry eggs, or is Jackal Four just special?",
+          "durationMs": 3300,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bf02_02",
+          "speakerId": "musa-terek",
+          "text": "Quit leaning on the throttle in third gear and your engine temperature will drop ten degrees.",
+          "durationMs": 3500,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bf02_03",
+          "speakerId": "oliver-nadir",
+          "text": "Thermal shimmer's rising off the flats too. Watch the ridgelines—silhouettes will blur at long range.",
+          "durationMs": 3600,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bf02_04",
+          "speakerId": "tariq-gathel",
+          "text": "Good catch, Nadir. Eyes up and stay hydrated.",
+          "durationMs": 2600
+        }
+      ]
+    },
+    {
+      "id": "banter_tm_suspension_01",
+      "context": "any",
+      "requiredSpeakerIds": ["tariq-gathel", "musa-terek"],
+      "lines": [
+        {
+          "id": "btm01_01",
+          "speakerId": "musa-terek",
+          "text": "Easy on those washboard ruts, Lieutenant. I'm the one who has to weld the leaf springs tonight.",
+          "durationMs": 3500,
+          "pauseAfterMs": 500
+        },
+        {
+          "id": "btm01_02",
+          "speakerId": "tariq-gathel",
+          "text": "You always say these cruisers are indestructible, Sergeant.",
+          "durationMs": 2800,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "btm01_03",
+          "speakerId": "musa-terek",
+          "text": "Indestructible doesn't mean free of paperwork. Keep it steady on your left flank.",
+          "durationMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "banter_tm_approach_02",
+      "context": "transit",
+      "requiredSpeakerIds": ["tariq-gathel", "musa-terek"],
+      "lines": [
+        {
+          "id": "btm02_01",
+          "speakerId": "musa-terek",
+          "text": "Too quiet on this stretch. Either they pulled back or they're waiting behind the next ridge.",
+          "durationMs": 3500,
+          "pauseAfterMs": 500
+        },
+        {
+          "id": "btm02_02",
+          "speakerId": "tariq-gathel",
+          "text": "Assume they're waiting. Stay on my wing and keep the turret indexed forward.",
+          "durationMs": 3100,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "btm02_03",
+          "speakerId": "musa-terek",
+          "text": "Already loaded and watching the high ground, sir.",
+          "durationMs": 2600
+        }
+      ]
+    },
+    {
+      "id": "banter_tm_kordara_03",
+      "context": "roam",
+      "requiredSpeakerIds": ["tariq-gathel", "musa-terek"],
+      "lines": [
+        {
+          "id": "btm03_01",
+          "speakerId": "tariq-gathel",
+          "text": "You've run these corridors before, Musa. Anything out here we should watch for?",
+          "durationMs": 3200,
+          "pauseAfterMs": 500
+        },
+        {
+          "id": "btm03_02",
+          "speakerId": "musa-terek",
+          "text": "Loose sand in the low bowls and folks who know every rock between here and Rabak. Never stop in a dip.",
+          "durationMs": 3800
+        }
+      ]
+    },
+    {
+      "id": "banter_to_signals_01",
+      "context": "transit",
+      "requiredSpeakerIds": ["tariq-gathel", "oliver-nadir"],
+      "lines": [
+        {
+          "id": "bto01_01",
+          "speakerId": "oliver-nadir",
+          "text": "Lieutenant, picking up intermittent carrier static ahead. Could be handhelds—or a relay truck.",
+          "durationMs": 3600,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bto01_02",
+          "speakerId": "tariq-gathel",
+          "text": "Keep logging it, Nadir. If they're coordinating out there, I want to know before we crest.",
+          "durationMs": 3300,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bto01_03",
+          "speakerId": "oliver-nadir",
+          "text": "Tracking bearing now. I'll call it the second it spikes.",
+          "durationMs": 2800
+        }
+      ]
+    },
+    {
+      "id": "banter_to_tracks_02",
+      "context": "any",
+      "requiredSpeakerIds": ["tariq-gathel", "oliver-nadir"],
+      "lines": [
+        {
+          "id": "bto02_01",
+          "speakerId": "oliver-nadir",
+          "text": "Tire ruts along the shoulder are less than a day old. Heavy tread—dual-axle or loaded technicals.",
+          "durationMs": 3700,
+          "pauseAfterMs": 500
+        },
+        {
+          "id": "bto02_02",
+          "speakerId": "tariq-gathel",
+          "text": "Good eye. Keep sweeping the flanks as we roll.",
+          "durationMs": 2600
+        }
+      ]
+    },
+    {
+      "id": "banter_to_optics_03",
+      "context": "roam",
+      "requiredSpeakerIds": ["tariq-gathel", "oliver-nadir"],
+      "lines": [
+        {
+          "id": "bto03_01",
+          "speakerId": "tariq-gathel",
+          "text": "How's the Hilux holding up out here, Oliver?",
+          "durationMs": 2500,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bto03_02",
+          "speakerId": "oliver-nadir",
+          "text": "Light, fast, and slightly rattling my optics mount. Still beats walking.",
+          "durationMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "banter_tp_morale_01",
+      "context": "any",
+      "requiredSpeakerIds": ["tariq-gathel", "paul-okafor"],
+      "lines": [
+        {
+          "id": "btp01_01",
+          "speakerId": "paul-okafor",
+          "text": "Just saying, Lieutenant—if we wrap this up early, I know a tea stall south of base that hasn't shut down yet.",
+          "durationMs": 3800,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "btp01_02",
+          "speakerId": "tariq-gathel",
+          "text": "Get us through the sector in one piece first, Paul. Then you can buy the first round.",
+          "durationMs": 3300,
+          "pauseAfterMs": 400
+        },
+        {
+          "id": "btp01_03",
+          "speakerId": "paul-okafor",
+          "text": "Somehow it's always my wallet on the line. Copy that, boss.",
+          "durationMs": 2900
+        }
+      ]
+    },
+    {
+      "id": "banter_mp_driving_01",
+      "context": "any",
+      "requiredSpeakerIds": ["musa-terek", "paul-okafor"],
+      "lines": [
+        {
+          "id": "bmp01_01",
+          "speakerId": "paul-okafor",
+          "text": "Musa, you're hugging that berm like it owes you money.",
+          "durationMs": 2900,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bmp01_02",
+          "speakerId": "musa-terek",
+          "text": "It's called using micro-terrain, Okafor. Try it sometime instead of driving down the middle like a parade float.",
+          "durationMs": 3800,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bmp01_03",
+          "speakerId": "paul-okafor",
+          "text": "Hey, if you've got a heavy rig, you might as well look intimidating.",
+          "durationMs": 3000
+        }
+      ]
+    },
+    {
+      "id": "banter_mp_coffee_02",
+      "context": "roam",
+      "requiredSpeakerIds": ["musa-terek", "paul-okafor"],
+      "lines": [
+        {
+          "id": "bmp02_01",
+          "speakerId": "paul-okafor",
+          "text": "Sergeant, did you pack the good thermos or the engine-oil coffee from the motor pool?",
+          "durationMs": 3500,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bmp02_02",
+          "speakerId": "musa-terek",
+          "text": "Motor pool. Keeps your eyes open and your standards realistic.",
+          "durationMs": 3100,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bmp02_03",
+          "speakerId": "paul-okafor",
+          "text": "Remind me to never ask you to cater a wedding.",
+          "durationMs": 2600
+        }
+      ]
+    },
+    {
+      "id": "banter_mp_ready_03",
+      "context": "transit",
+      "requiredSpeakerIds": ["musa-terek", "paul-okafor"],
+      "lines": [
+        {
+          "id": "bmp03_01",
+          "speakerId": "musa-terek",
+          "text": "Check your feed tray before we hit the flats, Okafor. Last thing we need is a jam on contact.",
+          "durationMs": 3500,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bmp03_02",
+          "speakerId": "paul-okafor",
+          "text": "Cleaned, oiled, and itching to sing, Sergeant. You worry too much.",
+          "durationMs": 3100
+        }
+      ]
+    },
+    {
+      "id": "banter_mo_instinct_01",
+      "context": "transit",
+      "requiredSpeakerIds": ["musa-terek", "oliver-nadir"],
+      "lines": [
+        {
+          "id": "bmo01_01",
+          "speakerId": "oliver-nadir",
+          "text": "Wind's shifting northwest at about twelve knots. Our dust trail is going to hang right over the road.",
+          "durationMs": 3700,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bmo01_02",
+          "speakerId": "musa-terek",
+          "text": "Means whoever's ahead already knows we're coming. Good—saves us the polite introductions.",
+          "durationMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "banter_mo_filters_02",
+      "context": "roam",
+      "requiredSpeakerIds": ["musa-terek", "oliver-nadir"],
+      "lines": [
+        {
+          "id": "bmo02_01",
+          "speakerId": "musa-terek",
+          "text": "Nadir, tell me you actually blew out your air filter before we rolled out.",
+          "durationMs": 3200,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bmo02_02",
+          "speakerId": "oliver-nadir",
+          "text": "Twice. And I topped off the coolant. I read your checklist, Sergeant.",
+          "durationMs": 3100,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bmo02_03",
+          "speakerId": "musa-terek",
+          "text": "Huh. At least somebody in this crew listens.",
+          "durationMs": 2600
+        }
+      ]
+    },
+    {
+      "id": "banter_op_quiet_01",
+      "context": "any",
+      "requiredSpeakerIds": ["oliver-nadir", "paul-okafor"],
+      "lines": [
+        {
+          "id": "bop01_01",
+          "speakerId": "paul-okafor",
+          "text": "You're awfully quiet over there on the right wing, Oliver. Everything good?",
+          "durationMs": 3200,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bop01_02",
+          "speakerId": "oliver-nadir",
+          "text": "Scanning the ridgeline. If I start talking, it usually means something is shooting at us.",
+          "durationMs": 3400,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bop01_03",
+          "speakerId": "paul-okafor",
+          "text": "Fair point. Carry on being mysterious, then.",
+          "durationMs": 2500
+        }
+      ]
+    },
+    {
+      "id": "banter_mop_trio_01",
+      "context": "transit",
+      "requiredSpeakerIds": ["musa-terek", "oliver-nadir", "paul-okafor"],
+      "lines": [
+        {
+          "id": "bmop01_01",
+          "speakerId": "oliver-nadir",
+          "text": "We're approaching the sector line. Formation spacing looks clean across all three escorts.",
+          "durationMs": 3400,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bmop01_02",
+          "speakerId": "paul-okafor",
+          "text": "Like a textbook! Almost makes us look professional.",
+          "durationMs": 2700,
+          "pauseAfterMs": 450
+        },
+        {
+          "id": "bmop01_03",
+          "speakerId": "musa-terek",
+          "text": "Don't jinx it before the first shot's fired, Okafor.",
+          "durationMs": 2800
+        }
+      ]
+    }
+  ]
+}

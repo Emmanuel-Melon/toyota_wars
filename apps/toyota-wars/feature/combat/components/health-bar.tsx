@@ -26,12 +26,138 @@ const FACTION_COLORS = {
     edge: new THREE.Color("#cceef8"),
     critical: new THREE.Color("#f0a846"),
   },
+  coreSquad: {
+    primary: new THREE.Color("#e8bc64"),
+    edge: new THREE.Color("#fff0c4"),
+    critical: new THREE.Color("#e85b42"),
+  },
   enemy: {
     primary: new THREE.Color("#e05a4a"),
     edge: new THREE.Color("#ff9587"),
     critical: new THREE.Color("#ff4733"),
   },
 } as const;
+
+export type SquadBadgeInfo = {
+  slot: number;
+  label: string;
+};
+
+const BADGE_WIDTH = 1.62;
+const BADGE_HEIGHT = 0.405;
+const BADGE_OFFSET_Y = 0.36;
+const SHARED_BADGE_GEOMETRY = new THREE.PlaneGeometry(
+  BADGE_WIDTH,
+  BADGE_HEIGHT,
+);
+const SQUAD_BADGE_TEXTURE_CACHE = new Map<string, THREE.CanvasTexture>();
+
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function getSquadBadgeTexture(
+  slot: number,
+  label: string,
+): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = `${slot}:${label}`;
+  const cached = SQUAD_BADGE_TEXTURE_CACHE.get(key);
+  if (cached) return cached;
+
+  const width = 256;
+  const height = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  ctx.clearRect(0, 0, width, height);
+
+  // Dark olive-charcoal glass backing matching tactical HUD plates
+  const pad = 4;
+  const boxW = width - pad * 2;
+  const boxH = height - pad * 2;
+  drawRoundedRect(ctx, pad, pad, boxW, boxH, 7);
+  ctx.fillStyle = "rgba(22, 27, 19, 0.9)";
+  ctx.fill();
+
+  // Warm tactical gold border
+  ctx.strokeStyle = "rgba(232, 188, 100, 0.72)";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Left amber-gold accent stripe
+  drawRoundedRect(ctx, pad, pad, 8, boxH, 4);
+  ctx.fillStyle = "#f0a846";
+  ctx.fill();
+
+  // Slot number box
+  const slotX = pad + 18;
+  const slotY = pad + 11;
+  const slotSize = boxH - 22;
+  drawRoundedRect(ctx, slotX, slotY, slotSize, slotSize, 4);
+  ctx.fillStyle = "rgba(240, 168, 70, 0.2)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(240, 168, 70, 0.85)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = "#f9edd0";
+  ctx.font = "700 24px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(String(slot), slotX + slotSize / 2, slotY + slotSize / 2 + 1);
+
+  // Crew callsign / surname
+  ctx.fillStyle = "#f7f3e8";
+  ctx.font =
+    '700 26px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.shadowColor = "rgba(0, 0, 0, 0.75)";
+  ctx.shadowBlur = 4;
+  ctx.fillText(label, slotX + slotSize + 14, height / 2 + 1);
+  ctx.shadowBlur = 0;
+
+  // Small gold diamond pip on the right end
+  const pipX = width - pad - 18;
+  const pipY = height / 2;
+  const pipR = 5.5;
+  ctx.fillStyle = "#f0be5b";
+  ctx.beginPath();
+  ctx.moveTo(pipX, pipY - pipR);
+  ctx.lineTo(pipX + pipR, pipY);
+  ctx.lineTo(pipX, pipY + pipR);
+  ctx.lineTo(pipX - pipR, pipY);
+  ctx.closePath();
+  ctx.fill();
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  SQUAD_BADGE_TEXTURE_CACHE.set(key, texture);
+  return texture;
+}
 
 const _worldPos = new THREE.Vector3();
 
@@ -180,16 +306,20 @@ export function HealthBar({
   max,
   team = "enemy",
   color,
+  squadBadge = null,
   position = [0, 2.25, 0],
 }: {
   value: number;
   max: number;
   team?: Team;
-  /** Optional color override; defaults to faction cyan (ally) or crimson (enemy). */
+  /** Optional color override; defaults to faction cyan (ally), gold (core squad), or crimson (enemy). */
   color?: string;
+  /** When set, renders a core-squad tactical slot + callsign badge above the arc. */
+  squadBadge?: SquadBadgeInfo | null;
   position?: [number, number, number];
 }) {
   const targetRatio = Math.max(0, Math.min(1, value / Math.max(1, max)));
+  const paletteKey = squadBadge && team === "ally" ? "coreSquad" : team;
 
   const billboardRef = useRef<THREE.Group>(null);
   const displayFillRef = useRef(targetRatio);
@@ -215,7 +345,7 @@ export function HealthBar({
   }, [targetRatio]);
 
   const material = useMemo(() => {
-    const palette = FACTION_COLORS[team];
+    const palette = FACTION_COLORS[paletteKey];
     const baseCol = color ? new THREE.Color(color) : palette.primary.clone();
     const edgeCol = color
       ? baseCol.clone().lerp(new THREE.Color("#ffffff"), 0.45)
@@ -240,13 +370,33 @@ export function HealthBar({
       toneMapped: false,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [team, color]);
+  }, [paletteKey, color]);
+
+  const badgeMaterial = useMemo(() => {
+    if (!squadBadge) return null;
+    const texture = getSquadBadgeTexture(squadBadge.slot, squadBadge.label);
+    if (!texture) return null;
+    return new THREE.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      opacity: 1,
+      depthWrite: false,
+      depthTest: false,
+      toneMapped: false,
+    });
+  }, [squadBadge?.slot, squadBadge?.label]);
 
   useEffect(() => {
     return () => {
       material.dispose();
     };
   }, [material]);
+
+  useEffect(() => {
+    return () => {
+      badgeMaterial?.dispose();
+    };
+  }, [badgeMaterial]);
 
   useFrame((state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
@@ -308,7 +458,7 @@ export function HealthBar({
     }
 
     // Subtle critical-hull pulse when below 28%
-    const palette = FACTION_COLORS[team];
+    const palette = FACTION_COLORS[paletteKey];
     if (!color) {
       const targetCol =
         displayFillRef.current <= 0.28 ? palette.critical : palette.primary;
@@ -322,6 +472,9 @@ export function HealthBar({
     );
     material.uniforms.uFlash.value = flash;
     material.uniforms.uOpacity.value = opacity;
+    if (badgeMaterial) {
+      badgeMaterial.opacity = opacity;
+    }
   });
 
   return (
@@ -333,6 +486,15 @@ export function HealthBar({
         material={material}
         frustumCulled={false}
       />
+      {badgeMaterial ? (
+        <mesh
+          position={[0, BADGE_OFFSET_Y, 0]}
+          renderOrder={13}
+          geometry={SHARED_BADGE_GEOMETRY}
+          material={badgeMaterial}
+          frustumCulled={false}
+        />
+      ) : null}
     </Billboard>
   );
 }

@@ -19,7 +19,7 @@ export function useSquadRoster() {
   const { controlledUnitId, playerCompanionId, requestVehicleSwitch } =
     useCombatControl();
   const { health } = useCombatHealth();
-  const { roster } = useCombatRoster();
+  const { roster, units } = useCombatRoster();
 
   const primaryUnitId = primaryUnitIdFor(controlledUnitId, playerCompanionId);
   const activeCharacterId = (characterIdForControlledUnit(
@@ -27,12 +27,17 @@ export function useSquadRoster() {
     playerCompanionId,
   ) ?? PLAYER_PRIMARY_CHARACTER_ID) as CharacterId;
 
-  const memberStates = useMemo(() => {
+  const { deployedCharacterIds, memberStates } = useMemo(() => {
+    const deployed: CharacterId[] = [];
     const states: Record<string, SquadMemberRuntimeState> = {};
     for (const member of squadData.members) {
       const characterId = member.characterId as CharacterId;
       const unitId = unitIdForCharacterId(characterId, primaryUnitId);
-      const maxHealth = unitId ? (roster.getUnit(unitId)?.maxHealth ?? 1) : 1;
+      const unit = unitId ? roster.getUnit(unitId) : undefined;
+      if (!unit && unitId !== controlledUnitId) continue;
+
+      deployed.push(characterId);
+      const maxHealth = unit?.maxHealth ?? 1;
       const current = unitId ? health[unitId] : undefined;
       const value = current ?? maxHealth;
 
@@ -43,8 +48,8 @@ export function useSquadRoster() {
         isDowned: unitId ? value <= 0 : true,
       };
     }
-    return states;
-  }, [health, primaryUnitId, roster]);
+    return { deployedCharacterIds: deployed, memberStates: states };
+  }, [controlledUnitId, health, primaryUnitId, roster, units]);
 
   const onSelectCharacter = useCallback(
     (characterId: CharacterId) => {
@@ -55,5 +60,10 @@ export function useSquadRoster() {
     [primaryUnitId, requestVehicleSwitch],
   );
 
-  return { activeCharacterId, memberStates, onSelectCharacter };
+  return {
+    activeCharacterId,
+    deployedCharacterIds,
+    memberStates,
+    onSelectCharacter,
+  };
 }

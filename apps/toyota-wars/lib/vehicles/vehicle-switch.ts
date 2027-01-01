@@ -13,11 +13,15 @@ import {
   UNIT_TEMPLATES,
   type UnitTemplateId,
 } from "@/lib/missions/data/templates";
-import { controllableUnitIds } from "@/lib/squad/player-squad";
+import {
+  PLAYER_AI_SQUAD_ID,
+  PLAYER_PRIMARY_CHARACTER_ID,
+  controllableUnitIds,
+} from "@/lib/squad/player-squad";
 import type { RosterSquadSpawn, RosterUnit } from "@/lib/squad/squad.roster";
 import type { VehicleLoadout } from "@/lib/vehicles/vehicle.types";
 
-export const PLAYER_AI_SQUAD_ID = "player-ai";
+export { PLAYER_AI_SQUAD_ID };
 
 export type ControlledVehicleSnapshot = {
   unitId: string;
@@ -62,7 +66,7 @@ export function nextSwitchTargetId(
   currentId: string,
   companionId: string | null,
 ): string | null {
-  const ordered = controllableUnitIds(currentId, companionId);
+  const ordered = controllableUnitIds(currentId, companionId, units);
   if (ordered.length <= 1) return null;
 
   const maxHealthById = new Map<string, number>();
@@ -95,6 +99,7 @@ export function createPlayerAiSquad(
     fireMode: "normal",
     units: [
       {
+        characterId: PLAYER_PRIMARY_CHARACTER_ID,
         template: templateForLoadout(snapshot.loadout),
         maxHealth: snapshot.maxHealth,
         spawn: {
