@@ -61,8 +61,11 @@ export function DamageIndicatorHud() {
         const deg = (screenAngle * 180) / Math.PI;
         const scale = punch * hitBoost;
 
+        const isHit = w.intensity >= HIT_INTENSITY_THRESHOLD;
+        const peakOpacity = isHit ? 0.9 : Math.min(0.76, 0.22 + w.intensity * 0.65);
+
         el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${deg.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
-        el.style.opacity = (fade * Math.min(1, 0.22 + w.intensity * 0.85)).toFixed(3);
+        el.style.opacity = (fade * peakOpacity).toFixed(3);
       }
     };
     raf = requestAnimationFrame(tick);

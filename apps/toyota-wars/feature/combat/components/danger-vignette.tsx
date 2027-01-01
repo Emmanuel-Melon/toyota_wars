@@ -7,28 +7,62 @@ import styles from "./danger-vignette.module.css";
 
 const LOW_HEALTH_THRESHOLD = COMBAT_CONFIG.PLAYER_DANGER_HEALTH_FRACTION;
 const HIT_FLASH_MS = 650;
+const EDGE_FLASH_FADE_MS = 450;
 
 /**
- * Call-of-Duty-style bloody low-health screen overlay:
- * - Only visible when hull drops to or below the critical danger threshold (30%)
- * - Organic fractal-displaced arterial blood rim creeping in from all 4 corners
- * - Layered wet blood splatter clusters & micro-droplets around the screen edges
- * - Double-beat cardiac ("lub-dub") pulse scaling in urgency as hull nears zero
- * Keeps the center ~55% of the viewport clear so aiming stays unobstructed.
+ * Combat damage screen feedback:
+ * 1. Radial red edge hit-flash at ANY HP scaling peak opacity with damage taken
+ *    (0.15 for light MG rounds up to 0.45 for heavy cannon/rocket hits).
+ * 2. Persistent arterial low-health vignette when hull drops <= 30%.
  */
 export function DangerVignette() {
   const { playerHealth, playerMaxHealth, destroyed } = usePlayerVitals();
   const prevHealthRef = useRef(playerHealth);
   const [hitSurge, setHitSurge] = useState(0);
+  const edgeFlashRef = useRef<HTMLDivElement | null>(null);
+  const edgeFlashState = useRef({ opacity: 0, raf: 0, lastAt: 0 });
 
   useEffect(() => {
     const prev = prevHealthRef.current;
     prevHealthRef.current = playerHealth;
 
     if (destroyed || playerMaxHealth <= 0 || playerHealth >= prev) return;
+
+    const damageTaken = prev - playerHealth;
+    if (damageTaken <= 0) return;
+
+    // Scale radial red edge flash peak opacity: ~0.15 light MG -> 0.45 heavy cannon/rocket
+    const peakOpacity = Math.min(
+      0.45,
+      Math.max(0.15, 0.12 + (damageTaken / 65) * 0.33),
+    );
+    const flash = edgeFlashState.current;
+    flash.opacity = Math.max(flash.opacity, peakOpacity);
+    flash.lastAt = performance.now();
+    if (edgeFlashRef.current) {
+      edgeFlashRef.current.style.opacity = flash.opacity.toFixed(3);
+    }
+
+    if (!flash.raf) {
+      const decay = (now: number) => {
+        const dt = Math.max(0, now - flash.lastAt);
+        flash.lastAt = now;
+        flash.opacity = Math.max(0, flash.opacity - (dt / EDGE_FLASH_FADE_MS) * 0.45);
+        if (edgeFlashRef.current) {
+          edgeFlashRef.current.style.opacity = flash.opacity.toFixed(3);
+        }
+        if (flash.opacity > 0.002) {
+          flash.raf = requestAnimationFrame(decay);
+        } else {
+          flash.raf = 0;
+        }
+      };
+      flash.raf = requestAnimationFrame(decay);
+    }
+
     if (playerHealth / playerMaxHealth > LOW_HEALTH_THRESHOLD) return;
 
-    const dropRatio = (prev - playerHealth) / playerMaxHealth;
+    const dropRatio = damageTaken / playerMaxHealth;
     if (dropRatio < 0.02) return;
 
     setHitSurge(1);
@@ -36,14 +70,24 @@ export function DangerVignette() {
     return () => clearTimeout(timer);
   }, [destroyed, playerHealth, playerMaxHealth]);
 
+  useEffect(() => {
+    const flash = edgeFlashState.current;
+    return () => {
+      if (flash.raf) {
+        cancelAnimationFrame(flash.raf);
+        flash.raf = 0;
+      }
+    };
+  }, []);
+
   if (destroyed || playerMaxHealth <= 0) return null;
 
   const ratio = Math.max(0, Math.min(1, playerHealth / playerMaxHealth));
-  if (ratio > LOW_HEALTH_THRESHOLD) return null;
+  const showCriticalOverlay = ratio <= LOW_HEALTH_THRESHOLD;
 
   const severity =
-    LOW_HEALTH_THRESHOLD <= 0
-      ? 1
+    !showCriticalOverlay || LOW_HEALTH_THRESHOLD <= 0
+      ? 0
       : Math.min(
           1,
           Math.max(0, (LOW_HEALTH_THRESHOLD - ratio) / LOW_HEALTH_THRESHOLD),
@@ -64,13 +108,23 @@ export function DangerVignette() {
   } as CSSProperties;
 
   return (
-    <div
-      aria-hidden="true"
-      className={styles.root}
-      data-critical={severity >= 0.5 ? "true" : "false"}
-      data-surge={hitSurge > 0 ? "true" : "false"}
-      style={style}
-    >
+    <>
+      {/* Damage-scaled radial red edge flash (active on hits at any HP) */}
+      <div
+        ref={edgeFlashRef}
+        aria-hidden="true"
+        className={styles.hitEdgeFlash}
+        style={{ opacity: 0 }}
+      />
+
+      {showCriticalOverlay && (
+        <div
+          aria-hidden="true"
+          className={styles.root}
+          data-critical={severity >= 0.5 ? "true" : "false"}
+          data-surge={hitSurge > 0 ? "true" : "false"}
+          style={style}
+        >
       {/* Layer 1: Deep arterial crimson tunnel vignette */}
       <div className={styles.tunnel} />
 
@@ -201,6 +255,8 @@ export function DangerVignette() {
           <ellipse cx="980" cy="868" rx="58" ry="15" transform="rotate(3 980 868)" />
         </g>
       </svg>
-    </div>
+        </div>
+      )}
+    </>
   );
 }
