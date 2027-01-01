@@ -106,9 +106,15 @@ WeaponRoot (Origin at pedestal base 0,0,0, facing +Z)
 
 ---
 
-## 6. Integration Notes
+## 6. Integration Notes (Pass 2 Implemented)
 
-- Add a lightweight loader module in `packages/models/src/vehicle/gltf/` (keeping `packages/models` free of `apps/*` imports; pass URLs or resolve from a shared model path registry).
-- Preload all vehicle `.glb`s on app/mission boot (`useGLTF.preload`) so dynamic `WaveDirector` spawns never hitch waiting for a network fetch.
-- Keep `castShadow={false}` on `Hull_Interior`, `Glass`, and small trim details.
-- Verify turret pitch limits (`MOUNT_PITCH_OFFSET` in `vehicle-visual.config.ts`) and wheel steering polarity (`+steer` turns right) on the first `hilux.glb` test before modeling the remaining 3 vehicles.
+- **Shared merged GLB loader (`packages/models/src/vehicle/gltf/vehicle-gltf.ts`):**
+  - Keeps `packages/models` free of `apps/*` imports and exports `loadMergedVehicleChassis`, `loadMergedWeaponRig`, `preloadMergedVehicleAssets`, and `instantiateMergedVehicle` under `Vehicle.*`.
+  - **Load-time geometry merging by animation group + material:** Collapses ~260 static hull meshes into ~7–9 shared `BufferGeometry` buckets (`Hull_Static`), deduplicates all 4 wheels into 2 shared `(Left, Right)` wheel geometry sets, and merges each weapon's `Pedestal`, `Turret_Yaw`, `Turret_Pitch`, and `Barrel_Slide` separately—dropping draw calls from **~390/vehicle to ~18–22/vehicle** (~20× reduction) with zero per-unit geometry clones.
+  - **Faction palette variations without extra GLBs:** Converts the baked camo texture once into a neutral high-key luminance texture (`toNeutralCamoTexture`) and caches per-palette `MeshStandardMaterial` instances for `LC_Mat_fabric_primary` (`palette.body`), `LC_Mat_fabric_secondary` (`palette.cabin`), and `LC_Mat_accent` (`palette.accent`), while sharing hardware/metal/rubber/glass materials across all vehicles and swapping to a single shared charred material when wrecked.
+  - **Modular weapon mounting:** Extracts the embedded ZU-23 from `public/models/vehicles/landcruiser_zu23_military.glb` and mounts standalone `public/models/vehicles/weapon_dshk_military.glb` (`hilux`) and `public/models/vehicles/weapon_type63_military.glb` (`hiace` / `radar`) onto `Mount_Socket` across player, allies, and enemies.
+  - **Baked vehicle crews (`--crew full`, `--gunner`):** Cab crew (`LC_Driver_Root`, `LC_Passenger_Root`) are merged into a dedicated `crewGroup` under `bodyGroup` so they rock with suspension, inherit faction uniform/vest tints (`fabric_primary` / `fabric_secondary`), and hide cleanly when `wrecked === true`. Weapon gunners (`LC_Gunner` on ZU-23, DShK, and Type-63) live under `Turret_Yaw`, rotating automatically with aim and hiding with `weaponRoot` on destruction.
+  - Preloaded via `preloadAllVehicleGlbs()` on scene mount so dynamic `WaveDirector` spawns never hitch.
+  - Excludes `LC_Mat_visor`, `LC_Mat_emissive`, windshields, and mirrors from `castShadow`.
+- **Optional next Blender-side export pass (file size & triangle budget):**
+  - In the Blender Python generator (`models/learning`), joining meshes by animation group + reducing cylinder segments on micro bolts/ribs/ammo links and exporting with Draco/Meshopt compression will shrink `landcruiser_zu23_military.glb` from `3.0 MB / 45k tris` down to `~350–600 KB / 6k–12k tris` with zero runtime code changes required.

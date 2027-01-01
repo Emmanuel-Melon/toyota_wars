@@ -441,3 +441,17 @@ export const TreeField = forwardRef<TreeFieldHandle, TreeFieldProps>(
     );
   },
 );
+
+
+/**
+ * Just got an idea! the vehicles that escort the player on each side should be part of the player's core squad. The player has vehicles that he can switch to and then regular ally vehicles. To give them more personality, we'll have them chat with the player and each other while free roaming or while driving to mission locations. Let's also see if there's a way to label those specific ally vehicles by adding a name or a marker that differentiates it from random ally vehicles.  We can have the last crew member moev behind the player as well! BTW, this shouldn't be a default setting. Some missions might require the player with only one or two crew members or sometimes solo. So, we need to be able to configure who gets to accompany the player.
+ */
+
+/**
+ * let's also add recon and discovery via probing. For instance the player could deliberitely fire some shots to draw enemies. I'm currently on as mission where i destroyed most enemy vehicles, but there are a few who are scattered and i have to look for them across the map. Probing shouldn't work 100%, because this will make the player spam this feature. We need to make discovery a dynamic process that takes different strategies. We have probing and using the drone. I'm also open to suggestions for more approaches.
+ */
+
+
+/**
+ * Next, we need to make the way the vehicle turns more realistic. The vehicle spins 360 if I press the left arrow continously. This shouldn't be happening. The wheels need to be involved in handling turning and if i press left or right without pressing forward or backward, then the vehicle's front wheels will appear to be shifting to that direction but no vehicle movement. 
+ */

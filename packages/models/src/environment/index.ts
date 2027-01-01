@@ -12,6 +12,7 @@ export * from "./components/rock-gltf";
 export * from "./components/arena-structures";
 export * from "./components/structures/structure-gltf";
 export * from "./components/structures/base-gltf";
+export * from "./components/pickups/pickup-gltf";
 export { getStructureSlots } from "./components/structures/structure-slots";
 export { slotToWorld } from "./components/structures/structure-transform";
 export * from "./components/location-site";

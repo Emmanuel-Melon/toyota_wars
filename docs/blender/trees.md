@@ -86,8 +86,8 @@ In addition to `grass-patch-field.tsx`'s current blade tuft (`64` tris), you can
 
 ---
 
-## 6. Integration Notes
+## 6. Integration Notes (Implemented)
 
-- `TreeSpecies` (`packages/models/src/environment/components/trees/tree-species.ts`) only needs `{ trunk: BufferGeometry, canopy: BufferGeometry }` per species ID.
-- Replacing the procedural geometry in `TreeField` requires **zero changes** to `tree-placement.ts`, `tree-obstacles.ts` colliders, `TreeField`'s per-cell cache, or its near/far shadow split.
-- Ensure exported geometries share identical vertex attributes (`position`, `normal`, `uv`, plus `color` on canopies) and non-negative scale (`Apply Transforms`).
+- **Multi-species GLB loader (`packages/models/src/environment/components/trees/tree-gltf.ts`):** `loadTreePackGltf("/models/trees/trees.glb")` extracts all 5 species (`Acacia_A/B/C`, `Shade_A/B` `*_Trunk` + `*_Canopy`, `~604` tris/tree, `3,020` tris combined across all 5 variants) with baked `COLOR_0` AO vertex colors and shared `Tree_Bark_Mat` + alpha-tested `MASK` `Tree_Canopy_Mat` (`alphaTest: 0.45`, `transparent: false`, `depthWrite: true`, `side: THREE.DoubleSide`).
+- **`TreeField` & `TreePatches`:** Load `/models/trees/trees.glb` by default with zero changes to `tree-placement.ts`, `tree-obstacles.ts` colliders, `TreeField`'s per-cell cache, or its near/far trunk shadow split.
+- Loose prototype `public/acacia.glb` (`9,952` tris/tree) has been removed.

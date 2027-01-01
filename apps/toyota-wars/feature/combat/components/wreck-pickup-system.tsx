@@ -19,8 +19,8 @@ import {
 import { emitPickupFeedback } from "@/lib/salvage/pickup-feedback";
 import { ProceduralAudio } from "@/lib/audio/audio.procedural";
 import {
+  GlbCrateVisualAdapter,
   PickupPulseRingPool,
-  PrimitiveCrateVisualAdapter,
 } from "./pickup-visuals";
 
 const SCRATCH_POS = new THREE.Vector3();
@@ -30,7 +30,7 @@ export function WreckPickupSystem() {
   const combatApi = useCombatStoreApi();
   const playerApi = usePlayerStoreApi();
 
-  const visuals = useMemo(() => new PrimitiveCrateVisualAdapter(), []);
+  const visuals = useMemo(() => new GlbCrateVisualAdapter(), []);
   const pulseRings = useMemo(() => new PickupPulseRingPool(), []);
   const seenSeqs = useRef<Int32Array>(new Int32Array(MAX_PICKUPS));
 
