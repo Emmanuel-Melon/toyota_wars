@@ -38,6 +38,7 @@ import { controllableUnitIds } from "@/lib/squad/player-squad";
 import { RadioBridge } from "@/feature/radio/components/radio-bridge";
 import { BarkBridge } from "@/feature/radio/components/bark-bridge";
 import { RadioFeed } from "@/feature/radio/components/radio-feed";
+import { GameScoreDirector } from "@/feature/fx/components/music-director";
 import { Render } from "@/render";
 import { GameScreenRouter } from "./game-screen-router";
 
@@ -180,6 +181,8 @@ export function GameView({
   const showRadioUi = radioActive && introCutsceneDone && !roamActive;
   // Keep the paused battle rendered behind the pause menu.
   const pauseMenuOpen = game.hasActiveRound && screen.kind === "main-menu";
+  const rotateGateActive =
+    isMobile && isPortrait && game.mode === "playing" && game.graphicsReady;
   const sceneActive =
     pauseMenuOpen ||
     screen.kind === "playing" ||
@@ -211,6 +214,12 @@ export function GameView({
 
   return (
     <>
+      <GameScoreDirector
+        screen={screen}
+        game={game}
+        flow={flow}
+        uiBlocked={rotateGateActive}
+      />
       {sceneActive ? <Render onSceneReady={onSceneReady} /> : null}
       <MissionLaunchBridge game={game} />
       <MissionAdvanceBridge game={game} />

@@ -7,7 +7,13 @@ import {
   safeRampAudioParam,
 } from "./audio.context";
 
-export type MusicTrackKey = "combat" | "menu" | "roam" | "alert" | (string & {});
+export type MusicTrackKey =
+  | "menu"
+  | "briefing"
+  | "roam"
+  | "combat"
+  | "alert"
+  | (string & {});
 
 export interface MusicTrackConfig {
   /** Public URL to the audio asset (e.g. "/score/Desert%20Assault.m4a"). */
@@ -128,6 +134,36 @@ export class MusicManager {
   preloadAll(): void {
     for (const key of this.tracks.keys()) {
       void this.preload(key);
+    }
+  }
+
+  /**
+   * Preloads tracks sequentially in priority order so the active screen's track
+   * decodes first without competing against background tracks on startup.
+   */
+  async preloadInOrder(order?: readonly MusicTrackKey[]): Promise<void> {
+    const seen = new Set<MusicTrackKey>();
+    const queue: MusicTrackKey[] = [];
+    if (this.desiredState && this.tracks.has(this.desiredState)) {
+      seen.add(this.desiredState);
+      queue.push(this.desiredState);
+    }
+    if (order) {
+      for (const key of order) {
+        if (!seen.has(key) && this.tracks.has(key)) {
+          seen.add(key);
+          queue.push(key);
+        }
+      }
+    }
+    for (const key of this.tracks.keys()) {
+      if (!seen.has(key)) {
+        seen.add(key);
+        queue.push(key);
+      }
+    }
+    for (const key of queue) {
+      await this.preload(key);
     }
   }
 
@@ -373,12 +409,45 @@ export class MusicManager {
 
 export const musicManager = new MusicManager();
 
-// Pre-register the combat score track (add menu/roam/alert tracks here later)
+// Menus, pause overlay & controls/settings UI
+musicManager.register("menu", {
+  url: "/score/Desert_Protocol.m4a",
+  volume: 0.34,
+  fadeInSec: 1.2,
+  fadeOutSec: 1.4,
+  loop: true,
+  loopStartSec: 0.045,
+  loopEndTrimSec: 0.025,
+});
+
+// Pre-mission briefings, recon drone marking & pre-contact anticipation
+musicManager.register("briefing", {
+  url: "/score/Desert_Infiltration.m4a",
+  volume: 0.34,
+  fadeInSec: 1.4,
+  fadeOutSec: 2.0,
+  loop: true,
+  loopStartSec: 0.045,
+  loopEndTrimSec: 0.025,
+});
+
+// Regular non-combat open-desert driving & post-combat traversal
+musicManager.register("roam", {
+  url: "/score/Sahelian_Horizon.m4a",
+  volume: 0.3,
+  fadeInSec: 2.0,
+  fadeOutSec: 1.8,
+  loop: true,
+  loopStartSec: 0.045,
+  loopEndTrimSec: 0.025,
+});
+
+// Active firefights & hostile base assaults
 musicManager.register("combat", {
   url: "/score/Desert%20Assault.m4a",
   volume: 0.36,
-  fadeInSec: 1.25,
-  fadeOutSec: 2.5,
+  fadeInSec: 1.1,
+  fadeOutSec: 2.6,
   loop: true,
   loopStartSec: 0.045,
   loopEndTrimSec: 0.025,

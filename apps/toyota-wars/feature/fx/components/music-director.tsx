@@ -3,14 +3,23 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useGameFrame } from "@/render-loop";
-import { musicManager } from "@/lib/audio/music.manager";
+import {
+  musicManager,
+  type MusicTrackKey,
+} from "@/lib/audio/music.manager";
+import {
+  resetCombatMusicState,
+  setCombatMusicActive,
+  useCombatMusicSnapshot,
+} from "@/lib/audio/music.combat-state";
 import { resumeAudioContext } from "@/lib/audio/audio.context";
 import { getRadioSnapshot, subscribeRadio } from "@/lib/radio/radio.store";
 import { useActiveBark } from "@/store/barks/bark-selectors";
-import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
+import type { FlowSnapshot } from "@/lib/mission-flow/mission-flow.types";
+import type { GameScreen, GameState } from "@/feature/game/game.types";
 import { useMission } from "@/store/missions/mission-selectors";
 import { useArenaRuntime } from "@/store/arena/arena-selectors";
-import { useCombatStoreApi } from "@/store/combat/combat-store-provider";
+import { useCombatStore, useCombatStoreApi } from "@/store/combat/combat-store-provider";
 import { usePlayerStoreApi } from "@/store/player/player-store-provider";
 import { usePlayerGates } from "@/store/player/player-selectors";
 import { useBattle } from "@/store/battle/battle-selectors";
@@ -25,24 +34,91 @@ const HOSTILE_COMPOUND_ENTER_SQ = 120 * 120;
 const HOSTILE_COMPOUND_OCCUPIED_SQ = 100 * 100;
 const PROXIMITY_POLL_INTERVAL_SEC = 0.4;
 
+function resolveTargetMusicTrack({
+  screen,
+  game,
+  flow,
+  missionStatus,
+  contactLocked,
+  combatActive,
+  hadContactInRound,
+}: {
+  screen: GameScreen;
+  game: GameState;
+  flow: FlowSnapshot;
+  missionStatus: string;
+  contactLocked: boolean;
+  combatActive: boolean;
+  hadContactInRound: boolean;
+}): MusicTrackKey | null {
+  // 1. Menus, pause overlay, controls/settings UI, survival & result screens
+  if (
+    screen.kind === "main-menu" ||
+    screen.kind === "survival" ||
+    screen.kind === "mission-result" ||
+    screen.kind === "game-over"
+  ) {
+    return "menu";
+  }
+
+  // 2. Slow-motion failure / wasted sequence fades score out smoothly
+  if (screen.kind === "failing") {
+    return null;
+  }
+
+  // 3. Active mission (`screen.kind === "playing"`)
+  // Post-combat debrief / extraction outro rides the calm roam horizon theme
+  if (flow.debrief !== "idle") {
+    return "roam";
+  }
+
+  // Active firefight takes highest priority once contact is unlocked
+  if (combatActive && !contactLocked) {
+    return "combat";
+  }
+
+  // Pre-mission briefings, recon drone marking & pre-action anticipation
+  const inPreActionAnticipation =
+    !game.graphicsReady ||
+    !game.hasActiveRound ||
+    missionStatus === "idle" ||
+    missionStatus === "briefing" ||
+    flow.beat === "briefing" ||
+    flow.beat === "recon" ||
+    contactLocked ||
+    (flow.phase === "cutscene" && !hadContactInRound);
+
+  if (inPreActionAnticipation) {
+    return "briefing";
+  }
+
+  // Regular non-combat gameplay (player moving around the open desert)
+  return "roam";
+}
+
 /**
- * Drives the scalable `musicManager` from live battlefield state:
- * - Preloads score tracks asynchronously during mission initialization
- * - Triggers `"combat"` on player fire, enemy fire/telegraph/lock-on, or
- *   entering an active hostile base/village combat zone
- * - Maintains a 14s cooldown hysteresis timer so brief reloads/repositioning
- *   never cut the score early
- * - Ducks ~32% while radio/bark/cutscene dialogue is on screen
- * - Mutes smoothly on pause or browser tab switch
+ * Shell-level score arbiter mounted in `GameView` (outside `<Render />` so it
+ * stays live across Main Menu, Controls/Settings, Survival, Briefings, Recon,
+ * Open-Desert Roam, Combat, Pause Menu, and Result screens):
+ * - `"menu"`     -> `/score/Desert_Protocol.m4a`
+ * - `"briefing"` -> `/score/Desert_Infiltration.m4a`
+ * - `"roam"`     -> `/score/Sahelian_Horizon.m4a`
+ * - `"combat"`   -> `/score/Desert Assault.m4a`
  */
-export function MusicDirector() {
+export function GameScoreDirector({
+  screen,
+  game,
+  flow,
+  uiBlocked = false,
+}: {
+  screen: GameScreen;
+  game: GameState;
+  flow: FlowSnapshot;
+  uiBlocked?: boolean;
+}) {
   const { mission, status } = useMission();
-  const arena = useArenaRuntime();
-  const combatApi = useCombatStoreApi();
-  const playerApi = usePlayerStoreApi();
-  const { paused } = usePlayerGates();
-  const { registry } = useBattle();
-  const flow = useMissionFlow();
+  const contactLocked = useCombatStore((state) => state.contactLocked);
+  const combat = useCombatMusicSnapshot();
   const activeBark = useActiveBark();
   const radioMessages = useSyncExternalStore(
     subscribeRadio,
@@ -50,45 +126,58 @@ export function MusicDirector() {
     getRadioSnapshot,
   );
 
-  const combatCooldownRef = useRef(0);
-  const pollAccRef = useRef(0);
-  const missionActiveRef = useRef(false);
-
-  missionActiveRef.current = status === "active" && mission !== null;
-
-  // Non-blocking preload during mission initialization
+  // Reset per-round combat flags whenever a new round launches or round ends
   useEffect(() => {
-    musicManager.preloadAll();
-  }, [mission?.id]);
+    resetCombatMusicState();
+  }, [game.round, mission?.id]);
 
-  // Reset / fade out cleanly when leaving active mission (menu / victory / reset)
   useEffect(() => {
-    if (status !== "active") {
-      combatCooldownRef.current = 0;
-      musicManager.setState(null);
+    if (!game.hasActiveRound && screen.kind !== "playing") {
+      resetCombatMusicState();
     }
-  }, [mission?.id, status]);
+  }, [game.hasActiveRound, screen.kind]);
 
+  const targetTrack = resolveTargetMusicTrack({
+    screen,
+    game,
+    flow,
+    missionStatus: status,
+    contactLocked,
+    combatActive: combat.active,
+    hadContactInRound: combat.hadContactInRound,
+  });
+
+  // Transition smoothly whenever the resolved score state changes
   useEffect(() => {
-    return () => {
-      musicManager.stop(0.6);
-    };
-  }, []);
+    musicManager.setState(targetTrack);
+  }, [targetTrack]);
 
-  // Dialogue ducking (~32% dip during radio/bark/cutscene subtitles)
+  // Prioritize decoding the current screen's track first, then stream-decode the rest
+  useEffect(() => {
+    const order: MusicTrackKey[] =
+      screen.kind === "playing"
+        ? ["briefing", "roam", "combat", "menu"]
+        : ["menu", "briefing", "roam", "combat"];
+    void musicManager.preloadInOrder(order);
+  }, [screen.kind === "playing"]);
+
+  // Duck ~32% only while in-mission voice/cutscene/radio dialogue is active
   const dialogueActive =
-    activeBark !== null ||
-    flow.phase === "cutscene" ||
-    radioMessages.length > 0;
+    screen.kind === "playing" &&
+    (activeBark !== null ||
+      flow.phase === "cutscene" ||
+      radioMessages.length > 0);
   useEffect(() => {
     musicManager.setDucked(dialogueActive);
   }, [dialogueActive]);
 
-  // Pause & browser tab visibility lifecycle
+  // Only mute for UI block gates (e.g. mobile portrait rotate overlay), NEVER
+  // for cutscenes or the Pause/Controls menu (which plays `Desert_Protocol.m4a`)
   useEffect(() => {
-    musicManager.setPaused(paused);
-  }, [paused]);
+    musicManager.setPaused(uiBlocked);
+  }, [uiBlocked]);
 
+  // Browser tab visibility lifecycle
   useEffect(() => {
     if (typeof document === "undefined") return;
     const syncVisibility = () => {
@@ -105,13 +194,48 @@ export function MusicDirector() {
     };
   }, []);
 
+  return null;
+}
+
+/**
+ * In-scene battlefield combat sensor mounted inside R3F `SceneContent`.
+ * Monitors shots, telegraphs, near-misses, explosions, nearby hostiles, and
+ * occupied enemy compounds with an 18s cooldown hysteresis, publishing live
+ * combat state to `GameScoreDirector`.
+ */
+export function MusicDirector() {
+  const { mission, status } = useMission();
+  const arena = useArenaRuntime();
+  const combatApi = useCombatStoreApi();
+  const playerApi = usePlayerStoreApi();
+  const { paused } = usePlayerGates();
+  const { registry } = useBattle();
+
+  const combatCooldownRef = useRef(0);
+  const pollAccRef = useRef(0);
+  const missionActiveRef = useRef(false);
+
+  missionActiveRef.current = status === "active" && mission !== null;
+
+  useEffect(() => {
+    if (status !== "active") {
+      combatCooldownRef.current = 0;
+      setCombatMusicActive(false);
+    }
+  }, [mission?.id, status]);
+
+  useEffect(() => {
+    return () => {
+      combatCooldownRef.current = 0;
+      resetCombatMusicState();
+    };
+  }, []);
+
   const triggerCombat = () => {
     if (!missionActiveRef.current) return;
     if (combatApi.getState().contactLocked) return;
     combatCooldownRef.current = COMBAT_COOLDOWN_SEC;
-    if (musicManager.getState() !== "combat") {
-      musicManager.setState("combat");
-    }
+    setCombatMusicActive(true);
   };
 
   // Entry trigger 1 & 2: player fires, nearby enemy fires, or nearby ally engages
@@ -162,7 +286,7 @@ export function MusicDirector() {
   // Clear combat timer on battle reset
   useFxEvent("clear", () => {
     combatCooldownRef.current = 0;
-    musicManager.setState(null);
+    setCombatMusicActive(false);
   });
 
   // Hysteresis countdown + hostile proximity / hostile base-zone check
@@ -172,12 +296,18 @@ export function MusicDirector() {
     const { contactLocked, health } = combatApi.getState();
     if (contactLocked) {
       if (combatCooldownRef.current > 0) combatCooldownRef.current = 0;
-      if (musicManager.getState() === "combat") musicManager.setState(null);
+      setCombatMusicActive(false);
       return;
     }
 
+    // Freeze cooldown timer while paused (e.g. player inspecting Controls/Pause menu)
+    if (paused) return;
+
     if (combatCooldownRef.current > 0) {
-      combatCooldownRef.current = Math.max(0, combatCooldownRef.current - delta);
+      combatCooldownRef.current = Math.max(
+        0,
+        combatCooldownRef.current - delta,
+      );
     }
 
     pollAccRef.current += delta;
@@ -229,22 +359,19 @@ export function MusicDirector() {
     }
 
     if (inHostileCompound || hostileNearby) {
-      // Refresh cooldown when entering a hostile compound or engaging nearby enemies
       if (inHostileCompound) {
         combatCooldownRef.current = Math.max(
           combatCooldownRef.current,
           COMBAT_COOLDOWN_SEC,
         );
       }
-      if (musicManager.getState() !== "combat") {
-        musicManager.setState("combat");
-      }
+      setCombatMusicActive(true);
       return;
     }
 
-    // Only fade out once the 14s cooldown expires AND no active hostiles remain nearby
-    if (combatCooldownRef.current <= 0 && musicManager.getState() === "combat") {
-      musicManager.setState(null);
+    // Fade back to roam once the 18s cooldown expires AND no active hostiles remain nearby
+    if (combatCooldownRef.current <= 0) {
+      setCombatMusicActive(false);
     }
   }, "postSimSync");
 

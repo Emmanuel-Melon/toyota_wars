@@ -90,19 +90,36 @@ export function createMissionFlowBundle<
 
   const allSequencedSteps = sequence.getSteps();
 
+  const beats: readonly MissionBeat[] = [
+    "briefing",
+    "recon",
+    "engagement",
+    "debrief",
+    "outro",
+  ];
+  const stepBeats: Record<string, MissionBeat> = {};
+  for (const beat of beats) {
+    for (const entry of sequence.getByBeat(beat)) {
+      stepBeats[entry.step.id] = beat;
+    }
+  }
+
   const flow: FlowScript = {
     id: sequenceId,
     steps: allSequencedSteps.filter((step) => !endStepIds.has(step.id)),
+    stepBeats,
   };
 
   const debrief: FlowScript = {
     id: `${sequenceId}-debrief`,
     steps: allSequencedSteps.filter((step) => debriefStepIds.has(step.id)),
+    stepBeats,
   };
 
   const outro: FlowScript = {
     id: `${sequenceId}-outro`,
     steps: allSequencedSteps.filter((step) => outroStepIds.has(step.id)),
+    stepBeats,
   };
 
   const bundle: GameMissionBundle = {

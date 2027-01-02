@@ -379,8 +379,11 @@ export class MissionFlowRunner {
       };
     }
 
+    const beat = (step && this.script?.stepBeats?.[step.id]) ?? null;
+
     return {
       phase: this.phase,
+      beat,
       sequenceId: this.sequenceId,
       stepId: step?.id ?? null,
       title: step?.title ?? null,

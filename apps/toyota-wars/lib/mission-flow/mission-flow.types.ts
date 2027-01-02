@@ -3,6 +3,14 @@ import type { QteSpec, QteState } from "./qte/qte.types";
 
 export type FlowPhase = "gameplay" | "cutscene" | "qte";
 
+/** Narrative grouping for organizing mission steps (distinct from runtime FlowPhase). */
+export type MissionBeat =
+  | "briefing"
+  | "recon"
+  | "engagement"
+  | "debrief"
+  | "outro";
+
 export type FlowDebriefState = "idle" | "active" | "done";
 
 export type FlowCameraMode = "player" | "scripted";
@@ -102,6 +110,7 @@ export type FlowTaskSnapshot = {
 
 export type FlowSnapshot = {
   phase: FlowPhase;
+  beat: MissionBeat | null;
   sequenceId: string | null;
   stepId: string | null;
   title: string | null;

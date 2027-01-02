@@ -35,6 +35,7 @@ function play(
 }
 
 export function playMenuNavigate(): void {
+  resumeAudioContext();
   preloadMenuSfx();
   play(navAudio, NAV_SRC, 0.45);
 }

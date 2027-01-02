@@ -4,6 +4,7 @@ import type {
   FlowQteStep,
   FlowStepBase,
   FlowTaskStep,
+  MissionBeat,
 } from "../mission-flow/mission-flow.types";
 import type { CameraShotSpec } from "../mission-flow/camera/camera.types";
 import type { QteOutcome } from "../mission-flow/mission-flow.types";
@@ -20,6 +21,8 @@ export type FlowStep = FlowCutsceneStep | FlowQteStep | FlowTaskStep;
 export type FlowScript = {
   id: string;
   steps: readonly FlowStep[];
+  /** Optional lookup from step ID to its authored narrative MissionBeat. */
+  stepBeats?: Readonly<Record<string, MissionBeat>>;
 };
 
 export interface CutsceneSpec {
@@ -32,9 +35,7 @@ export interface CutsceneSpec {
   dialogue?: readonly DialogueLine[];
 }
 
-/** Narrative grouping for organizing mission steps (distinct from runtime FlowPhase) */
-export type MissionBeat =
-  "briefing" | "recon" | "engagement" | "debrief" | "outro";
+export type { MissionBeat };
 
 export type FlowTransition =
   | { type: "auto"; nextStepId?: string }
