@@ -14,6 +14,7 @@ import {
   Weapon,
   WeaponBloomSystem,
   getVehicleDamageEffects,
+  partHealthRatio,
   type FireRequest,
   type Team,
   type VehicleDamageEffects,
@@ -28,7 +29,13 @@ import type {
   TankLeader,
   TankThreat,
 } from "@/lib/movement/movement.types";
-import { createTankBody } from "@/lib/movement/movement.body";
+import { createRaycastVehicleBody } from "@/lib/vehicles/raycast-vehicle.body";
+import { createAiRaycastVehicleConfig } from "@/lib/vehicles/raycast-vehicle.config";
+import {
+  resolveVehicleLoadout,
+  VEHICLE_PLATFORMS,
+} from "@/lib/vehicles/vehicle.config";
+import type { VehicleLoadout } from "@/lib/vehicles/vehicle.types";
 import { MOVEMENT_CONFIG } from "@/lib/movement/movement.config";
 import {
   DefaultOrderResolver,
@@ -51,6 +58,7 @@ type UseAITankRuntimeParams = {
   initialSpeed?: number;
   team: Team;
   obstacles: readonly Obstacle[];
+  loadout?: VehicleLoadout;
   weaponId: WeaponId;
   agentConfig: AgentConfig;
   health?: number;
@@ -77,6 +85,7 @@ export function useAITankRuntime({
   initialSpeed = 0,
   team,
   obstacles,
+  loadout,
   weaponId,
   agentConfig,
   health,
@@ -95,11 +104,20 @@ export function useAITankRuntime({
     obstacles,
   });
 
+  const resolvedLoadout = useMemo(
+    () => loadout ?? resolveVehicleLoadout({ weapon: weaponId }),
+    [loadout, weaponId],
+  );
+
   const [body] = useState(() =>
-    createTankBody(
+    createRaycastVehicleBody(
       new THREE.Vector3(initialPosition[0], 0, initialPosition[1]),
       initialRotationY ?? 0,
       world.current,
+      createAiRaycastVehicleConfig(
+        VEHICLE_PLATFORMS[resolvedLoadout.platform],
+        resolvedLoadout.model,
+      ),
       undefined,
       initialSpeed,
     ),
@@ -117,7 +135,13 @@ export function useAITankRuntime({
       turnRateFactor: damageEffects.turnRateFactor,
       tractionFactor: damageEffects.tractionFactor,
     });
-  }, [body, damageEffects]);
+    body.setWheelHealthFactors(
+      partHealthRatio(partHealth?.wheelFL, "wheelFL", maxHealth),
+      partHealthRatio(partHealth?.wheelFR, "wheelFR", maxHealth),
+      partHealthRatio(partHealth?.wheelRL, "wheelRL", maxHealth),
+      partHealthRatio(partHealth?.wheelRR, "wheelRR", maxHealth),
+    );
+  }, [body, damageEffects, maxHealth, partHealth]);
 
   const resolver = useMemo(() => new DefaultOrderResolver(), []);
   const weaponConfig = WEAPONS[weaponId];
@@ -132,7 +156,9 @@ export function useAITankRuntime({
         weapon,
         {
           range: weaponConfig.engagementRange,
-          alignmentToleranceRad: agentConfig.defaultMaxAngleOffsetRad,
+          // All vehicles mount 360° rotating bed turrets; actual 3D muzzle
+          // alignment is enforced via `aimAlignedRef` in `AIVehicle`.
+          alignmentToleranceRad: Math.PI,
         },
         new AutoAimingStrategy(),
       ),

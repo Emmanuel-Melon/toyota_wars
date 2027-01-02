@@ -50,20 +50,28 @@ export function useAITankControl({
     get speed() {
       return runtime.body.speed;
     },
+    get linearVelocity() {
+      return runtime.body.linearVelocity;
+    },
     step: () => {},
     nudge: (dx: number, dz: number) => {
       runtime.body.nudge(dx, dz);
       registryPosition.current.copy(runtime.body.position);
-      bodyGroupRef.current?.position.set(
-        runtime.body.position.x,
-        runtime.body.position.y,
-        runtime.body.position.z,
-      );
+      if (bodyGroupRef.current) {
+        bodyGroupRef.current.position.copy(runtime.body.position);
+        bodyGroupRef.current.quaternion.copy(runtime.body.quaternion);
+      }
+    },
+    applyImpulseXZ: (dvx: number, dvz: number) => {
+      runtime.body.applyImpulseXZ(dvx, dvz);
     },
     reset: (pos: THREE.Vector3) => {
-      bodyGroupRef.current?.position.set(pos.x, pos.y, pos.z);
-      registryPosition.current.copy(pos);
       runtime.body.reset(pos, 0);
+      registryPosition.current.copy(runtime.body.position);
+      if (bodyGroupRef.current) {
+        bodyGroupRef.current.position.copy(runtime.body.position);
+        bodyGroupRef.current.quaternion.copy(runtime.body.quaternion);
+      }
     },
   });
 

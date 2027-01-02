@@ -1,7 +1,7 @@
 // feature/vehciles/ai-vehicle.tsx
 "use client";
 
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import { fireRangeForOrder, resetAgentDecision } from "@toyota/agents";
 import { useGameFrame } from "@/render-loop";
 import * as THREE from "three";
@@ -45,13 +45,9 @@ import {
   resolveVehicleLoadout,
   VEHICLE_PLATFORMS,
 } from "@/lib/vehicles/vehicle.config";
+import type { GlbWheelMountLike } from "@/lib/vehicles/raycast-vehicle.body";
 import {
-  sampleChassisTerrain,
-  updateChassisPose,
-  type ChassisPose,
-} from "@/lib/vehicles/vehicle.grounding";
-import {
-  updateVehicleMotion,
+  syncRaycastVehicleMotion,
   type VehicleMotion,
 } from "@/lib/vehicles/vehicle.motion";
 import { useArenaRuntime } from "@/store/arena/arena-selectors";
@@ -266,7 +262,6 @@ export function AIVehicle({
   );
   const burstProfile = useMemo(() => getAiBurstProfile(weapon.id), [weapon.id]);
   const visualRef = useRef<THREE.Group>(null);
-  const pose = useRef<ChassisPose>({ pitch: 0, roll: 0 });
   const muzzleRef = useRef<THREE.Object3D>(null);
   const recoilRef = useRef(createRecoilState());
   const nextBarrelRef = useRef(0);
@@ -411,6 +406,7 @@ export function AIVehicle({
     initialSpeed,
     team,
     obstacles,
+    loadout,
     weaponId: weapon.id,
     agentConfig,
     health,
@@ -420,12 +416,31 @@ export function AIVehicle({
     fireWhileMoving,
     onShoot,
   });
-  const prevHeading = useRef(runtime.body.heading);
+  const onChassisReady = useCallback(
+    (
+      mounts: readonly GlbWheelMountLike[],
+      wheelRadius: number,
+      scale: number,
+    ) => {
+      runtime.body.syncWheelGeometry(mounts, wheelRadius, scale);
+    },
+    [runtime.body],
+  );
   const wasControlledRef = useRef(controlled);
   const controlledBodyRef = useRef({
     position: new THREE.Vector3(),
     heading: 0,
   });
+  const { bodyGroupRef, registryPosition, bodyAdapter } = useAITankControl({
+    unitId,
+    team,
+    destroyed,
+    initialPosition,
+    runtime,
+    terrain: arena.terrain,
+    wrecks,
+  });
+
   useEffect(() => {
     if (controlled) {
       controlledBodyRef.current.position.copy(playerBody.position);
@@ -436,10 +451,15 @@ export function AIVehicle({
         controlledBodyRef.current.heading,
       );
       runtime.body.halt();
-      prevHeading.current = controlledBodyRef.current.heading;
+      registryPosition.current.copy(runtime.body.position);
+      if (bodyGroupRef.current) {
+        bodyGroupRef.current.position.copy(runtime.body.position);
+        bodyGroupRef.current.quaternion.copy(runtime.body.quaternion);
+      }
+      syncRaycastVehicleMotion(motion.current, runtime.body);
     }
     wasControlledRef.current = controlled;
-  }, [controlled, playerBody, runtime.body]);
+  }, [bodyGroupRef, controlled, playerBody, registryPosition, runtime.body]);
 
   useEffect(() => {
     if (destroyed || dying || controlled) {
@@ -453,20 +473,11 @@ export function AIVehicle({
       engagementDirector.returnToken(unitId, "dead", performance.now());
     };
   }, [engagementDirector, unitId]);
+
   const initialY = arena.terrain.getVehicleHeight(
     initialPosition[0],
     initialPosition[1],
   );
-
-  const { bodyGroupRef, registryPosition, bodyAdapter } = useAITankControl({
-    unitId,
-    team,
-    destroyed,
-    initialPosition,
-    runtime,
-    terrain: arena.terrain,
-    wrecks,
-  });
 
   useRegisterUnit(
     {
@@ -478,6 +489,7 @@ export function AIVehicle({
       loadout,
       body: bodyAdapter,
       nudge: bodyAdapter.nudge,
+      applyImpulseXZ: bodyAdapter.applyImpulseXZ,
     },
     !destroyed && !controlled,
   );
@@ -557,11 +569,15 @@ export function AIVehicle({
         : usingObjectiveTarget
           ? null
           : externalTarget);
+    const sightHeading =
+      trackedTargetIdRef.current !== null && muzzleReadyRef.current
+        ? Math.atan2(muzzleDirection.current.x, muzzleDirection.current.z)
+        : runtime.body.heading;
     const canObserve =
       observationTarget !== null &&
       canObserveTarget({
         origin: runtime.body.position,
-        heading: runtime.body.heading,
+        heading: sightHeading,
         targetPosition: observationTarget,
         profile: visionProfile,
         obstacles,
@@ -933,8 +949,14 @@ export function AIVehicle({
         }
         entry.x = other.position.x;
         entry.z = other.position.z;
-        entry.vx = Math.sin(other.body.heading) * other.body.speed;
-        entry.vz = Math.cos(other.body.heading) * other.body.speed;
+        const linVel = other.body.linearVelocity;
+        if (linVel) {
+          entry.vx = linVel.x;
+          entry.vz = linVel.z;
+        } else {
+          entry.vx = Math.sin(other.body.heading) * other.body.speed;
+          entry.vz = Math.cos(other.body.heading) * other.body.speed;
+        }
         entry.radius = Math.max(2.2, other.radius);
         entry.isHostile = other.team !== team;
         count += 1;
@@ -1078,27 +1100,13 @@ export function AIVehicle({
 
     runtime.body.step(command, delta);
 
-    const heading = runtime.body.heading;
     const position = runtime.body.position;
     registryPosition.current.copy(position);
 
-    const terrain = sampleChassisTerrain(
-      position.x,
-      position.z,
-      heading,
-      arena.terrain,
-    );
-    updateChassisPose(pose.current, terrain, delta);
+    bodyGroup.position.copy(position);
+    bodyGroup.quaternion.copy(runtime.body.quaternion);
 
-    bodyGroup.position.set(position.x, position.y, position.z);
-    bodyGroup.rotation.y = heading;
-
-    const visual = visualRef.current;
-    if (visual) {
-      visual.rotation.set(pose.current.pitch, 0, pose.current.roll, "YXZ");
-    }
-
-    updateVehicleMotion(motion.current, prevHeading, runtime.body, delta);
+    syncRaycastVehicleMotion(motion.current, runtime.body);
   }, "aiSim");
 
   useGameFrame((state, delta) => {
@@ -1460,6 +1468,7 @@ export function AIVehicle({
       aimTargetRef={aimTargetRef}
       aimAlignedRef={aimAlignedRef}
       motionRef={motion}
+      onChassisReady={onChassisReady}
     >
       {children}
     </VehicleVisuals>

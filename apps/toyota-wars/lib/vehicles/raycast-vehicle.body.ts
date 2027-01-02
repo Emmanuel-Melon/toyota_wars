@@ -161,6 +161,7 @@ export class RaycastVehicleBody implements MovementBody {
     initialHeading = 0,
     private readonly config: RaycastVehicleConfig,
     raycaster?: SuspensionRaycaster,
+    initialSpeed = 0,
   ) {
     this._raycaster =
       raycaster ?? createTerrainSuspensionRaycaster(world.terrain);
@@ -209,6 +210,18 @@ export class RaycastVehicleBody implements MovementBody {
 
     this.fuel = config.movement.fuel.maxFuel;
     this.reset(initialPosition, initialHeading);
+    if (Math.abs(initialSpeed) > 1e-3) {
+      const clampedInit = THREE.MathUtils.clamp(
+        initialSpeed,
+        -config.movement.maxReverseSpeed,
+        config.movement.maxSpeed,
+      );
+      this._chassisForward.set(0, 0, 1).applyQuaternion(this._quaternion);
+      this._linearVelocity
+        .copy(this._chassisForward)
+        .multiplyScalar(clampedInit);
+      this._speed = clampedInit;
+    }
   }
 
   private computeAnchorLocalY(wheelRadius: number): number {
@@ -467,9 +480,15 @@ export class RaycastVehicleBody implements MovementBody {
 
     let steerInput = 0;
     if (command.desiredHeading !== null) {
-      // Optional autopilot / heading-follow support
+      // Yaw-rate-damped PD autopilot steering prevents high-speed S-curve weaving
+      // and inverts wheel lock when reversing so the nose swings onto desiredHeading.
       const diff = shortestAngleDiff(this._heading, command.desiredHeading);
-      steerInput = THREE.MathUtils.clamp(-diff / Math.max(0.15, maxSteerRad), -1, 1);
+      const yawRate = this._angularVelocity.y;
+      const headingKp = 1.85;
+      const yawKd = 0.32;
+      const pdSteer = -(diff * headingKp - yawRate * yawKd);
+      const reverseSign = forwardSpeed < -0.4 ? -1 : 1;
+      steerInput = THREE.MathUtils.clamp(pdSteer * reverseSign, -1, 1);
     } else {
       steerInput = THREE.MathUtils.clamp(command.steer, -1, 1);
     }
@@ -490,11 +509,39 @@ export class RaycastVehicleBody implements MovementBody {
       this._steerAngle = 0;
     }
 
-    // 3. Brake vs. Reverse state resolution
+    // 3. Brake vs. Reverse vs. Closed-Loop Speed-Match resolution
     let driveInput = 0; // [-1, 1] signed drive effort
     let brakeInput = 0; // [0, 1] active service braking
+    const explicitSpeed = command.targetSpeed;
     if (command.brake === true) {
       brakeInput = 1;
+    } else if (
+      explicitSpeed !== undefined &&
+      explicitSpeed !== null &&
+      rawThrottle >= -0.02
+    ) {
+      // Exact speed-matching controller (used by escort allies to hold formation pace)
+      const clampedTarget = THREE.MathUtils.clamp(
+        explicitSpeed,
+        0,
+        effectiveMaxSpeed,
+      );
+      if (clampedTarget <= 0.25) {
+        brakeInput = 0.8;
+      } else {
+        const speedErr = clampedTarget - forwardSpeed;
+        if (speedErr >= -0.6) {
+          const targetFrac = clampedTarget / effectiveMaxSpeed;
+          const steadyCruise = 0.08 + 0.52 * Math.pow(targetFrac, 1.5);
+          driveInput = THREE.MathUtils.clamp(
+            steadyCruise + speedErr / 4.2,
+            0,
+            1,
+          );
+        } else {
+          brakeInput = THREE.MathUtils.clamp((-speedErr - 0.4) / 5.5, 0, 1);
+        }
+      }
     } else if (rawThrottle < -0.05) {
       if (forwardSpeed > BRAKE_REVERSE_THRESHOLD) {
         brakeInput = -rawThrottle;
@@ -1002,6 +1049,14 @@ export function createRaycastVehicleBody(
   world: TankBodyWorld,
   config: RaycastVehicleConfig,
   raycaster?: SuspensionRaycaster,
+  initialSpeed = 0,
 ): RaycastVehicleBody {
-  return new RaycastVehicleBody(position, world, heading, config, raycaster);
+  return new RaycastVehicleBody(
+    position,
+    world,
+    heading,
+    config,
+    raycaster,
+    initialSpeed,
+  );
 }

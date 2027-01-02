@@ -61,6 +61,12 @@ function pairKey(a: Unit, b: Unit): string {
 }
 
 function horizontalVelocity(unit: Unit, out: { x: number; z: number }) {
+  const linVel = unit.body.linearVelocity;
+  if (linVel) {
+    out.x = linVel.x;
+    out.z = linVel.z;
+    return;
+  }
   out.x = Math.sin(unit.body.heading) * unit.body.speed;
   out.z = Math.cos(unit.body.heading) * unit.body.speed;
 }

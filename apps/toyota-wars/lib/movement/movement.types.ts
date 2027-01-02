@@ -113,9 +113,10 @@ export interface AvoidanceVehicle {
   isHostile: boolean;
 }
 
-/** Persistent per-vehicle parking hysteresis state for follow/hold stability. */
+/** Persistent per-vehicle parking & wheeled face-turn hysteresis state. */
 export interface FollowParkingState {
   parked: boolean;
+  faceTurning?: boolean;
 }
 
 export type MovementOrder =

@@ -49,7 +49,7 @@ export class DefaultOrderResolver implements OrderResolver {
     config: createResolvedConfig(),
     dt: 0,
     steering: new ContextSteeringSolver(),
-    parking: { parked: false },
+    parking: { parked: false, faceTurning: false },
     hostileDangerBoost: 1,
     scratch: new THREE.Vector3(),
   };
@@ -67,6 +67,9 @@ export class DefaultOrderResolver implements OrderResolver {
     ctx.hostileDangerBoost = 1;
     if (order.type !== MovementOrders.Follow) {
       ctx.parking.parked = false;
+    }
+    if (order.type !== MovementOrders.Face) {
+      ctx.parking.faceTurning = false;
     }
     resolveMovementConfig(world, ctx.config);
 

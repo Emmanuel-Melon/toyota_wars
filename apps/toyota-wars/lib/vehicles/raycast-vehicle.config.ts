@@ -1,7 +1,9 @@
 // apps/toyota-wars/lib/vehicles/raycast-vehicle.config.ts
 import * as THREE from "three";
 import type { TerrainSampler } from "@/lib/map/map.terrain";
-import type { VehiclePlatform } from "./vehicle.types";
+import { MOVEMENT_CONFIG } from "@/lib/movement/movement.config";
+import type { TankBodyConfig } from "@/lib/movement/movement.types";
+import type { VehicleModelId, VehiclePlatform } from "./vehicle.types";
 import { createPlayerBodyConfig } from "./vehicle.config";
 import type {
   RaycastVehicleConfig,
@@ -69,12 +71,41 @@ const REAR_GRIP_BY_PLATFORM: Record<VehiclePlatform["id"], number> = {
   support: 0.88,
 };
 
-export function createPlayerRaycastVehicleConfig(
+const MODEL_GLB_SCALE: Record<VehicleModelId, number> = {
+  "land-cruiser": 1.15,
+  hilux: 1.06,
+  hiace: 1.15,
+  radar: 1.15,
+};
+
+export function initialWheelRadiusForModel(model: VehicleModelId): number {
+  return 0.395 * (MODEL_GLB_SCALE[model] ?? 1.15);
+}
+
+function createBodyMovementConfig(
   platform: VehiclePlatform,
-  wheelRadius = 0.454,
+  minMobility: number,
+): TankBodyConfig {
+  const base = MOVEMENT_CONFIG.body;
+  const mobility = Math.max(platform.mobility, minMobility);
+  return {
+    ...base,
+    fuel: { ...base.fuel },
+    accelerationRampTime: 3,
+    minForwardSpeed: base.minForwardSpeed * mobility,
+    maxSpeed: base.maxSpeed * mobility,
+    maxReverseSpeed: base.maxReverseSpeed * mobility,
+    acceleration: base.acceleration * mobility,
+    maxTurnRate: base.maxTurnRate * mobility,
+  };
+}
+
+function buildRaycastVehicleConfig(
+  platform: VehiclePlatform,
+  movement: TankBodyConfig,
+  mobility: number,
+  wheelRadius: number,
 ): RaycastVehicleConfig {
-  const movement = createPlayerBodyConfig(platform);
-  const mobility = Math.max(platform.mobility, 0.75);
   const mass = MASS_BY_PLATFORM[platform.id] ?? 2400;
 
   return {
@@ -110,7 +141,34 @@ export function createPlayerRaycastVehicleConfig(
   };
 }
 
-const NORMAL_SAMPLE_EPS = 0.25;
+export function createPlayerRaycastVehicleConfig(
+  platform: VehiclePlatform,
+  wheelRadius = 0.454,
+): RaycastVehicleConfig {
+  const movement = createPlayerBodyConfig(platform);
+  const mobility = Math.max(platform.mobility, 0.75);
+  return buildRaycastVehicleConfig(platform, movement, mobility, wheelRadius);
+}
+
+/**
+ * Raycast vehicle configuration for AI allies & enemies.
+ * Uses a 0.85 mobility floor so armored/support escort trucks always have
+ * enough top-speed & launch headroom to hold formation alongside a player Hilux,
+ * while preserving per-platform mass and sand-drift grip differences.
+ */
+export function createAiRaycastVehicleConfig(
+  platform: VehiclePlatform,
+  model: VehicleModelId,
+): RaycastVehicleConfig {
+  const mobility = Math.max(platform.mobility, 0.85);
+  const movement = createBodyMovementConfig(platform, 0.85);
+  return buildRaycastVehicleConfig(
+    platform,
+    movement,
+    mobility,
+    initialWheelRadiusForModel(model),
+  );
+}
 
 /**
  * Analytical ray-vs-heightfield suspension raycaster.
@@ -148,7 +206,7 @@ export function createTerrainSuspensionRaycaster(
         out.hit = true;
         out.distance = 0;
         out.point.set(ox, groundY, oz);
-        computeTerrainNormal(terrain, ox, oz, out.normal);
+        out.normal.set(0, 1, 0);
         return true;
       }
 
@@ -198,22 +256,8 @@ export function createTerrainSuspensionRaycaster(
       out.hit = true;
       out.distance = t;
       out.point.set(hitX, hitY, hitZ);
-      computeTerrainNormal(terrain, hitX, hitZ, out.normal);
+      out.normal.set(0, 1, 0);
       return true;
     },
   };
-}
-
-function computeTerrainNormal(
-  terrain: TerrainSampler,
-  x: number,
-  z: number,
-  out: THREE.Vector3,
-): void {
-  const hL = terrain.getHeight(x - NORMAL_SAMPLE_EPS, z);
-  const hR = terrain.getHeight(x + NORMAL_SAMPLE_EPS, z);
-  const hD = terrain.getHeight(x, z - NORMAL_SAMPLE_EPS);
-  const hU = terrain.getHeight(x, z + NORMAL_SAMPLE_EPS);
-  const invSpan = 1 / (2 * NORMAL_SAMPLE_EPS);
-  out.set(-(hR - hL) * invSpan, 1, -(hU - hD) * invSpan).normalize();
 }

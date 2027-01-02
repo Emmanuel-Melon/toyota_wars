@@ -6,7 +6,9 @@ import type { VehicleLoadout } from "@/lib/vehicles/vehicle.types";
 export type UnitKind = "tank" | "player";
 
 /** Live state, mutated in place by its owner. Everyone else treats it as read-only. */
-export type UnitBody = Pick<VehicleState, "position" | "heading" | "speed">;
+export type UnitBody = Pick<VehicleState, "position" | "heading" | "speed"> & {
+  readonly linearVelocity?: Readonly<{ x: number; y: number; z: number }>;
+};
 
 export interface UnitDef {
   id: string;

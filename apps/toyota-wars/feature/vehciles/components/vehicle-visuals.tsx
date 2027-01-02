@@ -9,6 +9,7 @@ import type {
   VehicleModelId,
   VehiclePlatformId,
 } from "@/lib/vehicles/vehicle.types";
+import type { GlbWheelMountLike } from "@/lib/vehicles/raycast-vehicle.body";
 import type { VehiclePartHealth } from "@/store/vehicle/vehicle-store";
 import { VehicleStoreProvider } from "@/store/vehicle/vehicle-store-provider";
 import type { VehicleMotion } from "@/feature/vehciles/vehicles.utils";
@@ -39,6 +40,11 @@ type VehicleVisualsProps = {
   aimTargetRef: React.RefObject<THREE.Vector3 | null>;
   aimAlignedRef?: React.RefObject<boolean>;
   motionRef: React.RefObject<VehicleMotion>;
+  onChassisReady?: (
+    mounts: readonly GlbWheelMountLike[],
+    wheelRadius: number,
+    scale: number,
+  ) => void;
   children?: React.ReactNode;
 };
 
@@ -65,6 +71,7 @@ export function VehicleVisuals({
   aimTargetRef,
   aimAlignedRef,
   motionRef,
+  onChassisReady,
   children,
 }: VehicleVisualsProps) {
   const wrecked = useWreckVisual(destroyed);
@@ -130,6 +137,7 @@ export function VehicleVisuals({
           aimTargetRef,
           aimAlignedRef,
           motionRef,
+          onChassisReady,
         }}
       >
         <GlbVehicle>{children}</GlbVehicle>
