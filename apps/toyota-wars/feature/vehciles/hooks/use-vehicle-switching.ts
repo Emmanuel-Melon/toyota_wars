@@ -33,7 +33,7 @@ export function useVehicleSwitching(): void {
   const playerBody = usePlayerBody();
   const { playerLoadout, playerMaxHealth } = usePlayerIdentity();
   const { playerHealth, playerPartHealth } = usePlayerVitals();
-  const { possessVehicle } = usePlayerActions();
+  const { possessVehicle, transferUnitAmmo } = usePlayerActions();
   const processedSequence = useRef(0);
 
   useEffect(() => {
@@ -106,6 +106,7 @@ export function useVehicleSwitching(): void {
       const addedId = added[0]?.id;
       if (!addedId) return;
       setPlayerCompanionId(addedId);
+      transferUnitAmmo(controlledUnitId, addedId);
       roster.setUnitVitals(
         addedId,
         playerHealth,
@@ -130,6 +131,7 @@ export function useVehicleSwitching(): void {
     playerPartHealth,
     playerCompanionId,
     possessVehicle,
+    transferUnitAmmo,
     registry,
     roster,
     setPlayerCompanionId,

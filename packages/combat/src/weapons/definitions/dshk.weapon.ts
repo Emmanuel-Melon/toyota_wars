@@ -13,6 +13,15 @@ export const dshkWeapon: WeaponConfig = {
   spread: 0.003,
   recoil: 1,
   ammoCost: 1,
+  ammo: {
+    magSize: 50,
+    reserveCapacity: 250,
+    reloadSeconds: 2.0,
+    pickupRefill: 50,
+    heatPerShot: 0.025,
+    heatDecayPerSec: 0.38,
+    overheatRecover: 0.5,
+  },
   muzzle: {
     height: 0.5,
     forwardOffset: 2.0,

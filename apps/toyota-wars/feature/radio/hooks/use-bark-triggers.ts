@@ -7,6 +7,7 @@ import {
 import {
   usePlayerBody,
   usePlayerGates,
+  usePlayerIdentity,
   usePlayerOverheated,
   usePlayerReloading,
   usePlayerVitals,
@@ -133,7 +134,9 @@ export function useSystemBarkTriggers(params: {
 }) {
   const { active, round, isRadioBusy } = params;
   const { reserveAmmo, winner } = useCombatBarkState();
+  const { controlledUnitId } = usePlayerIdentity();
   const { playerHealth, playerMaxHealth } = usePlayerVitals();
+  const unitResetKey = `${round}:${controlledUnitId}`;
   const overheated = usePlayerOverheated();
   const { triggerSystemBark } = useBarkActions();
 
@@ -184,7 +187,7 @@ export function useSystemBarkTriggers(params: {
 
   useValueIncrease({
     active: active && playerMaxHealth > 0,
-    resetKey: round,
+    resetKey: unitResetKey,
     value: playerHealth,
     minDelta: 5,
     onIncrease: () => {
@@ -197,7 +200,7 @@ export function useSystemBarkTriggers(params: {
 
   useValueIncrease({
     active,
-    resetKey: round,
+    resetKey: unitResetKey,
     value: reserveAmmo,
     onIncrease: () => {
       triggerRef.current("feedbackPickedUpAmmo", {

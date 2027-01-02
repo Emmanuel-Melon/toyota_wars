@@ -13,6 +13,15 @@ export const zu23Weapon: WeaponConfig = {
   spread: 0.003,
   recoil: 2.4,
   ammoCost: 1,
+  ammo: {
+    magSize: 100,
+    reserveCapacity: 300,
+    reloadSeconds: 2.4,
+    pickupRefill: 35,
+    heatPerShot: 0.03,
+    heatDecayPerSec: 0.35,
+    overheatRecover: 0.55,
+  },
   muzzle: {
     height: 0.7,
     forwardOffset: 2.4,

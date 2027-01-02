@@ -83,6 +83,23 @@ export type WeaponExplosionSpec = {
   friendlyFire: boolean;
 };
 
+export type WeaponAmmoSpec = {
+  /** Rounds/rockets loaded in a full magazine, belt, or launcher bank. */
+  magSize: number;
+  /** Maximum reserve rounds/rockets carried on the vehicle. */
+  reserveCapacity: number;
+  /** Seconds to complete a full reload. */
+  reloadSeconds: number;
+  /** Rounds/rockets restored by a battlefield salvage ammo crate. */
+  pickupRefill: number;
+  /** Heat added per unit of ammoCost fired (0..1 scale; 1 = overheat). */
+  heatPerShot: number;
+  /** Heat dissipated per second when not firing. */
+  heatDecayPerSec: number;
+  /** Heat level at which an overheated weapon recovers. */
+  overheatRecover: number;
+};
+
 export type WeaponConfig = {
   id: WeaponId;
   label: string;
@@ -102,6 +119,7 @@ export type WeaponConfig = {
   spread: number;
   recoil: number;
   ammoCost: number;
+  ammo: WeaponAmmoSpec;
   /** Muzzle height and forward offset in meters. */
   muzzle: { height: number; forwardOffset: number };
   /** Emitter offsets from the centreline; omit for a single barrel. */

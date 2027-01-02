@@ -69,7 +69,9 @@ export function WreckPickupSystem() {
           (part) =>
             partHealthRatio(projectedParts[part], part, playerMaxHealth) < 1,
         ));
-    const canCollectAmmo = !playerControlsLocked && reserveAmmo.current < 300;
+    const canCollectAmmo =
+      !playerControlsLocked &&
+      reserveAmmo.current < playerWeapon.ammo.reserveCapacity;
 
     const handleCollected = (info: CollectedPickupInfo) => {
       visuals.despawn(info.slot);
@@ -78,7 +80,7 @@ export function WreckPickupSystem() {
       ProceduralAudio.playSalvagePickup(info.type);
 
       if (info.type === "ammo") {
-        const added = refillAmmo(info.amount);
+        const added = refillAmmo(playerWeapon.ammo.pickupRefill);
         if (added > 0) {
           emitPickupFeedback(
             "ammo",

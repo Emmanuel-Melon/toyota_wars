@@ -16,16 +16,29 @@ import {
   type AimState,
   type VehicleDamageEffects,
   type WeaponConfig,
+  type WeaponId,
 } from "@toyota/combat";
 
-const PLAYER_MAG_SIZE = 100;
-const PLAYER_TOTAL_AMMO = 400;
-const PLAYER_RESERVE_AMMO = PLAYER_TOTAL_AMMO - PLAYER_MAG_SIZE;
-const PLAYER_RELOAD_SECONDS = 2.4;
-const PLAYER_HEAT_PER_SHOT = 0.03;
-const PLAYER_HEAT_DECAY_PER_SEC = 0.35;
 const PLAYER_HEAT_OVERHEAT = 1;
-const PLAYER_HEAT_RECOVER = 0.55;
+
+type VehicleAmmoEntry = {
+  weaponId: WeaponId;
+  current: number;
+  reserve: number;
+  heat: number;
+  overheated: boolean;
+};
+
+function createFullAmmoEntry(weaponId: WeaponId): VehicleAmmoEntry {
+  const spec = WEAPONS[weaponId].ammo;
+  return {
+    weaponId,
+    current: spec.magSize,
+    reserve: spec.reserveCapacity,
+    heat: 0,
+    overheated: false,
+  };
+}
 import type { ArenaRuntime } from "@/lib/map/arena";
 import {
   createRaycastVehicleBody,
@@ -104,6 +117,7 @@ export type PlayerStoreState = {
   vehicleHalted: boolean;
   playerControlsLocked: boolean;
   possessVehicle: (binding: VehicleBinding) => void;
+  transferUnitAmmo: (fromUnitId: string, toUnitId: string) => void;
   setAimMode: (mode: AimingMode) => void;
   getCurrentTargetId: () => string | null;
   spendAmmo: (cost: number) => boolean;
@@ -278,11 +292,19 @@ export function createPlayerStore({
   const muzzleRef: RefObject<Object3D | null> = { current: null };
   const aimAlignedRef: RefObject<boolean> = { current: false };
   const firingRef: RefObject<boolean> = { current: false };
+  const initialAmmoSpec = WEAPONS[initialBinding.loadout.weapon].ammo;
+  const vehicleAmmoByUnitId = new Map<string, VehicleAmmoEntry>([
+    [
+      initialBinding.unitId,
+      createFullAmmoEntry(initialBinding.loadout.weapon),
+    ],
+  ]);
+
   const playerAmmo: RefObject<number> = {
-    current: PLAYER_MAG_SIZE,
+    current: initialAmmoSpec.magSize,
   };
   const reserveAmmo: RefObject<number> = {
-    current: PLAYER_RESERVE_AMMO,
+    current: initialAmmoSpec.reserveCapacity,
   };
   const reloadRemainingRef: RefObject<number> = { current: 0 };
   const reloadTotalRef: RefObject<number> = { current: 0 };
@@ -317,6 +339,50 @@ export function createPlayerStore({
       unsubscribeCombat = null;
     };
 
+    const saveActiveAmmo = (unitId: string, weaponId: WeaponId) => {
+      vehicleAmmoByUnitId.set(unitId, {
+        weaponId,
+        current: playerAmmo.current,
+        reserve: reserveAmmo.current,
+        heat: heatRef.current,
+        overheated: overheatedRef.current,
+      });
+    };
+
+    const publishAmmoToCombat = (weaponId: WeaponId) => {
+      const spec = WEAPONS[weaponId].ammo;
+      const combat = combatApi.getState();
+      combat.setMaxAmmo(spec.magSize);
+      combat.setCurrentAmmo(playerAmmo.current);
+      combat.setReserveAmmo(reserveAmmo.current);
+    };
+
+    const loadUnitAmmo = (
+      unitId: string,
+      weaponId: WeaponId,
+      forceFull = false,
+    ) => {
+      let entry = vehicleAmmoByUnitId.get(unitId);
+      if (forceFull || !entry || entry.weaponId !== weaponId) {
+        entry = createFullAmmoEntry(weaponId);
+        vehicleAmmoByUnitId.set(unitId, entry);
+      }
+      playerAmmo.current = entry.current;
+      reserveAmmo.current = entry.reserve;
+      reloadRemainingRef.current = 0;
+      reloadTotalRef.current = 0;
+      reloadMovedRef.current = 0;
+      heatRef.current = entry.heat;
+      overheatedRef.current = entry.overheated;
+      publishAmmoToCombat(weaponId);
+      return {
+        reloading: false,
+        reloadRemaining: 0,
+        heat: entry.heat,
+        overheated: entry.overheated,
+      };
+    };
+
     return {
       binding: initialBinding,
       ...initialDerived,
@@ -346,11 +412,27 @@ export function createPlayerStore({
       aimMode: "auto",
 
       possessVehicle: (binding) => {
+        const prevBinding = get().binding;
+        saveActiveAmmo(prevBinding.unitId, prevBinding.loadout.weapon);
         const body = buildBody(binding, arena);
         set({ binding, playerBody: body });
         get().resetTransientState();
+        const ammoUi = loadUnitAmmo(binding.unitId, binding.loadout.weapon);
+        set(ammoUi);
         get().recompute();
         combatApi.getState().setControlledUnitId(binding.unitId);
+      },
+
+      transferUnitAmmo: (fromUnitId, toUnitId) => {
+        if (fromUnitId === toUnitId) return;
+        const activeBinding = get().binding;
+        if (activeBinding.unitId === fromUnitId) {
+          saveActiveAmmo(fromUnitId, activeBinding.loadout.weapon);
+        }
+        const source = vehicleAmmoByUnitId.get(fromUnitId);
+        if (source) {
+          vehicleAmmoByUnitId.set(toUnitId, { ...source });
+        }
       },
 
       setAimMode: (mode) => {
@@ -361,23 +443,26 @@ export function createPlayerStore({
       getCurrentTargetId: () => get().playerAimController.current.getTargetId(),
 
       spendAmmo: (cost) => {
-        if (get().reloading || get().overheated) return false;
+        const state = get();
+        if (state.reloading || state.overheated) return false;
         if (playerAmmo.current < cost) return false;
+        const ammoSpec = state.playerWeapon.ammo;
         playerAmmo.current -= cost;
         combatApi.getState().setCurrentAmmo(playerAmmo.current);
         heatRef.current = Math.min(
           PLAYER_HEAT_OVERHEAT,
-          heatRef.current + PLAYER_HEAT_PER_SHOT * cost,
+          heatRef.current + ammoSpec.heatPerShot * cost,
         );
         const overheated =
-          heatRef.current >= PLAYER_HEAT_OVERHEAT ? true : get().overheated;
+          heatRef.current >= PLAYER_HEAT_OVERHEAT ? true : state.overheated;
         if (
           overheated !== overheatedRef.current ||
-          Math.abs(heatRef.current - get().heat) >= 0.05
+          Math.abs(heatRef.current - state.heat) >= 0.05
         ) {
           overheatedRef.current = overheated;
           set({ heat: heatRef.current, overheated });
         }
+        saveActiveAmmo(state.binding.unitId, state.binding.loadout.weapon);
         if (playerAmmo.current <= 0 && reserveAmmo.current > 0) {
           get().startReload();
         }
@@ -386,15 +471,15 @@ export function createPlayerStore({
 
       refillAmmo: (amount) => {
         if (amount <= 0) return 0;
-        const next = Math.min(
-          PLAYER_RESERVE_AMMO,
-          reserveAmmo.current + amount,
-        );
+        const state = get();
+        const maxReserve = state.playerWeapon.ammo.reserveCapacity;
+        const next = Math.min(maxReserve, reserveAmmo.current + amount);
         const gained = next - reserveAmmo.current;
         if (gained <= 0) return 0;
         reserveAmmo.current = next;
         combatApi.getState().setReserveAmmo(next);
-        if (playerAmmo.current <= 0 && !get().reloading) {
+        saveActiveAmmo(state.binding.unitId, state.binding.loadout.weapon);
+        if (playerAmmo.current <= 0 && !state.reloading) {
           get().startReload();
         }
         return gained;
@@ -402,21 +487,23 @@ export function createPlayerStore({
 
       startReload: () => {
         const state = get();
+        const ammoSpec = state.playerWeapon.ammo;
         if (state.reloading) return false;
-        if (playerAmmo.current >= PLAYER_MAG_SIZE) return false;
+        if (playerAmmo.current >= ammoSpec.magSize) return false;
         if (reserveAmmo.current <= 0) return false;
-        reloadRemainingRef.current = PLAYER_RELOAD_SECONDS;
+        reloadRemainingRef.current = ammoSpec.reloadSeconds;
         reloadTotalRef.current = Math.min(
-          PLAYER_MAG_SIZE - playerAmmo.current,
+          ammoSpec.magSize - playerAmmo.current,
           reserveAmmo.current,
         );
         reloadMovedRef.current = 0;
-        set({ reloading: true, reloadRemaining: PLAYER_RELOAD_SECONDS });
+        set({ reloading: true, reloadRemaining: ammoSpec.reloadSeconds });
         return true;
       },
 
       tickWeaponState: (delta, firing) => {
         const state = get();
+        const ammoSpec = state.playerWeapon.ammo;
         let changed = false;
         let nextHeat = heatRef.current;
         let nextOverheated = overheatedRef.current;
@@ -426,15 +513,15 @@ export function createPlayerStore({
         if (!firing && !nextReloading) {
           nextHeat = Math.max(
             0,
-            nextHeat - PLAYER_HEAT_DECAY_PER_SEC * Math.max(0, delta),
+            nextHeat - ammoSpec.heatDecayPerSec * Math.max(0, delta),
           );
         } else if (!firing) {
           nextHeat = Math.max(
             0,
-            nextHeat - PLAYER_HEAT_DECAY_PER_SEC * 0.5 * Math.max(0, delta),
+            nextHeat - ammoSpec.heatDecayPerSec * 0.5 * Math.max(0, delta),
           );
         }
-        if (nextOverheated && nextHeat <= PLAYER_HEAT_RECOVER) {
+        if (nextOverheated && nextHeat <= ammoSpec.overheatRecover) {
           nextOverheated = false;
         }
 
@@ -445,7 +532,8 @@ export function createPlayerStore({
           );
           reloadRemainingRef.current = nextReloadRemaining;
 
-          const progress = 1 - nextReloadRemaining / PLAYER_RELOAD_SECONDS;
+          const reloadSec = Math.max(0.1, ammoSpec.reloadSeconds);
+          const progress = 1 - nextReloadRemaining / reloadSec;
           const targetMoved = Math.min(
             reloadTotalRef.current,
             Math.floor(progress * reloadTotalRef.current),
@@ -459,6 +547,7 @@ export function createPlayerStore({
               reloadMovedRef.current += moved;
               combatApi.getState().setCurrentAmmo(playerAmmo.current);
               combatApi.getState().setReserveAmmo(reserveAmmo.current);
+              saveActiveAmmo(state.binding.unitId, state.binding.loadout.weapon);
             }
           }
 
@@ -581,14 +670,23 @@ export function createPlayerStore({
         }
         if (arenaChanged) {
           get().resetAmmo();
+        } else if (weaponChanged) {
+          const ammoUi = loadUnitAmmo(
+            nextBinding.unitId,
+            nextBinding.loadout.weapon,
+            true,
+          );
+          set(ammoUi);
         }
         get().recompute();
       },
 
       syncControlledUnitId: (unitId) => {
         if (get().binding.unitId === unitId) return;
+        const prevBinding = get().binding;
+        saveActiveAmmo(prevBinding.unitId, prevBinding.loadout.weapon);
         const binding: VehicleBinding = {
-          ...get().binding,
+          ...prevBinding,
           unitId,
           loadout: currentLoadout,
           maxHealth: COMBAT_CONFIG.PLAYER_MAX_HEALTH,
@@ -597,6 +695,8 @@ export function createPlayerStore({
         };
         set({ binding, playerBody: buildBody(binding, arena) });
         get().resetTransientState();
+        const ammoUi = loadUnitAmmo(binding.unitId, binding.loadout.weapon);
+        set(ammoUi);
         get().recompute();
       },
 
@@ -630,21 +730,10 @@ export function createPlayerStore({
       },
 
       resetAmmo: () => {
-        playerAmmo.current = PLAYER_MAG_SIZE;
-        reserveAmmo.current = PLAYER_RESERVE_AMMO;
-        reloadRemainingRef.current = 0;
-        reloadTotalRef.current = 0;
-        reloadMovedRef.current = 0;
-        heatRef.current = 0;
-        overheatedRef.current = false;
-        combatApi.getState().setCurrentAmmo(PLAYER_MAG_SIZE);
-        combatApi.getState().setReserveAmmo(PLAYER_RESERVE_AMMO);
-        set({
-          reloading: false,
-          reloadRemaining: 0,
-          heat: 0,
-          overheated: false,
-        });
+        vehicleAmmoByUnitId.clear();
+        const { unitId, loadout } = get().binding;
+        const ammoUi = loadUnitAmmo(unitId, loadout.weapon, true);
+        set(ammoUi);
       },
 
       recompute,
@@ -657,6 +746,7 @@ export function createPlayerStore({
           health: state.health,
           partHealth: state.partHealth,
         };
+        publishAmmoToCombat(get().binding.loadout.weapon);
         unsubscribeCombat = combatApi.subscribe((next) => {
           const controlledChanged =
             next.controlledUnitId !== lastCombat.controlledUnitId;

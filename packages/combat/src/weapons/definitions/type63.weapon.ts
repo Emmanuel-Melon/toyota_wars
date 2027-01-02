@@ -18,6 +18,16 @@ export const type63Weapon: WeaponConfig = {
   spread: 0.011,
   recoil: 3.8,
   ammoCost: 1,
+  ammo: {
+    // 12-tube rocket bank (1 salvo loaded) + 2 full reload salvos in reserve (36 total)
+    magSize: 12,
+    reserveCapacity: 24,
+    reloadSeconds: 4.5,
+    pickupRefill: 6,
+    heatPerShot: 0.06,
+    heatDecayPerSec: 0.32,
+    overheatRecover: 0.5,
+  },
   muzzle: {
     height: 1.0,
     forwardOffset: 2.8,

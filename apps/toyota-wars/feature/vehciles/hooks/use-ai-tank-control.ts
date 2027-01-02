@@ -103,7 +103,12 @@ export function useAITankControl({
     );
     const totalAmmo =
       playerState.playerAmmo.current + playerState.reserveAmmo.current;
-    const ammoRatio = Math.max(0, Math.min(1, totalAmmo / 400));
+    const totalAmmoCap = Math.max(
+      1,
+      playerState.playerWeapon.ammo.magSize +
+        playerState.playerWeapon.ammo.reserveCapacity,
+    );
+    const ammoRatio = Math.max(0, Math.min(1, totalAmmo / totalAmmoCap));
     const unitMeta = combatState.units.find((u) => u.id === unitId);
     const isLightTarget = unitMeta?.template === "light";
 

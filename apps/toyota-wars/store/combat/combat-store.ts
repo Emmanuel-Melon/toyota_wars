@@ -128,6 +128,7 @@ export interface CombatStoreState {
   syncRosterSnapshot: () => void;
   setCurrentAmmo: (currentAmmo: number) => void;
   setReserveAmmo: (reserveAmmo: number) => void;
+  setMaxAmmo: (maxAmmo: number) => void;
   setControlledUnitId: (id: string) => void;
   requestVehicleSwitch: (
     action: VehicleSwitchAction,
@@ -325,6 +326,10 @@ export function createCombatStore() {
             ? state
             : { stats: { ...state.stats, reserveAmmo } },
         );
+      },
+
+      setMaxAmmo: (maxAmmo) => {
+        set((state) => (state.maxAmmo === maxAmmo ? state : { maxAmmo }));
       },
 
       setControlledUnitId: (id) => {

@@ -77,6 +77,7 @@ export function WreckMarkers() {
       playerBody,
       playerAmmo,
       reserveAmmo,
+      playerWeapon,
       playerMaxHealth,
       destroyed,
     } = playerApi.getState();
@@ -93,7 +94,11 @@ export function WreckMarkers() {
     const hpRatio =
       (health[controlledUnitId] ?? playerMaxHealth) /
       Math.max(1, playerMaxHealth);
-    const ammoRatio = (playerAmmo.current + reserveAmmo.current) / 400;
+    const totalAmmoCap = Math.max(
+      1,
+      playerWeapon.ammo.magSize + playerWeapon.ammo.reserveCapacity,
+    );
+    const ammoRatio = (playerAmmo.current + reserveAmmo.current) / totalAmmoCap;
     const lowHp = hpRatio < 0.4;
     const lowAmmo = ammoRatio < 0.25;
 

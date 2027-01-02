@@ -65,6 +65,7 @@ export function usePlayerActions() {
   return usePlayerStore(
     useShallow((state) => ({
       possessVehicle: state.possessVehicle,
+      transferUnitAmmo: state.transferUnitAmmo,
       spendAmmo: state.spendAmmo,
       refillAmmo: state.refillAmmo,
       startReload: state.startReload,
