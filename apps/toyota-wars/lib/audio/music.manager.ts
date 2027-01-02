@@ -1,10 +1,10 @@
 // apps/toyota-wars/lib/audio/music.manager.ts
-import * as THREE from "three";
 import {
   getAudioContext,
-  getMasterAudioDestination,
-  getSharedAudioListener,
+  getMusicAudioDestination,
   installAudioUnlock,
+  isAudioContextRunning,
+  safeRampAudioParam,
 } from "./audio.context";
 
 export type MusicTrackKey = "combat" | "menu" | "roam" | "alert" | (string & {});
@@ -20,7 +20,7 @@ export interface MusicTrackConfig {
   fadeOutSec?: number;
   /** Loop seamlessly (default: true). */
   loop?: boolean;
-  /** Optional start trim (sec) to avoid AAC/M4A encoder priming click at loop seam. */
+  /** Optional start trim (sec) to skip AAC/M4A encoder priming silence at loop seam. */
   loopStartSec?: number;
   /** Optional end trim (sec) subtracted from buffer duration for clean loop boundary. */
   loopEndTrimSec?: number;
@@ -50,13 +50,13 @@ const ZERO_GAIN = 0.0001;
 
 /**
  * Scalable score/music manager supporting named gameplay states ("combat",
- * "menu", "roam", "alert", ...), non-blocking async preloading via
- * `THREE.AudioLoader`, smooth Web Audio GainNode fades, dialogue ducking,
- * and pause / tab-visibility muting.
+ * "menu", "roam", "alert", ...), non-blocking async preloading decoded on the
+ * single shared AudioContext, glitch-free Web Audio GainNode fades, dialogue
+ * ducking, pause / tab-visibility muting, and automatic recovery if the
+ * AudioContext is interrupted or suspended by the OS/browser.
  */
 export class MusicManager {
   private readonly tracks = new Map<MusicTrackKey, RegisteredTrack>();
-  private readonly loader = new THREE.AudioLoader();
 
   private desiredState: MusicTrackKey | null = null;
   private active: PlayingTrack | null = null;
@@ -80,7 +80,8 @@ export class MusicManager {
         fadeInSec: config.fadeInSec ?? DEFAULT_FADE_IN_SEC,
         fadeOutSec: config.fadeOutSec ?? DEFAULT_FADE_OUT_SEC,
         loop: config.loop ?? true,
-        loopStartSec: config.loopStartSec ?? 0.025,
+        // Desert Assault.m4a has 2048 priming samples @ 48kHz (~0.0427s)
+        loopStartSec: config.loopStartSec ?? 0.045,
         loopEndTrimSec: config.loopEndTrimSec ?? 0.025,
       },
       buffer: null,
@@ -88,7 +89,7 @@ export class MusicManager {
     });
   }
 
-  /** Non-blocking async preload of a registered track into an AudioBuffer. */
+  /** Non-blocking async preload of a registered track decoded on the shared AudioContext. */
   preload(key: MusicTrackKey): Promise<AudioBuffer | null> {
     if (typeof window === "undefined") return Promise.resolve(null);
     const entry = this.tracks.get(key);
@@ -96,28 +97,31 @@ export class MusicManager {
     if (entry.buffer) return Promise.resolve(entry.buffer);
     if (entry.loading) return entry.loading;
 
-    // Ensure shared AudioContext & listener exist before AudioLoader decodes
-    getSharedAudioListener();
+    const ctx = getAudioContext();
+    if (!ctx) return Promise.resolve(null);
 
-    entry.loading = new Promise<AudioBuffer | null>((resolve) => {
-      this.loader.load(
-        entry.config.url,
-        (buffer) => {
-          entry.buffer = buffer;
-          entry.loading = null;
-          // If this state is already desired, fade it in now
-          if (this.desiredState === key) {
-            this.syncPlayback();
-          }
-          resolve(buffer);
-        },
-        undefined,
-        () => {
-          entry.loading = null;
-          resolve(null);
-        },
-      );
-    });
+    entry.loading = fetch(entry.config.url)
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Failed to fetch score track: ${entry.config.url}`);
+        }
+        return response.arrayBuffer();
+      })
+      .then((arrayBuffer) => ctx.decodeAudioData(arrayBuffer))
+      .then((buffer) => {
+        entry.buffer = buffer;
+        entry.loading = null;
+        if (this.desiredState === key) {
+          this.syncPlayback();
+        }
+        return buffer;
+      })
+      .catch((error) => {
+        console.warn("Score track preload failed:", entry.config.url, error);
+        entry.loading = null;
+        return null;
+      });
+
     return entry.loading;
   }
 
@@ -133,7 +137,10 @@ export class MusicManager {
 
   /** Transition to a registered music state (or `null` to fade to silence). */
   setState(next: MusicTrackKey | null): void {
-    if (next === this.desiredState && this.active?.key === next && !this.active?.fadingOut) {
+    if (
+      next === this.desiredState &&
+      (next === null || (this.active?.key === next && !this.active.fadingOut))
+    ) {
       return;
     }
     this.desiredState = next;
@@ -186,7 +193,7 @@ export class MusicManager {
       return this.duckGain;
     }
     this.busCtx = ctx;
-    const master = getMasterAudioDestination(ctx);
+    const master = getMusicAudioDestination(ctx);
 
     this.visibilityGain = ctx.createGain();
     this.visibilityGain.gain.value =
@@ -205,12 +212,9 @@ export class MusicManager {
     const node = this.duckGain;
     if (!ctx || !node) return;
 
-    const now = ctx.currentTime;
     const target = this.ducked ? DIALOGUE_DUCK_GAIN : 1.0;
     const duration = this.ducked ? DIALOGUE_DUCK_IN_SEC : DIALOGUE_DUCK_OUT_SEC;
-    node.gain.cancelScheduledValues(now);
-    node.gain.setValueAtTime(Math.max(ZERO_GAIN, node.gain.value), now);
-    node.gain.linearRampToValueAtTime(target, now + duration);
+    safeRampAudioParam(node.gain, target, duration, ctx, "linear");
   }
 
   private applyVisibilityGain(): void {
@@ -218,13 +222,10 @@ export class MusicManager {
     const node = this.visibilityGain;
     if (!ctx || !node) return;
 
-    const now = ctx.currentTime;
     const muted = this.paused || this.tabHidden;
     const target = muted ? ZERO_GAIN : 1.0;
     const duration = this.tabHidden ? 0.12 : PAUSE_FADE_SEC;
-    node.gain.cancelScheduledValues(now);
-    node.gain.setValueAtTime(Math.max(ZERO_GAIN, node.gain.value), now);
-    node.gain.linearRampToValueAtTime(target, now + duration);
+    safeRampAudioParam(node.gain, target, duration, ctx, "linear");
   }
 
   private syncPlayback(): void {
@@ -238,7 +239,7 @@ export class MusicManager {
 
     if (!desired) return;
 
-    // If desired track is already active, ensure it's ramped to target volume
+    // If desired track is already active, ensure bus gains reflect current flags
     if (this.active && this.active.key === desired) {
       return;
     }
@@ -255,16 +256,13 @@ export class MusicManager {
         this.active = fading;
         const entry = this.tracks.get(desired);
         const ctx = getAudioContext();
-        if (entry && ctx) {
-          const now = ctx.currentTime;
-          fading.gain.gain.cancelScheduledValues(now);
-          fading.gain.gain.setValueAtTime(
-            Math.max(ZERO_GAIN, fading.gain.gain.value),
-            now,
-          );
-          fading.gain.gain.linearRampToValueAtTime(
+        if (entry && isAudioContextRunning(ctx)) {
+          safeRampAudioParam(
+            fading.gain.gain,
             entry.config.volume,
-            now + entry.config.fadeInSec,
+            entry.config.fadeInSec,
+            ctx,
+            "linear",
           );
         }
         return;
@@ -275,7 +273,7 @@ export class MusicManager {
     if (!entry || !entry.buffer) return;
 
     const ctx = getAudioContext();
-    if (!ctx || ctx.state !== "running") return;
+    if (!isAudioContextRunning(ctx)) return;
 
     const bus = this.ensureBus(ctx);
     const gain = ctx.createGain();
@@ -292,7 +290,10 @@ export class MusicManager {
     source.loop = entry.config.loop;
 
     if (entry.config.loop && entry.buffer.duration > 0.25) {
-      const start = Math.min(entry.config.loopStartSec, entry.buffer.duration * 0.1);
+      const start = Math.min(
+        entry.config.loopStartSec,
+        entry.buffer.duration * 0.1,
+      );
       const end = Math.max(
         start + 0.1,
         entry.buffer.duration - entry.config.loopEndTrimSec,
@@ -315,14 +316,27 @@ export class MusicManager {
     };
 
     source.onended = () => {
-      if (this.active === playing) this.active = null;
+      const wasActive = this.active === playing;
+      if (wasActive) this.active = null;
       this.fadingOut.delete(playing);
-      if (playing.stopTimer !== null) clearTimeout(playing.stopTimer);
+      if (playing.stopTimer !== null) {
+        clearTimeout(playing.stopTimer);
+        playing.stopTimer = null;
+      }
       try {
         source.disconnect();
         gain.disconnect();
       } catch {
         // already disconnected
+      }
+      // If a looping track ended unexpectedly while still desired, recover cleanly
+      if (
+        wasActive &&
+        !playing.fadingOut &&
+        entry.config.loop &&
+        this.desiredState === playing.key
+      ) {
+        this.syncPlayback();
       }
     };
 
@@ -338,14 +352,8 @@ export class MusicManager {
     this.fadingOut.add(track);
 
     const ctx = getAudioContext();
-    if (ctx && ctx.state === "running") {
-      const now = ctx.currentTime;
-      track.gain.gain.cancelScheduledValues(now);
-      track.gain.gain.setValueAtTime(
-        Math.max(ZERO_GAIN, track.gain.gain.value),
-        now,
-      );
-      track.gain.gain.linearRampToValueAtTime(ZERO_GAIN, now + fadeSec);
+    if (isAudioContextRunning(ctx)) {
+      safeRampAudioParam(track.gain.gain, ZERO_GAIN, fadeSec, ctx, "linear");
     }
 
     if (track.stopTimer !== null) clearTimeout(track.stopTimer);
@@ -372,6 +380,6 @@ musicManager.register("combat", {
   fadeInSec: 1.25,
   fadeOutSec: 2.5,
   loop: true,
-  loopStartSec: 0.025,
+  loopStartSec: 0.045,
   loopEndTrimSec: 0.025,
 });

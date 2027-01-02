@@ -27,6 +27,7 @@ import { VehicleStoreProvider } from "@/store/vehicle/vehicle-store-provider";
 import { PlayerCamera } from "@/feature/camera";
 import { DroneRoamController } from "@/feature/drone/components/drone-roam-controller";
 import { DamageWarningBridge } from "@/feature/combat/components/damage-warning-bridge";
+import { EnemyArtilleryBarrage } from "@/feature/combat/components/enemy-artillery-barrage";
 import { EnemyEngagementDirector } from "@/feature/combat/components/enemy-engagement-director";
 import { MissionWaveDirector } from "@/feature/combat/components/mission-wave-director";
 import { MusicDirector } from "@/feature/fx/components/music-director";
@@ -121,6 +122,7 @@ export function SceneContent() {
       <SpeedWindStreaksFx />
       <TireRoosterDustFx />
       <DamageWarningBridge />
+      <EnemyArtilleryBarrage />
       <VehicleCollisionSystem />
       <WreckPickupSystem />
       <WreckMarkers />

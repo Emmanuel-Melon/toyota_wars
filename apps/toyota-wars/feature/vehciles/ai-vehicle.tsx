@@ -1193,10 +1193,17 @@ export function AIVehicle({
       engagementRole = tokenGrant?.type ?? null;
     }
 
+    // Enemy Type 63 attacks against the player are orchestrated via
+    // EnemyArtilleryBarrage (anti-camp salvos with ground warning circles),
+    // preventing unwarned direct rocket snipes while the player is on the move.
+    const deferToArtilleryBarrage =
+      team === "enemy" && loadout.weapon === "type63" && targetingPlayer;
+
     const hasAttackToken = !targetingPlayer || engagementRole !== null;
     const hasShotWindow =
       !paused &&
       !dying &&
+      !deferToArtilleryBarrage &&
       hasAttackToken &&
       weaponOrder.type === "fireAt" &&
       hasLosToTarget &&

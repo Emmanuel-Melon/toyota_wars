@@ -4,6 +4,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useGameFrame } from "@/render-loop";
 import { musicManager } from "@/lib/audio/music.manager";
+import { resumeAudioContext } from "@/lib/audio/audio.context";
 import { getRadioSnapshot, subscribeRadio } from "@/lib/radio/radio.store";
 import { useActiveBark } from "@/store/barks/bark-selectors";
 import { useMissionFlow } from "@/feature/mission-flow/mission-flow.context";
@@ -15,11 +16,13 @@ import { usePlayerGates } from "@/store/player/player-selectors";
 import { useBattle } from "@/store/battle/battle-selectors";
 import { useFxEvent } from "@/store/fx/fx-selectors";
 
-const COMBAT_COOLDOWN_SEC = 14.0;
-const ENEMY_FIRE_TRIGGER_RANGE_SQ = 260 * 260;
-const NEARBY_HOSTILE_ENGAGE_SQ = 155 * 155;
-const HOSTILE_COMPOUND_ENTER_SQ = 110 * 110;
-const HOSTILE_COMPOUND_OCCUPIED_SQ = 95 * 95;
+const COMBAT_COOLDOWN_SEC = 18.0;
+const ENEMY_FIRE_TRIGGER_RANGE_SQ = 380 * 380;
+const ALLY_FIRE_TRIGGER_RANGE_SQ = 180 * 180;
+const EXPLOSION_TRIGGER_RANGE_SQ = 150 * 150;
+const NEARBY_HOSTILE_ENGAGE_SQ = 240 * 240;
+const HOSTILE_COMPOUND_ENTER_SQ = 120 * 120;
+const HOSTILE_COMPOUND_OCCUPIED_SQ = 100 * 100;
 const PROXIMITY_POLL_INTERVAL_SEC = 0.4;
 
 /**
@@ -89,7 +92,11 @@ export function MusicDirector() {
   useEffect(() => {
     if (typeof document === "undefined") return;
     const syncVisibility = () => {
-      musicManager.setTabHidden(document.visibilityState === "hidden");
+      const hidden = document.visibilityState === "hidden";
+      musicManager.setTabHidden(hidden);
+      if (!hidden) {
+        resumeAudioContext();
+      }
     };
     syncVisibility();
     document.addEventListener("visibilitychange", syncVisibility);
@@ -107,36 +114,46 @@ export function MusicDirector() {
     }
   };
 
-  // Entry trigger 1 & 2: player fires OR nearby enemy opens fire
+  // Entry trigger 1 & 2: player fires, nearby enemy fires, or nearby ally engages
   useFxEvent("shot", (event) => {
     if (!missionActiveRef.current) return;
     if (event.source === "player") {
       triggerCombat();
       return;
     }
-    if (event.team === "enemy") {
-      const { playerBody } = playerApi.getState();
-      const dx = event.origin.x - playerBody.position.x;
-      const dz = event.origin.z - playerBody.position.z;
-      if (dx * dx + dz * dz <= ENEMY_FIRE_TRIGGER_RANGE_SQ) {
-        triggerCombat();
-      }
+    const { playerBody } = playerApi.getState();
+    const dx = event.origin.x - playerBody.position.x;
+    const dz = event.origin.z - playerBody.position.z;
+    const distSq = dx * dx + dz * dz;
+    if (event.team === "enemy" && distSq <= ENEMY_FIRE_TRIGGER_RANGE_SQ) {
+      triggerCombat();
+    } else if (event.team === "ally" && distSq <= ALLY_FIRE_TRIGGER_RANGE_SQ) {
+      triggerCombat();
     }
   });
 
-  // Entry trigger 2b: enemy primary attacker locks on / telegraphs or shells whizz/hit
+  // Entry trigger 2b: enemy primary attacker locks on / telegraphs, shells whizz/hit, or nearby blast
   useFxEvent("telegraph", () => {
     triggerCombat();
   });
   useFxEvent("whizz", () => {
     triggerCombat();
   });
+  useFxEvent("explosion", (event) => {
+    if (!missionActiveRef.current) return;
+    const { playerBody } = playerApi.getState();
+    const dx = event.position.x - playerBody.position.x;
+    const dz = event.position.z - playerBody.position.z;
+    if (dx * dx + dz * dz <= EXPLOSION_TRIGGER_RANGE_SQ) {
+      triggerCombat();
+    }
+  });
   useFxEvent("impact", (event) => {
     if (event.team === "enemy") {
       const { playerBody } = playerApi.getState();
       const dx = event.point.x - playerBody.position.x;
       const dz = event.point.z - playerBody.position.z;
-      if (dx * dx + dz * dz <= 18 * 18) {
+      if (dx * dx + dz * dz <= 24 * 24) {
         triggerCombat();
       }
     }

@@ -8,7 +8,6 @@ import * as THREE from "three";
 import { ProceduralGunshot } from "@/lib/audio/audio.gunshot";
 import { ProceduralAudio } from "@/lib/audio/audio.procedural";
 import {
-  getSharedAudioListener,
   installAudioUnlock,
   updateAudioListener,
 } from "@/lib/audio/audio.context";
@@ -25,22 +24,15 @@ export function FxAudio() {
 
   useEffect(() => {
     const offUnlock = installAudioUnlock();
-    const listener = getSharedAudioListener();
-    if (listener && listener.parent !== camera) {
-      camera.add(listener);
-    }
-
     ProceduralGunshot.preloadAll();
+    ProceduralAudio.preloadAll();
     return () => {
       offUnlock();
-      if (listener && listener.parent === camera) {
-        camera.remove(listener);
-      }
       ProceduralAudio.stopVehicleAudio();
       ProceduralAudio.stopWindLoop();
       ProceduralAudio.stopAllVehicleLoops();
     };
-  }, [camera]);
+  }, []);
 
   useGameFrame(() => {
     camera.getWorldDirection(listenerForward);
@@ -69,7 +61,12 @@ export function FxAudio() {
   useFxEvent("shot", (e) => {
     const volumeScale =
       e.fireRole === "suppression" ? 1.38 : e.fireRole === "primary" ? 1.15 : 1;
-    ProceduralGunshot.play(e.weapon, e.origin, volumeScale);
+    ProceduralGunshot.play(
+      e.weapon,
+      e.origin,
+      volumeScale,
+      e.source === "player",
+    );
   });
   useFxEvent("telegraph", (e) => {
     ProceduralAudio.playAttackTelegraph(e.origin);

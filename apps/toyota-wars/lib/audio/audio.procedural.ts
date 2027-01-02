@@ -2,10 +2,19 @@
 import { MOVEMENT_CONFIG } from "@/lib/movement/movement.config";
 import { SPEED_SENSE_CONFIG } from "@/lib/vehicles/speed-sense";
 import {
-  createSpatialOutput,
+  attachAutoCleanup,
+  createSpatialOutputWithCleanup,
+  distanceSqToAudioListener,
   getAudioContext,
   getMasterAudioDestination,
+  getSharedWhiteNoiseBuffer,
+  isAudioContextRunning,
+  isValidAudioPosition,
+  isWithinAudioRange,
+  releaseAudioVoice,
+  tryAcquireAudioVoice,
   type AudioPosition,
+  type AudioVoicePriority,
 } from "./audio.context";
 
 type VehicleLoop = {
@@ -14,8 +23,20 @@ type VehicleLoop = {
   panner: PannerNode | null;
 };
 
+const MAX_AI_VEHICLE_LOOPS = 5;
+const AI_VEHICLE_LOOP_RANGE = 160;
+const AI_VEHICLE_LOOP_RANGE_SQ = AI_VEHICLE_LOOP_RANGE * AI_VEHICLE_LOOP_RANGE;
+
+const PRELOAD_SAMPLES = [
+  "/audio/toyota.mp3",
+  "/audio/bullet.mp3",
+  "/audio/explosion_car.mp3",
+  "/audio/type63_explosioN.mp3",
+] as const;
+
 export class ProceduralAudio {
   private static sampleBuffers = new Map<string, Promise<AudioBuffer | null>>();
+  private static decodedBuffers = new Map<string, AudioBuffer>();
   private static vehicleSource: AudioBufferSourceNode | null = null;
   private static vehicleGain: GainNode | null = null;
   private static vehicleSourcePending = false;
@@ -28,6 +49,14 @@ export class ProceduralAudio {
 
   private static getContext(): AudioContext | null {
     return getAudioContext();
+  }
+
+  public static preloadAll(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    for (let i = 0; i < PRELOAD_SAMPLES.length; i += 1) {
+      void this.loadSample(ctx, PRELOAD_SAMPLES[i]);
+    }
   }
 
   private static loadSample(
@@ -44,8 +73,13 @@ export class ProceduralAudio {
           return response.arrayBuffer();
         })
         .then((data) => ctx.decodeAudioData(data))
+        .then((buffer) => {
+          this.decodedBuffers.set(src, buffer);
+          return buffer;
+        })
         .catch((error) => {
           console.warn("Unable to decode audio sample:", error);
+          this.sampleBuffers.delete(src);
           return null;
         });
       this.sampleBuffers.set(src, pending);
@@ -53,69 +87,140 @@ export class ProceduralAudio {
     return pending;
   }
 
-  private static loadSamplePublic(
-    ctx: AudioContext,
-    src: string,
-  ): Promise<AudioBuffer | null> {
-    return this.loadSample(ctx, src);
-  }
+  private static playSampleVoice(options: {
+    src: string;
+    category: string;
+    minIntervalMs: number;
+    maxRange: number;
+    priority?: AudioVoicePriority;
+    position?: AudioPosition;
+    playbackRate?: number;
+    maxDurationSec?: number;
+    fadeOutSec?: number;
+    volume?: number;
+    fallback?: (ctx: AudioContext) => void;
+  }): void {
+    const ctx = this.getContext();
+    if (!isAudioContextRunning(ctx)) return;
+    if (!isWithinAudioRange(options.position, options.maxRange)) return;
+    if (
+      !tryAcquireAudioVoice(
+        options.category,
+        options.minIntervalMs,
+        options.priority ?? "normal",
+      )
+    ) {
+      return;
+    }
 
-  private static async playSample(
-    src: string,
-    fallback?: () => void,
-    position?: AudioPosition,
-    playbackRate = 1,
-  ): Promise<void> {
-    try {
-      const ctx = this.getContext();
-      if (!ctx) return;
-
-      const buffer = await this.loadSample(ctx, src);
-      if (!buffer) {
-        fallback?.();
-        return;
+    const buffer = this.decodedBuffers.get(options.src);
+    if (!buffer) {
+      void this.loadSample(ctx, options.src);
+      if (options.fallback) {
+        options.fallback(ctx);
+      } else {
+        releaseAudioVoice();
       }
+      return;
+    }
 
+    try {
+      const now = ctx.currentTime;
       const source = ctx.createBufferSource();
       source.buffer = buffer;
-      if (playbackRate !== 1) {
-        source.playbackRate.value = playbackRate;
+      if (
+        options.playbackRate !== undefined &&
+        options.playbackRate !== 1 &&
+        Number.isFinite(options.playbackRate)
+      ) {
+        source.playbackRate.value = options.playbackRate;
       }
-      source.connect(createSpatialOutput(ctx, position));
-      source.start();
+
+      const gainNode = ctx.createGain();
+      const vol = Math.max(0.001, options.volume ?? 1);
+      gainNode.gain.setValueAtTime(vol, now);
+
+      const { output, panner } = createSpatialOutputWithCleanup(
+        ctx,
+        options.position,
+      );
+      source.connect(gainNode);
+      gainNode.connect(output);
+
+      const maxDur =
+        options.maxDurationSec !== undefined
+          ? Math.min(buffer.duration, options.maxDurationSec)
+          : buffer.duration;
+      const fadeSec = options.fadeOutSec ?? 0.25;
+
+      if (maxDur < buffer.duration) {
+        const fadeStart = Math.max(now + 0.02, now + maxDur - fadeSec);
+        gainNode.gain.setValueAtTime(vol, fadeStart);
+        gainNode.gain.linearRampToValueAtTime(0.0001, now + maxDur);
+        attachAutoCleanup(source, [source, gainNode, panner], true);
+        source.start(now);
+        source.stop(now + maxDur + 0.01);
+      } else {
+        attachAutoCleanup(source, [source, gainNode, panner], true);
+        source.start(now);
+      }
     } catch (error) {
+      releaseAudioVoice();
       console.warn("Audio sample playback failed:", error);
-      fallback?.();
     }
   }
 
   public static playRocketExplosion(position?: AudioPosition): void {
     const rate = 0.93 + Math.random() * 0.14;
-    void this.playSample(
-      "/audio/type63_explosioN.mp3",
-      () => this.playExplosion(position),
+    this.playSampleVoice({
+      src: "/audio/type63_explosioN.mp3",
+      category: "explosion:rocket",
+      minIntervalMs: 70,
+      maxRange: 420,
+      priority: "high",
       position,
-      rate,
-    );
+      playbackRate: rate,
+      maxDurationSec: 2.6,
+      fadeOutSec: 0.45,
+      fallback: (ctx) => this.playExplosionVoice(ctx, position),
+    });
   }
 
   public static playVehicleExplosion(position?: AudioPosition): void {
-    void this.playSample(
-      "/audio/explosion_car.mp3",
-      () => this.playExplosion(position),
+    this.playSampleVoice({
+      src: "/audio/explosion_car.mp3",
+      category: "explosion:vehicle",
+      minIntervalMs: 80,
+      maxRange: 420,
+      priority: "high",
       position,
-    );
+      maxDurationSec: 2.8,
+      fadeOutSec: 0.5,
+      fallback: (ctx) => this.playExplosionVoice(ctx, position),
+    });
   }
 
   public static playBulletImpact(position?: AudioPosition): void {
-    void this.playSample("/audio/bullet.mp3", () =>
-      this.playMetalImpact(position),
-    );
+    this.playSampleVoice({
+      src: "/audio/bullet.mp3",
+      category: "impact:bullet",
+      minIntervalMs: 55,
+      maxRange: 140,
+      priority: "low",
+      position,
+      playbackRate: 0.94 + Math.random() * 0.12,
+      maxDurationSec: 0.55,
+      fadeOutSec: 0.18,
+      volume: 0.72,
+      fallback: (ctx) => this.playMetalImpactVoice(ctx, position),
+    });
   }
 
   private static async startVehicleAudioAsync(): Promise<void> {
     const ctx = this.getContext();
-    if (!ctx || this.vehicleSource || this.vehicleSourcePending) return;
+    if (!isAudioContextRunning(ctx) || this.vehicleSource || this.vehicleSourcePending) {
+      return;
+    }
 
     this.vehicleSourcePending = true;
     try {
@@ -145,7 +250,9 @@ export class ProceduralAudio {
 
   public static setVehicleAudioSpeed(speed: number): void {
     const ctx = this.getContext();
-    if (!ctx || !this.vehicleGain) return;
+    if (!isAudioContextRunning(ctx) || !this.vehicleGain || !Number.isFinite(speed)) {
+      return;
+    }
 
     const ratio = Math.min(1, Math.abs(speed) / MOVEMENT_CONFIG.body.maxSpeed);
     const level = ratio <= 0.02 ? 0 : 0.08 + ratio * 0.32;
@@ -159,7 +266,7 @@ export class ProceduralAudio {
 
   public static stopVehicleAudio(): void {
     const ctx = this.getContext();
-    if (!ctx || !this.vehicleGain) return;
+    if (!isAudioContextRunning(ctx) || !this.vehicleGain) return;
     this.vehicleGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
   }
 
@@ -237,7 +344,7 @@ export class ProceduralAudio {
   /** Updates the bandpass-filtered procedural wind loop from normalized windFactor (0..1). */
   public static updateWindLoop(windFactor: number): void {
     const ctx = this.getContext();
-    if (!ctx) return;
+    if (!isAudioContextRunning(ctx) || !Number.isFinite(windFactor)) return;
 
     const clamped = Math.max(0, Math.min(1, windFactor));
     if (clamped <= 0.002) {
@@ -261,7 +368,7 @@ export class ProceduralAudio {
 
   public static stopWindLoop(): void {
     const ctx = this.getContext();
-    if (!ctx || !this.windGain) return;
+    if (!isAudioContextRunning(ctx) || !this.windGain) return;
     this.windGain.gain.setTargetAtTime(0, ctx.currentTime, 0.06);
   }
 
@@ -271,12 +378,25 @@ export class ProceduralAudio {
 
   private static async startVehicleLoopAsync(id: string): Promise<void> {
     const ctx = this.getContext();
-    if (!ctx || this.vehicleLoops.has(id) || this.vehicleLoopPending.has(id))
+    if (
+      !isAudioContextRunning(ctx) ||
+      this.vehicleLoops.has(id) ||
+      this.vehicleLoopPending.has(id) ||
+      this.vehicleLoops.size + this.vehicleLoopPending.size >=
+        MAX_AI_VEHICLE_LOOPS
+    ) {
       return;
+    }
     this.vehicleLoopPending.add(id);
     try {
-      const buffer = await this.loadSamplePublic(ctx, "/audio/toyota.mp3");
-      if (!buffer || this.vehicleLoops.has(id)) return;
+      const buffer = await this.loadSample(ctx, "/audio/toyota.mp3");
+      if (
+        !buffer ||
+        this.vehicleLoops.has(id) ||
+        this.vehicleLoops.size >= MAX_AI_VEHICLE_LOOPS
+      ) {
+        return;
+      }
 
       const source = ctx.createBufferSource();
       source.buffer = buffer;
@@ -289,7 +409,7 @@ export class ProceduralAudio {
       panner.panningModel = "equalpower";
       panner.distanceModel = "inverse";
       panner.refDistance = 20;
-      panner.maxDistance = 400;
+      panner.maxDistance = AI_VEHICLE_LOOP_RANGE;
       panner.rolloffFactor = 1.5;
 
       source.connect(gain);
@@ -310,10 +430,21 @@ export class ProceduralAudio {
     position?: AudioPosition,
   ): void {
     const ctx = this.getContext();
-    if (!ctx) return;
+    if (!isAudioContextRunning(ctx) || !Number.isFinite(speed)) return;
+
+    // Cull distant AI engine loops to keep active PannerNode count low
+    if (position && distanceSqToAudioListener(position) > AI_VEHICLE_LOOP_RANGE_SQ) {
+      if (this.vehicleLoops.has(id)) {
+        this.stopVehicleLoop(id);
+      }
+      return;
+    }
+
     const loop = this.vehicleLoops.get(id);
     if (!loop) {
-      this.startVehicleLoop(id);
+      if (this.vehicleLoops.size < MAX_AI_VEHICLE_LOOPS) {
+        this.startVehicleLoop(id);
+      }
       return;
     }
 
@@ -326,12 +457,12 @@ export class ProceduralAudio {
       0.12,
     );
 
-    if (position && loop.panner) {
+    if (isValidAudioPosition(position) && loop.panner) {
       const p = loop.panner;
       if (p.positionX) {
-        p.positionX.setTargetAtTime(position.x, ctx.currentTime, 0.08);
-        p.positionY.setTargetAtTime(position.y, ctx.currentTime, 0.08);
-        p.positionZ.setTargetAtTime(position.z, ctx.currentTime, 0.08);
+        p.positionX.value = position.x;
+        p.positionY.value = position.y;
+        p.positionZ.value = position.z;
       } else {
         p.setPosition?.(position.x, position.y, position.z);
       }
@@ -342,12 +473,11 @@ export class ProceduralAudio {
     const ctx = this.getContext();
     const loop = this.vehicleLoops.get(id);
     if (!loop) return;
-    if (ctx) {
+    if (isAudioContextRunning(ctx)) {
       loop.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
     } else {
       loop.gain.gain.value = 0;
     }
-    // allow fade then disconnect
     const source = loop.source;
     setTimeout(() => {
       try {
@@ -373,23 +503,25 @@ export class ProceduralAudio {
   }
 
   public static playMetalImpact(position?: AudioPosition): void {
-    try {
-      const ctx = this.getContext();
-      if (!ctx) return;
+    const ctx = this.getContext();
+    if (!isAudioContextRunning(ctx)) return;
+    if (!isWithinAudioRange(position, 140)) return;
+    if (!tryAcquireAudioVoice("impact:metal", 55, "low")) return;
+    this.playMetalImpactVoice(ctx, position);
+  }
 
-      const output = createSpatialOutput(ctx, position);
+  private static playMetalImpactVoice(
+    ctx: AudioContext,
+    position?: AudioPosition,
+  ): void {
+    try {
+      const { output, panner } = createSpatialOutputWithCleanup(ctx, position);
       const now = ctx.currentTime;
       const duration = 0.15;
-      const bufferSize = Math.floor(ctx.sampleRate * duration);
-      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-
-      for (let i = 0; i < bufferSize; i++) {
-        data[i] = Math.random() * 2 - 1;
-      }
 
       const noiseSource = ctx.createBufferSource();
-      noiseSource.buffer = buffer;
+      noiseSource.buffer = getSharedWhiteNoiseBuffer(ctx);
+      noiseSource.loop = true;
 
       const filter = ctx.createBiquadFilter();
       filter.type = "bandpass";
@@ -397,38 +529,36 @@ export class ProceduralAudio {
       filter.Q.setValueAtTime(5, now);
 
       const gainNode = ctx.createGain();
-      gainNode.gain.setValueAtTime(0.8, now);
+      gainNode.gain.setValueAtTime(0.65, now);
       gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
       noiseSource.connect(filter);
       filter.connect(gainNode);
       gainNode.connect(output);
 
-      noiseSource.start(now);
+      attachAutoCleanup(noiseSource, [noiseSource, filter, gainNode, panner], true);
+      noiseSource.start(now, Math.random() * 1.4);
       noiseSource.stop(now + duration);
     } catch (error) {
+      releaseAudioVoice();
       console.warn("AudioContext blocked or not supported yet:", error);
     }
   }
 
   public static playRockImpact(position?: AudioPosition): void {
-    try {
-      const ctx = this.getContext();
-      if (!ctx) return;
+    const ctx = this.getContext();
+    if (!isAudioContextRunning(ctx)) return;
+    if (!isWithinAudioRange(position, 140)) return;
+    if (!tryAcquireAudioVoice("impact:rock", 65, "low")) return;
 
-      const output = createSpatialOutput(ctx, position);
+    try {
+      const { output, panner } = createSpatialOutputWithCleanup(ctx, position);
       const now = ctx.currentTime;
       const duration = 0.14;
-      const bufferSize = Math.floor(ctx.sampleRate * duration);
-      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-
-      for (let i = 0; i < bufferSize; i++) {
-        data[i] = Math.random() * 2 - 1;
-      }
 
       const noiseSource = ctx.createBufferSource();
-      noiseSource.buffer = buffer;
+      noiseSource.buffer = getSharedWhiteNoiseBuffer(ctx);
+      noiseSource.loop = true;
 
       const filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
@@ -436,38 +566,42 @@ export class ProceduralAudio {
       filter.frequency.exponentialRampToValueAtTime(180, now + duration);
 
       const gainNode = ctx.createGain();
-      gainNode.gain.setValueAtTime(0.55, now);
+      gainNode.gain.setValueAtTime(0.5, now);
       gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
       noiseSource.connect(filter);
       filter.connect(gainNode);
       gainNode.connect(output);
 
-      noiseSource.start(now);
+      attachAutoCleanup(noiseSource, [noiseSource, filter, gainNode, panner], true);
+      noiseSource.start(now, Math.random() * 1.4);
       noiseSource.stop(now + duration);
     } catch (error) {
+      releaseAudioVoice();
       console.warn("AudioContext blocked or not supported yet:", error);
     }
   }
 
   public static playExplosion(position?: AudioPosition): void {
-    try {
-      const ctx = this.getContext();
-      if (!ctx) return;
+    const ctx = this.getContext();
+    if (!isAudioContextRunning(ctx)) return;
+    if (!isWithinAudioRange(position, 420)) return;
+    if (!tryAcquireAudioVoice("explosion:generic", 70, "high")) return;
+    this.playExplosionVoice(ctx, position);
+  }
 
-      const output = createSpatialOutput(ctx, position);
+  private static playExplosionVoice(
+    ctx: AudioContext,
+    position?: AudioPosition,
+  ): void {
+    try {
+      const { output, panner } = createSpatialOutputWithCleanup(ctx, position);
       const now = ctx.currentTime;
       const duration = 1.35;
-      const bufferSize = Math.floor(ctx.sampleRate * duration);
-      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-
-      for (let i = 0; i < bufferSize; i++) {
-        data[i] = Math.random() * 2 - 1;
-      }
 
       const noiseSource = ctx.createBufferSource();
-      noiseSource.buffer = buffer;
+      noiseSource.buffer = getSharedWhiteNoiseBuffer(ctx);
+      noiseSource.loop = true;
 
       const filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
@@ -476,15 +610,12 @@ export class ProceduralAudio {
 
       const gainNode = ctx.createGain();
       gainNode.gain.setValueAtTime(0.001, now);
-      gainNode.gain.exponentialRampToValueAtTime(1.0, now + 0.012);
+      gainNode.gain.exponentialRampToValueAtTime(0.95, now + 0.012);
       gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
       noiseSource.connect(filter);
       filter.connect(gainNode);
       gainNode.connect(output);
-
-      noiseSource.start(now);
-      noiseSource.stop(now + duration);
 
       const thump = ctx.createOscillator();
       thump.type = "sine";
@@ -499,9 +630,17 @@ export class ProceduralAudio {
       thump.connect(thumpGain);
       thumpGain.connect(output);
 
+      attachAutoCleanup(
+        noiseSource,
+        [noiseSource, filter, gainNode, thump, thumpGain, panner],
+        true,
+      );
+      noiseSource.start(now, Math.random() * 0.5);
+      noiseSource.stop(now + duration);
       thump.start(now);
       thump.stop(now + duration);
     } catch (error) {
+      releaseAudioVoice();
       console.warn("AudioContext blocked or not supported yet:", error);
     }
   }
@@ -510,24 +649,20 @@ export class ProceduralAudio {
     closingSpeed = 0,
     position?: AudioPosition,
   ): void {
-    try {
-      const ctx = this.getContext();
-      if (!ctx) return;
+    const ctx = this.getContext();
+    if (!isAudioContextRunning(ctx) || !Number.isFinite(closingSpeed)) return;
+    if (!isWithinAudioRange(position, 160)) return;
+    if (!tryAcquireAudioVoice("impact:collision", 90, "normal")) return;
 
-      const output = createSpatialOutput(ctx, position);
+    try {
+      const { output, panner } = createSpatialOutputWithCleanup(ctx, position);
       const now = ctx.currentTime;
       const intensity = Math.max(0, Math.min(1, closingSpeed / 20));
       const duration = 0.22 + intensity * 0.12;
-      const bufferSize = Math.floor(ctx.sampleRate * duration);
-      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-
-      for (let i = 0; i < bufferSize; i++) {
-        data[i] = Math.random() * 2 - 1;
-      }
 
       const noiseSource = ctx.createBufferSource();
-      noiseSource.buffer = buffer;
+      noiseSource.buffer = getSharedWhiteNoiseBuffer(ctx);
+      noiseSource.loop = true;
 
       const filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
@@ -542,9 +677,6 @@ export class ProceduralAudio {
       filter.connect(gainNode);
       gainNode.connect(output);
 
-      noiseSource.start(now);
-      noiseSource.stop(now + duration);
-
       const thud = ctx.createOscillator();
       thud.type = "sine";
       thud.frequency.setValueAtTime(95 + intensity * 35, now);
@@ -557,34 +689,38 @@ export class ProceduralAudio {
       thud.connect(thudGain);
       thudGain.connect(output);
 
+      attachAutoCleanup(
+        noiseSource,
+        [noiseSource, filter, gainNode, thud, thudGain, panner],
+        true,
+      );
+      noiseSource.start(now, Math.random() * 1.2);
+      noiseSource.stop(now + duration);
       thud.start(now);
       thud.stop(now + duration);
     } catch (error) {
+      releaseAudioVoice();
       console.warn("AudioContext blocked or not supported yet:", error);
     }
   }
 
   public static playBulletWhizz(position?: AudioPosition): void {
+    const ctx = this.getContext();
+    if (!isAudioContextRunning(ctx)) return;
+    if (!isWithinAudioRange(position, 60)) return;
+    if (!tryAcquireAudioVoice("whizz", 60, "normal")) return;
+
     try {
-      const ctx = this.getContext();
-      if (!ctx) return;
-
-      const output = createSpatialOutput(ctx, position);
+      const { output, panner } = createSpatialOutputWithCleanup(ctx, position);
       const now = ctx.currentTime;
-      // Randomize pitch 0.90..1.15 so rapid near-misses never sound robotic
       const pitch = 0.9 + Math.random() * 0.25;
+      const noiseBuf = getSharedWhiteNoiseBuffer(ctx);
 
-      // 1. Sharp supersonic crack transient (18ms)
+      // 1. Sharp supersonic crack transient (24ms)
       const crackDur = 0.024;
-      const crackSamples = Math.floor(ctx.sampleRate * crackDur);
-      const crackBuf = ctx.createBuffer(1, crackSamples, ctx.sampleRate);
-      const crackData = crackBuf.getChannelData(0);
-      for (let i = 0; i < crackSamples; i += 1) {
-        const env = Math.exp(-i / (crackSamples * 0.22));
-        crackData[i] = (Math.random() * 2 - 1) * env;
-      }
       const crackSrc = ctx.createBufferSource();
-      crackSrc.buffer = crackBuf;
+      crackSrc.buffer = noiseBuf;
+      crackSrc.loop = true;
       crackSrc.playbackRate.value = pitch;
 
       const crackFilter = ctx.createBiquadFilter();
@@ -592,26 +728,18 @@ export class ProceduralAudio {
       crackFilter.frequency.setValueAtTime(1800 * pitch, now);
 
       const crackGain = ctx.createGain();
-      crackGain.gain.setValueAtTime(0.65, now);
+      crackGain.gain.setValueAtTime(0.55, now);
       crackGain.gain.exponentialRampToValueAtTime(0.001, now + crackDur);
 
       crackSrc.connect(crackFilter);
       crackFilter.connect(crackGain);
       crackGain.connect(output);
-      crackSrc.start(now);
-      crackSrc.stop(now + crackDur);
 
       // 2. Descending Doppler zip tail
       const duration = 0.19;
-      const bufferSize = Math.floor(ctx.sampleRate * duration);
-      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i += 1) {
-        data[i] = Math.random() * 2 - 1;
-      }
-
       const noiseSource = ctx.createBufferSource();
-      noiseSource.buffer = buffer;
+      noiseSource.buffer = noiseBuf;
+      noiseSource.loop = true;
       noiseSource.playbackRate.value = pitch;
 
       const filter = ctx.createBiquadFilter();
@@ -621,16 +749,32 @@ export class ProceduralAudio {
       filter.Q.setValueAtTime(2.6, now);
 
       const gainNode = ctx.createGain();
-      gainNode.gain.setValueAtTime(0.38, now);
+      gainNode.gain.setValueAtTime(0.36, now);
       gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
       noiseSource.connect(filter);
       filter.connect(gainNode);
       gainNode.connect(output);
 
-      noiseSource.start(now);
+      attachAutoCleanup(
+        noiseSource,
+        [
+          crackSrc,
+          crackFilter,
+          crackGain,
+          noiseSource,
+          filter,
+          gainNode,
+          panner,
+        ],
+        true,
+      );
+      crackSrc.start(now, Math.random() * 1.4);
+      crackSrc.stop(now + crackDur);
+      noiseSource.start(now, Math.random() * 1.4);
       noiseSource.stop(now + duration);
     } catch (error) {
+      releaseAudioVoice();
       console.warn("AudioContext blocked or not supported yet:", error);
     }
   }
@@ -640,27 +784,22 @@ export class ProceduralAudio {
    * Primary Attack Token holder opens a high-accuracy burst on the player.
    */
   public static playAttackTelegraph(position?: AudioPosition): void {
-    try {
-      const ctx = this.getContext();
-      if (!ctx) return;
+    const ctx = this.getContext();
+    if (!isAudioContextRunning(ctx)) return;
+    if (!tryAcquireAudioVoice("telegraph", 250, "high")) return;
 
+    try {
       const now = ctx.currentTime;
-      const spatialOut = createSpatialOutput(ctx, position);
+      const { output: spatialOut, panner } = createSpatialOutputWithCleanup(
+        ctx,
+        position,
+      );
 
       // 1. Spatialized metallic bolt-rack / turret-lock clack
       const clackDuration = 0.09;
-      const clackBuf = ctx.createBuffer(
-        1,
-        Math.floor(ctx.sampleRate * clackDuration),
-        ctx.sampleRate,
-      );
-      const clackData = clackBuf.getChannelData(0);
-      for (let i = 0; i < clackData.length; i++) {
-        clackData[i] =
-          (Math.random() * 2 - 1) * Math.exp(-i / (clackData.length * 0.28));
-      }
       const clackSrc = ctx.createBufferSource();
-      clackSrc.buffer = clackBuf;
+      clackSrc.buffer = getSharedWhiteNoiseBuffer(ctx);
+      clackSrc.loop = true;
 
       const clackFilter = ctx.createBiquadFilter();
       clackFilter.type = "bandpass";
@@ -674,11 +813,8 @@ export class ProceduralAudio {
       clackSrc.connect(clackFilter);
       clackFilter.connect(clackGain);
       clackGain.connect(spatialOut);
-      clackSrc.start(now);
-      clackSrc.stop(now + clackDuration);
 
-      // 2. Subtle rising tension sting (both spatial + light direct cue so
-      // long-range primary attackers remain clearly telegraphed)
+      // 2. Subtle rising tension sting
       const stingDuration = 0.36;
       const osc = ctx.createOscillator();
       osc.type = "triangle";
@@ -700,9 +836,25 @@ export class ProceduralAudio {
       directGain.connect(getMasterAudioDestination(ctx));
       directGain.connect(spatialOut);
 
+      attachAutoCleanup(
+        osc,
+        [
+          clackSrc,
+          clackFilter,
+          clackGain,
+          osc,
+          stingFilter,
+          directGain,
+          panner,
+        ],
+        true,
+      );
+      clackSrc.start(now, Math.random() * 1.4);
+      clackSrc.stop(now + clackDuration);
       osc.start(now + 0.03);
       osc.stop(now + stingDuration + 0.02);
     } catch (error) {
+      releaseAudioVoice();
       console.warn("AudioContext blocked or not supported yet:", error);
     }
   }
@@ -712,13 +864,17 @@ export class ProceduralAudio {
    * convoy rolls over a ridge or out of fog range.
    */
   public static playDistantArrivalRumble(position?: AudioPosition): void {
-    try {
-      const ctx = this.getContext();
-      if (!ctx) return;
+    const ctx = this.getContext();
+    if (!isAudioContextRunning(ctx)) return;
+    if (!tryAcquireAudioVoice("arrival", 500, "normal")) return;
 
+    try {
       const now = ctx.currentTime;
       const duration = 1.45;
-      const spatialOut = createSpatialOutput(ctx, position);
+      const { output: spatialOut, panner } = createSpatialOutputWithCleanup(
+        ctx,
+        position,
+      );
 
       const osc = ctx.createOscillator();
       osc.type = "sawtooth";
@@ -741,15 +897,18 @@ export class ProceduralAudio {
       osc.connect(filter);
       filter.connect(gain);
       gain.connect(spatialOut);
+
       // Light non-spatial floor so arrivals at 200-280 m remain audible cues
       const floorGain = ctx.createGain();
       floorGain.gain.setValueAtTime(0.28, now);
       gain.connect(floorGain);
       floorGain.connect(getMasterAudioDestination(ctx));
 
+      attachAutoCleanup(osc, [osc, filter, gain, floorGain, panner], true);
       osc.start(now);
       osc.stop(now + duration + 0.02);
     } catch (error) {
+      releaseAudioVoice();
       console.warn("AudioContext blocked or not supported yet:", error);
     }
   }
@@ -758,10 +917,11 @@ export class ProceduralAudio {
    * Short metallic latch / wrench click played on salvage pickup collection.
    */
   public static playSalvagePickup(type: "ammo" | "repair"): void {
-    try {
-      const ctx = this.getContext();
-      if (!ctx) return;
+    const ctx = this.getContext();
+    if (!isAudioContextRunning(ctx)) return;
+    if (!tryAcquireAudioVoice("pickup", 100, "high")) return;
 
+    try {
       const now = ctx.currentTime;
       const freqs = type === "ammo" ? [520, 780] : [640, 960];
 
@@ -779,10 +939,13 @@ export class ProceduralAudio {
 
         osc.connect(gain);
         gain.connect(getMasterAudioDestination(ctx));
+        // Release the single acquired voice slot when the final tone ends
+        attachAutoCleanup(osc, [osc, gain], idx === freqs.length - 1);
         osc.start(start);
         osc.stop(start + 0.1);
       });
     } catch (error) {
+      releaseAudioVoice();
       console.warn("AudioContext blocked or not supported yet:", error);
     }
   }
