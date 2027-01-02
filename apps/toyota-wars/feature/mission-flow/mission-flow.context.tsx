@@ -182,9 +182,24 @@ function MissionFlowBridge({ runner }: { runner: MissionFlowRunner }) {
   }, [missionId, objectives, runner, status]);
 
   useEffect(() => {
-    if (status !== "active") return;
-    combatApi.getState().setAutoReconMark(activeObjective?.targetPoint ?? null);
-  }, [activeObjective, combatApi, status]);
+    const syncAutoReconMark = () => {
+      if (status !== "active") return;
+      const snap = runner.getSnapshot();
+      const task = snap.task;
+      const awaitingManualRecon =
+        snap.phase === "gameplay" &&
+        !!task &&
+        !task.completed &&
+        task.kind === "drone-recon-confirm";
+      combatApi
+        .getState()
+        .setAutoReconMark(
+          awaitingManualRecon ? null : (activeObjective?.targetPoint ?? null),
+        );
+    };
+    syncAutoReconMark();
+    return runner.subscribe(syncAutoReconMark);
+  }, [activeObjective, combatApi, runner, status]);
 
   useEffect(() => {
     const sync = () => {

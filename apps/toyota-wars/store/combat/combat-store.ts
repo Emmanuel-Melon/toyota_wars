@@ -426,19 +426,16 @@ export function createCombatStore() {
       },
       clearAllyMoveOrder: () => set({ allyMoveOrder: null }),
       addReconMark: (point) =>
-        set((state) =>
-          state.autoReconMarked
-            ? state
-            : {
-                reconMarks: [
-                  {
-                    id: "R1",
-                    x: point.x,
-                    z: point.z,
-                  },
-                ],
-              },
-        ),
+        set({
+          reconMarks: [
+            {
+              id: "R1",
+              x: point.x,
+              z: point.z,
+            },
+          ],
+          autoReconMarked: false,
+        }),
       setAutoReconMark: (point) =>
         set((state) => {
           if (!point) {

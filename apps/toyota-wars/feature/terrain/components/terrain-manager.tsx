@@ -3,7 +3,9 @@
 
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Environment } from "@toyota/models";
+import { TIME_OF_DAY } from "@toyota/missions";
 import { perfMetrics } from "@/feature/debug/perf-metrics";
+import { useMission } from "@/store/missions/mission-selectors";
 import { useGameFrame } from "@/render-loop";
 import * as THREE from "three";
 import type { RoadNetwork, RoadPath } from "@/lib/map/map.network";
@@ -247,12 +249,30 @@ export const TerrainManager = memo(function TerrainManager({
     if (removed > 0) perfMetrics.recordEvent("map.terrainChunkRemove", removed);
   }, [view]);
 
+  const { mission } = useMission();
+  const isNight = mission?.timeOfDay === TIME_OF_DAY.NIGHT;
+
   const trackMap = useMemo(
     () => createTrackMap(network, bound),
     [bound, network],
   );
   const worldMin = useMemo<[number, number]>(() => [-bound, -bound], [bound]);
   const worldSpan = Math.max(1, bound * 2);
+  const atmosUniformsRef = useRef({
+    uAtmosContrast: { value: 1.08 },
+    uAtmosWarmth: { value: 0.52 },
+    uAtmosShadowTint: { value: 0.42 },
+    uAtmosDustHaze: { value: 0.16 },
+    uAtmosGrain: { value: 0.032 },
+  });
+
+  useEffect(() => {
+    const u = atmosUniformsRef.current;
+    u.uAtmosWarmth.value = isNight ? 0.18 : 0.52;
+    u.uAtmosDustHaze.value = isNight ? 0.06 : 0.16;
+    u.uAtmosShadowTint.value = isNight ? 0.52 : 0.42;
+  }, [isNight]);
+
   const material = useMemo(() => {
     // 5 m world-scale tiling for crisp close-range wind-blown sand ripples
     const { colorMap, roughnessMap, normalMap, macroNoiseMap } =
@@ -265,13 +285,14 @@ export const TerrainManager = memo(function TerrainManager({
       roughness: 0.92,
       metalness: 0.0,
     });
-    mat.customProgramCacheKey = () => "terrain-sand-roads-v2";
+    mat.customProgramCacheKey = () => "terrain-sand-roads-atmos-v3";
 
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTrack = { value: trackMap };
       shader.uniforms.uMacroNoise = { value: macroNoiseMap };
       shader.uniforms.uWorldMin = { value: new THREE.Vector2(...worldMin) };
       shader.uniforms.uWorldSpan = { value: worldSpan };
+      Object.assign(shader.uniforms, atmosUniformsRef.current);
 
       shader.vertexShader = shader.vertexShader
         .replace(
@@ -297,7 +318,18 @@ export const TerrainManager = memo(function TerrainManager({
           uniform sampler2D uTrack;
           uniform sampler2D uMacroNoise;
           uniform vec2 uWorldMin;
-          uniform float uWorldSpan;`,
+          uniform float uWorldSpan;
+          uniform float uAtmosContrast;
+          uniform float uAtmosWarmth;
+          uniform float uAtmosShadowTint;
+          uniform float uAtmosDustHaze;
+          uniform float uAtmosGrain;
+
+          float terrainAtmosHash(vec2 p) {
+            p = fract(p * vec2(123.34, 456.21));
+            p += dot(p, p + 45.32);
+            return fract(p.x * p.y);
+          }`,
         )
         .replace(
           "#include <map_fragment>",
@@ -328,6 +360,37 @@ export const TerrainManager = memo(function TerrainManager({
           #include <normal_fragment_maps>
           float terrainNormalFade = (1.0 - smoothstep(35.0, 75.0, vCamDist)) * (1.0 - roadBlend * 0.75);
           normal = normalize(mix(terrainGeoNormal, normal, terrainNormalFade));`,
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `#include <opaque_fragment>
+          // Terrain-only Desert Atmosphere grade (no mirage shimmer, no screen vignette)
+          vec3 atmosCol = pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(1.0 / 2.2));
+
+          // 1. Sun-baked contrast curve
+          atmosCol = max((atmosCol - 0.5) * uAtmosContrast + 0.5, 0.0);
+
+          // 2. Desert Split-Toning (golden ochre highlights + deep umber/twilight shadows)
+          float atmosLuma = dot(atmosCol, vec3(0.299, 0.587, 0.114));
+          vec3 atmosShadow = vec3(0.14, 0.11, 0.16);
+          vec3 atmosHighlight = vec3(1.08, 0.91, 0.68);
+          float atmosShadowW = smoothstep(0.55, 0.05, atmosLuma);
+          float atmosHighW = smoothstep(0.35, 0.95, atmosLuma);
+          atmosCol = mix(atmosCol, atmosCol * atmosHighlight + vec3(0.05, 0.025, 0.0), atmosHighW * uAtmosWarmth);
+          atmosCol = mix(atmosCol, mix(atmosCol, atmosShadow, 0.42), atmosShadowW * uAtmosShadowTint);
+
+          // 3. Warm atmospheric dust lift (stronger on mid/distant dunes)
+          vec3 atmosDust = vec3(0.76, 0.58, 0.39);
+          float atmosDistMask = smoothstep(25.0, 260.0, vCamDist) * 0.65 + 0.35;
+          atmosCol = mix(atmosCol, max(atmosCol, atmosDust * 0.44), uAtmosDustHaze * atmosDistMask);
+
+          // 4. Fine world-anchored sand grain (fades gently at distance to avoid shimmer)
+          float grainFade = 1.0 - smoothstep(45.0, 140.0, vCamDist);
+          float sandGrain = (terrainAtmosHash(floor(vWorldXZ * 14.0)) - 0.5) * uAtmosGrain * grainFade;
+          atmosCol += vec3(sandGrain * 1.1, sandGrain * 0.95, sandGrain * 0.75);
+
+          // Return cleanly to linear space below bloom threshold
+          gl_FragColor.rgb = min(pow(clamp(atmosCol, 0.0, 1.0), vec3(2.2)), vec3(0.95));`,
         );
     };
     return mat;

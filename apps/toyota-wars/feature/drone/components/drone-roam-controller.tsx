@@ -6,7 +6,6 @@ import { useArenaRuntime } from "@/store/arena/arena-selectors";
 import { useBattle } from "@/store/battle/battle-selectors";
 import { useCameraModeValue } from "@/store/camera-mode/camera-mode-selectors";
 import { useCombatStore } from "@/store/combat/combat-store-provider";
-import { useAutoReconMarked } from "@/store/combat/combat-selectors";
 import { useDroneSignal } from "@/store/drone-signal/drone-signal-store";
 import { useMission } from "@/store/missions/mission-selectors";
 import {
@@ -42,6 +41,25 @@ import { isRoamMode } from "../drone.types";
 import { resolveDroneCommand, type DroneCommandIntent } from "../drone-command";
 import { useDroneRoam } from "./drone-roam.context";
 import { useDroneFlightSound } from "@/feature/audio/use-drone-flight-sound";
+
+const CODE_TO_KEY: Record<string, string> = {
+  KeyW: "w",
+  KeyA: "a",
+  KeyS: "s",
+  KeyD: "d",
+  ArrowUp: "arrowup",
+  ArrowDown: "arrowdown",
+  ArrowLeft: "arrowleft",
+  ArrowRight: "arrowright",
+  KeyQ: "q",
+  KeyE: "e",
+  KeyR: DRONE_ROTATE_KEY,
+  KeyM: DRONE_MARK_KEY,
+  KeyG: DRONE_TYPE63_KEY,
+};
+
+const resolveDroneKey = (event: KeyboardEvent): string =>
+  CODE_TO_KEY[event.code] ?? event.key.toLowerCase();
 
 const hasAny = (pressed: ReadonlySet<string>, keys: readonly string[]) =>
   keys.some((key) => pressed.has(key));
@@ -97,7 +115,6 @@ export function DroneRoamController() {
   const designateFire = useCombatStore((store) => store.designateFire);
   const getHealth = useCombatStore((store) => store.getHealth);
   const addReconMark = useCombatStore((store) => store.addReconMark);
-  const autoReconMarked = useAutoReconMarked();
   const { canCommand, reportCommand } = useTutorialSquadGates();
   const { state, input, reset, rotate, commandRequest, clearCommandRequest } =
     useDroneRoam();
@@ -108,6 +125,7 @@ export function DroneRoamController() {
   const desktopRoam = !isTouch;
   const pressed = useRef(new Set<string>());
   const modeRef = useRef(mode);
+  modeRef.current = mode;
   const jamUpdateRef = useRef(0);
   useDroneFlightSound();
 
@@ -117,10 +135,6 @@ export function DroneRoamController() {
       if (signal.spatialJam !== 0) signal.setSpatialJam(0);
     };
   }, []);
-
-  useEffect(() => {
-    modeRef.current = mode;
-  }, [mode]);
 
   useLayoutEffect(() => {
     if (!roamActive) {
@@ -167,7 +181,6 @@ export function DroneRoamController() {
       if (!resolved) return;
 
       if (intent === "mark") {
-        if (autoReconMarked) return;
         addReconMark(resolved.point);
         transmitRadio(droneMarkTransmission(resolved.point));
         return;
@@ -205,7 +218,6 @@ export function DroneRoamController() {
       addReconMark,
       arena.bound,
       arena.terrain,
-      autoReconMarked,
       camera,
       canCommand,
       controlsLocked,
@@ -230,7 +242,7 @@ export function DroneRoamController() {
     ]);
     const handleKeyDown = (event: KeyboardEvent) => {
       if (!isRoamMode(modeRef.current) || controlsLocked) return;
-      const key = event.key.toLowerCase();
+      const key = resolveDroneKey(event);
       if (keys.has(key)) {
         event.preventDefault();
         pressed.current.add(key);
@@ -257,13 +269,19 @@ export function DroneRoamController() {
       }
     };
     const handleKeyUp = (event: KeyboardEvent) => {
+      pressed.current.delete(resolveDroneKey(event));
       pressed.current.delete(event.key.toLowerCase());
+    };
+    const handleBlur = () => {
+      pressed.current.clear();
     };
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", handleBlur);
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", handleBlur);
       pressed.current.clear();
     };
   }, [

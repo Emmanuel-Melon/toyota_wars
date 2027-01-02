@@ -14,6 +14,20 @@ import {
   RIGHT_KEYS,
 } from "../keyboard-bindings";
 
+const DRIVE_CODE_TO_KEY: Record<string, string> = {
+  KeyW: "w",
+  KeyA: "a",
+  KeyS: "s",
+  KeyD: "d",
+  ArrowUp: "arrowup",
+  ArrowDown: "arrowdown",
+  ArrowLeft: "arrowleft",
+  ArrowRight: "arrowright",
+};
+
+const resolveDriveKey = (event: KeyboardEvent): string =>
+  DRIVE_CODE_TO_KEY[event.code] ?? event.key.toLowerCase();
+
 const hasAny = (pressed: ReadonlySet<string>, keys: readonly string[]) =>
   keys.some((key) => pressed.has(key));
 
@@ -33,20 +47,27 @@ export function KeyboardNavigator() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (lockedRef.current) return;
-      const key = event.key.toLowerCase();
+      const key = resolveDriveKey(event);
       const allowedKeys = forwardOnly ? FORWARD_KEYS : DRIVE_KEYS;
       if ((allowedKeys as readonly string[]).includes(key)) {
         event.preventDefault();
         pressedKeys.current.add(key);
       }
     };
-    const handleKeyUp = (event: KeyboardEvent) =>
+    const handleKeyUp = (event: KeyboardEvent) => {
+      pressedKeys.current.delete(resolveDriveKey(event));
       pressedKeys.current.delete(event.key.toLowerCase());
+    };
+    const handleBlur = () => {
+      pressedKeys.current.clear();
+    };
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", handleBlur);
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", handleBlur);
     };
   }, [forwardOnly]);
 

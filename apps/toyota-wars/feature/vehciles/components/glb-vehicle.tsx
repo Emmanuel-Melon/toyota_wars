@@ -21,6 +21,7 @@ import { hashUnitId } from "@/feature/vehciles/hooks/use-wreck-visual";
 import { getWreckProfile } from "@/lib/vehicles/wreck-profile";
 import { useVehicleEffects } from "@/feature/vehciles/hooks/use-vehicle-effects";
 import { useTurretAim } from "@/feature/vehciles/hooks/use-turret-aim";
+import { applyVehicleLivery } from "@/components/applyVehicleLivery";
 import { VehicleDamageSmokeFx } from "@/feature/effects/components/vehicle-damage-smoke.fx";
 import { MuzzleCluster } from "./bed-weapon/muzzle-cluster";
 import { TankPart } from "./tank-part";
@@ -116,6 +117,7 @@ function GlbVehicleInner({
 
   const resolvedScale = scale ?? glbScaleForModel(model);
   const wreckProfile = useMemo(() => getWreckProfile(unitId), [unitId]);
+  const liverySeed = useMemo(() => (Math.abs(hashUnitId(unitId)) || 1), [unitId]);
   const squadBadge = useMemo(() => {
     if (team !== "ally") return null;
     const member = coreSquadMemberForUnitId(unitId);
@@ -138,13 +140,21 @@ function GlbVehicleInner({
     [chassis, weaponRig],
   );
 
-  // Swap cached faction palette or charred wreck materials in-place (zero allocations)
+  // Apply base faction palette (crew/weapons) or charred wreck materials, then
+  // layer procedural desert weathering, Arabic decals, and tactical props when intact.
   useEffect(() => {
     rig.applyPalette(palette, wrecked, {
       tone: wreckProfile.wreckTone,
       keepWeapon: wreckProfile.weaponMode !== "hidden",
     });
-  }, [palette, rig, wreckProfile, wrecked]);
+    if (wrecked) return;
+    const disposeLivery = applyVehicleLivery(
+      [rig.bodyGroup, rig.wheelsRoot],
+      team,
+      liverySeed,
+    );
+    return disposeLivery;
+  }, [liverySeed, palette, rig, team, wreckProfile, wrecked]);
 
   // Hide variation-blown wheels once the wreck chars
   useEffect(() => {
